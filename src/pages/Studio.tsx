@@ -9,9 +9,11 @@ import {
 } from 'lucide-react';
 
 import logoEdafs from '../images/logo.png';
+import rpLogo from '../images/rp.png';
 import mfLogo from '../images/mf.png';
 import mfLogo24 from '../images/mf24.png';
 import a29Cutout from '../images/a-29.png';
+import a29Alt from '../images/a29.png';
 
 import img1 from '../images/1.png';
 import img2 from '../images/2.png';
@@ -19,13 +21,38 @@ import img3 from '../images/3.png';
 import img4 from '../images/4.png';
 import img5 from '../images/5.png';
 import img6 from '../images/6.png';
+import socialCover1 from '../images/1.jpg';
 import tucano2 from '../images/tucano2.jpg';
 import tucano4 from '../images/tucano4.jpg';
+import tucano8 from '../images/tucano8.png';
 import tucano10 from '../images/tucano10.png';
 
 type PresetKey = 'landscape' | 'square' | 'portrait' | 'reels';
 type HandleId = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 type MobileTab = 'bg' | 'overlays' | 'elements' | 'inspector' | 'layers' | 'templates';
+
+type TemplateKind =
+  | 'clean_airshow'
+  | 'clean_institucional'
+  | 'clean_agenda'
+  | 'clean_youtube'
+  | 'clean_story_invite'
+  | 'clean_manobra'
+  | 'clean_photo_showcase'
+  | 'clean_anuncio'
+  | 'speed_em_acao'
+  | 'broadcast_bauru'
+  | 'topgun_sunset'
+  | 'minimal_squadron'
+  | 'story_countdown'
+  | 'pilot_dossier'
+  | 'breaking_aviation'
+  | 'cinema_widescreen'
+  | 'nextgen_2024'
+  | 'retro_duotone'
+  | 'glass_reels'
+  | 'agenda_gold'
+  | 'notam_hud';
 
 interface FormatPreset {
   label: string;
@@ -130,9 +157,46 @@ const GALLERY_PRESETS = [
   { name: 'Acrobacia 02', src: img3 },
   { name: 'Voo Dorso', src: img4 },
   { name: 'Passagem Baixa', src: img6 },
+  { name: 'Capa Oficial', src: socialCover1 },
   { name: 'A-29 Tático', src: tucano4 },
+  { name: 'A-29 Hero', src: tucano8 },
   { name: 'A-29 Detalhe', src: tucano10 },
   { name: 'Esquadrilha', src: tucano2 },
+  { name: 'A-29 Estúdio', src: a29Alt },
+];
+
+const STICKER_PRESETS = [
+  { name: 'Brasão EDAFS', src: logoEdafs, previewH: 22 },
+  { name: 'Logo RP Simulation', src: rpLogo, previewH: 20 },
+  { name: 'A-29 Super Tucano (Recorte 1)', src: a29Cutout, previewH: 22 },
+  { name: 'A-29 Ficha Técnica (Recorte 2)', src: a29Alt, previewH: 22 },
+  { name: 'A-29 Vista Frontal / Hero', src: tucano8, previewH: 22 },
+  { name: 'Logo MSFS 2024', src: mfLogo24, previewH: 20 },
+  { name: 'Logo MSFS 2020', src: mfLogo, previewH: 15 },
+];
+
+const TEMPLATE_CATALOG: { id: TemplateKind; format: PresetKey; title: string; desc: string; badge?: string }[] = [
+  { id: 'clean_airshow', format: 'portrait', title: 'Clean Airshow • Sólido', desc: 'Visual limpo, fonte preenchida branca e foco total na foto', badge: 'CLEAN' },
+  { id: 'clean_institucional', format: 'square', title: 'Institucional Sóbrio', desc: 'Brasão discreto, título sólido nítido e degradê suave na base', badge: 'CLEAN' },
+  { id: 'clean_agenda', format: 'portrait', title: 'Agenda Direta • Preenchida', desc: 'Data, local e horário com leitura imediata sem poluição', badge: 'CLEAN' },
+  { id: 'clean_youtube', format: 'landscape', title: 'Capa YouTube / Thumbnail Limpa', desc: 'Título forte preenchido à esquerda com respiro para o avião', badge: 'CLEAN' },
+  { id: 'clean_story_invite', format: 'reels', title: 'Story Convite Clean', desc: 'Layout leve para Stories com badge arredondado na base', badge: 'CLEAN' },
+  { id: 'clean_manobra', format: 'square', title: 'Destaque de Manobra', desc: 'Tipografia preenchida atrás do avião sem grades ou ruídos', badge: 'CLEAN' },
+  { id: 'clean_photo_showcase', format: 'landscape', title: 'Galeria Fotográfica Pura', desc: 'Foto 100% limpa com assinatura elegante no rodapé', badge: 'CLEAN' },
+  { id: 'clean_anuncio', format: 'portrait', title: 'Anúncio Oficial Leve', desc: 'Card glass sutil com tipografia sólida de alto contraste', badge: 'CLEAN' },
+  { id: 'speed_em_acao', format: 'landscape', title: 'Speed Motion • Em Ação', desc: 'Arrasto de velocidade na fonte preenchida e aviões à frente', badge: 'DESTAQUE' },
+  { id: 'broadcast_bauru', format: 'landscape', title: 'Broadcast Airshow • Bauru', desc: 'Moldura fina e título preenchido atrás da aeronave' },
+  { id: 'topgun_sunset', format: 'portrait', title: 'Golden Hour • Pôr do Sol', desc: 'Luz âmbar quente com título preenchido em degradê suave' },
+  { id: 'minimal_squadron', format: 'portrait', title: 'Esquadrão Editorial', desc: 'Composição minimalista com título sólido e margens limpas' },
+  { id: 'story_countdown', format: 'reels', title: 'Story Horário Oficial', desc: 'Card de vidro vertical com horário preenchido em destaque' },
+  { id: 'pilot_dossier', format: 'portrait', title: 'Apresentação de Piloto', desc: 'Destaque limpo para nome de guerra e posição na ala' },
+  { id: 'breaking_aviation', format: 'square', title: 'Comunicado Rápido', desc: 'Manchete preenchida direta para avisos de última hora' },
+  { id: 'cinema_widescreen', format: 'landscape', title: 'Widescreen Cinematográfico', desc: 'Sombras suaves de cinema e tipografia espaçada sólida' },
+  { id: 'nextgen_2024', format: 'landscape', title: 'Showcase MSFS 2024', desc: 'Selo oficial MSFS 2024 com chamada limpa na base' },
+  { id: 'retro_duotone', format: 'portrait', title: 'Clássico Azul & Ouro', desc: 'Cores tradicionais com fonte preenchida e contorno sutil' },
+  { id: 'glass_reels', format: 'reels', title: 'Capa Reels Central 1:1', desc: 'Painel de vidro alinhado ao corte quadrado do perfil' },
+  { id: 'agenda_gold', format: 'portrait', title: 'Confirmação Dourada', desc: 'Título preenchido com pílula de vidro para data e ICAO' },
+  { id: 'notam_hud', format: 'square', title: 'Aviso Operacional NOTAM', desc: 'Painel escuro centralizado para comunicados internos' },
 ];
 
 const FONT_OPTIONS = [
@@ -166,6 +230,35 @@ const HANDLE_CURSORS: Record<HandleId, string> = {
   w: 'ew-resize',
 };
 
+const sanitizeHex = (val?: string, fallback = '#FFFFFF'): string => {
+  if (!val || typeof val !== 'string') return fallback;
+  const clean = val.trim().replace(/[^0-9a-fA-F]/g, '');
+  if (clean.length === 6) return `#${clean.toUpperCase()}`;
+  if (clean.length === 3) {
+    return `#${clean.split('').map((c) => c + c).join('').toUpperCase()}`;
+  }
+  return fallback;
+};
+
+const hexToRgba = (hex?: string, alpha = 1) => {
+  const safe = sanitizeHex(hex, '#0F172A').slice(1);
+  const bigint = parseInt(safe, 16);
+  const r = (bigint >> 16) & 255;
+  const g = (bigint >> 8) & 255;
+  const b = bigint & 255;
+  const clampedAlpha = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
+  return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+};
+
+const ensureCanvasSize = (canvas: HTMLCanvasElement, w: number, h: number) => {
+  const tw = Math.max(1, Math.round(w));
+  const th = Math.max(1, Math.round(h));
+  if (canvas.width !== tw || canvas.height !== th) {
+    canvas.width = tw;
+    canvas.height = th;
+  }
+};
+
 const getHandlePositions = (b: HitBox): Record<HandleId, { x: number; y: number }> => ({
   nw: { x: b.x, y: b.y },
   n: { x: b.x + b.w / 2, y: b.y },
@@ -188,23 +281,14 @@ const drawRoundedRectPath = (ctx: CanvasRenderingContext2D, x: number, y: number
   ctx.closePath();
 };
 
-const hexToRgba = (hex: string, alpha: number) => {
-  const clean = (hex || '#0f172a').replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
-  const bigint = parseInt(full, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
-const PrettySlider = ({
+const PrettySlider = React.memo(({
   label,
   valueDisplay,
   value,
   min,
   max,
   step = 1,
+  defaultValue,
   onChange,
   accent = '#0ea5e9',
 }: {
@@ -214,33 +298,53 @@ const PrettySlider = ({
   min: number;
   max: number;
   step?: number;
+  defaultValue?: number;
   onChange: (v: number) => void;
   accent?: string;
 }) => {
   const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.36rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
       <div className="studio-label" style={{ marginBottom: 0 }}>
         <span>{label}</span>
-        <span style={{ color: '#f1f5f9', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{valueDisplay}</span>
+        <span
+          style={{
+            color: '#f8fafc',
+            fontWeight: 700,
+            fontSize: '0.68rem',
+            fontVariantNumeric: 'tabular-nums',
+            background: 'rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            padding: '1px 6px',
+            borderRadius: '6px',
+          }}
+        >
+          {valueDisplay}
+        </span>
       </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="pretty-range"
-        style={{
-          background: `linear-gradient(90deg, ${accent} 0%, #38bdf8 ${pct}%, rgba(255,255,255,0.09) ${pct}%, rgba(255,255,255,0.09) 100%)`,
-        }}
-      />
+      <div className="slider-track-wrap">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onDoubleClick={() => {
+            if (defaultValue !== undefined) onChange(defaultValue);
+          }}
+          title={defaultValue !== undefined ? '2 cliques para voltar ao padrão' : undefined}
+          onChange={(e) => onChange(parseFloat(e.target.value))}
+          className="pretty-range"
+          style={{
+            background: `linear-gradient(90deg, ${accent} 0%, #38bdf8 ${pct}%, rgba(15, 23, 42, 0.9) ${pct}%, rgba(15, 23, 42, 0.9) 100%)`,
+          }}
+        />
+      </div>
     </div>
   );
-};
+});
 
-const StudioToggle = ({
+const StudioToggle = React.memo(({
   label,
   checked,
   onChange,
@@ -291,7 +395,7 @@ const StudioToggle = ({
       />
     </div>
   </div>
-);
+));
 
 const StudioSelect = ({
   value,
@@ -410,7 +514,7 @@ const StudioSelect = ({
   );
 };
 
-const ColorPill = ({
+const ColorPill = React.memo(({
   label,
   color,
   onChange,
@@ -418,208 +522,275 @@ const ColorPill = ({
   label?: string;
   color: string;
   onChange: (hex: string) => void;
-}) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem', flex: 1 }}>
-    {label && <span className="studio-label" style={{ marginBottom: 0 }}>{label}</span>}
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.45rem',
-        background: 'rgba(0,0,0,0.35)',
-        border: '1px solid rgba(255,255,255,0.1)',
-        borderRadius: '10px',
-        padding: '0.3rem 0.55rem 0.3rem 0.35rem',
-      }}
-    >
-      <label
+}) => {
+  const safeExternal = sanitizeHex(color, '#FFFFFF');
+  const [draft, setDraft] = useState<string>(safeExternal);
+
+  useEffect(() => {
+    setDraft(sanitizeHex(color, '#FFFFFF'));
+  }, [color]);
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/[^#0-9a-fA-F]/g, '');
+    const withHash = raw.startsWith('#') ? `#${raw.slice(1).replace(/#/g, '').slice(0, 6)}` : `#${raw.replace(/#/g, '').slice(0, 6)}`;
+    setDraft(withHash.toUpperCase());
+
+    const hexBody = withHash.slice(1);
+    if (hexBody.length === 6) {
+      onChange(`#${hexBody.toUpperCase()}`);
+    }
+  };
+
+  const handleBlur = () => {
+    const body = draft.replace('#', '');
+    if (body.length === 6) {
+      const normalized = `#${body.toUpperCase()}`;
+      setDraft(normalized);
+      onChange(normalized);
+    } else if (body.length === 3) {
+      const expanded = `#${body.split('').map((c) => c + c).join('').toUpperCase()}`;
+      setDraft(expanded);
+      onChange(expanded);
+    } else {
+      setDraft('#FFFFFF');
+      onChange('#FFFFFF');
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem', flex: 1, minWidth: 0 }}>
+      {label && <span className="studio-label" style={{ marginBottom: 0 }}>{label}</span>}
+      <div
         style={{
-          width: '24px',
-          height: '24px',
-          borderRadius: '7px',
-          background: color,
-          border: '1px solid rgba(255,255,255,0.3)',
-          cursor: 'pointer',
-          flexShrink: 0,
-          position: 'relative',
-          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.45rem',
+          background: 'rgba(0,0,0,0.35)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: '10px',
+          padding: '0.3rem 0.55rem 0.3rem 0.35rem',
         }}
       >
+        <label
+          title="Clique para selecionar uma cor"
+          style={{
+            width: '24px',
+            height: '24px',
+            borderRadius: '7px',
+            background: safeExternal,
+            border: '1px solid rgba(255,255,255,0.32)',
+            cursor: 'pointer',
+            flexShrink: 0,
+            position: 'relative',
+            overflow: 'hidden',
+          }}
+        >
+          <input
+            type="color"
+            value={safeExternal}
+            onChange={(e) => {
+              const next = sanitizeHex(e.target.value, '#FFFFFF');
+              setDraft(next);
+              onChange(next);
+            }}
+            style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer', width: '100%', height: '100%' }}
+          />
+        </label>
         <input
-          type="color"
-          value={color}
-          onChange={(e) => onChange(e.target.value)}
-          style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer', width: '100%', height: '100%' }}
+          type="text"
+          value={draft}
+          maxLength={7}
+          onChange={handleTextChange}
+          onBlur={handleBlur}
+          placeholder="#FFFFFF"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: '#f8fafc',
+            fontSize: '0.76rem',
+            fontFamily: 'monospace',
+            width: '100%',
+            outline: 'none',
+            textTransform: 'uppercase',
+          }}
         />
-      </label>
-      <input
-        type="text"
-        value={color}
-        onChange={(e) => onChange(e.target.value)}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          color: '#f8fafc',
-          fontSize: '0.76rem',
-          fontFamily: 'monospace',
-          width: '100%',
-          outline: 'none',
-          textTransform: 'uppercase',
-        }}
-      />
+      </div>
     </div>
-  </div>
-);
+  );
+});
 
 export default function Studio() {
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const artboardWrapRef = useRef<HTMLDivElement | null>(null);
   const inlineTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
   const bgCompositeCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rawPhotoCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stickerScratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const depthSmallCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const maskHelperCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const noisePatternRef = useRef<CanvasPattern | null>(null);
+  const noisePatternCacheRef = useRef<CanvasPattern | null>(null);
+
   const imageCache = useRef<Record<string, HTMLImageElement>>({});
+  const objectUrlsRef = useRef<string[]>([]);
   const layerBoundsRef = useRef<Record<string, HitBox>>({});
+  const rafIdRef = useRef<number | null>(null);
+  const renderVersionRef = useRef<number>(0);
 
   const [isMobile, setIsMobile] = useState<boolean>(typeof window !== 'undefined' ? window.innerWidth <= 960 : false);
-  const [mobileTab, setMobileTab] = useState<MobileTab>('inspector');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('templates');
+  const [presetFilter, setPresetFilter] = useState<'all' | PresetKey>('all');
 
-  const [preset, setPreset] = useState<PresetKey>('landscape');
+  const [preset, setPreset] = useState<PresetKey>('portrait');
   const [exportScale, setExportScale] = useState<string>('2');
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const [bgSrc, setBgSrc] = useState<string>(img5);
   const [bgBaseColor, setBgBaseColor] = useState<string>('#061526');
   const [bgOpacity, setBgOpacity] = useState<number>(100);
-  const [bgScale, setBgScale] = useState<number>(1.04);
+  const [bgScale, setBgScale] = useState<number>(1.02);
   const [bgOffsetX, setBgOffsetX] = useState<number>(0);
   const [bgOffsetY, setBgOffsetY] = useState<number>(0);
   const [bgBrightness, setBgBrightness] = useState<number>(102);
-  const [bgContrast, setBgContrast] = useState<number>(108);
-  const [bgSaturation, setBgSaturation] = useState<number>(110);
+  const [bgContrast, setBgContrast] = useState<number>(105);
+  const [bgSaturation, setBgSaturation] = useState<number>(106);
   const [artboardRadius, setArtboardRadius] = useState<number>(0);
 
-  const [diagLines, setDiagLines] = useState<number>(48);
-  const [diagSpacing, setDiagSpacing] = useState<number>(10);
-  const [scanlines, setScanlines] = useState<number>(10);
-  const [rgbShift, setRgbShift] = useState<number>(1.5);
-  const [frameEnabled, setFrameEnabled] = useState<boolean>(true);
-  const [frameColor, setFrameColor] = useState<string>('#38bdf8');
-  const [frameOpacity, setFrameOpacity] = useState<number>(78);
+  const [diagLines, setDiagLines] = useState<number>(0);
+  const [diagSpacing, setDiagSpacing] = useState<number>(12);
+  const [scanlines, setScanlines] = useState<number>(0);
+  const [rgbShift, setRgbShift] = useState<number>(0);
+  const [frameEnabled, setFrameEnabled] = useState<boolean>(false);
+  const [frameColor, setFrameColor] = useState<string>('#38BDF8');
+  const [frameOpacity, setFrameOpacity] = useState<number>(60);
   const [frameInset, setFrameInset] = useState<number>(32);
-  const [frameRadius, setFrameRadius] = useState<number>(42);
-  const [frameThickness, setFrameThickness] = useState<number>(3);
+  const [frameRadius, setFrameRadius] = useState<number>(36);
+  const [frameThickness, setFrameThickness] = useState<number>(2.5);
 
-  const [bottomShadow, setBottomShadow] = useState<number>(40);
-  const [bottomShadowHeight, setBottomShadowHeight] = useState<number>(36);
-  const [topGradient, setTopGradient] = useState<number>(22);
-  const [radialVignette, setRadialVignette] = useState<number>(30);
-  const [gradOverlayOpacity, setGradOverlayOpacity] = useState<number>(28);
-  const [gradColorA, setGradColorA] = useState<string>('#38bdf8');
+  const [bottomShadow, setBottomShadow] = useState<number>(78);
+  const [bottomShadowHeight, setBottomShadowHeight] = useState<number>(48);
+  const [topGradient, setTopGradient] = useState<number>(18);
+  const [radialVignette, setRadialVignette] = useState<number>(20);
+  const [gradOverlayOpacity, setGradOverlayOpacity] = useState<number>(12);
+  const [gradColorA, setGradColorA] = useState<string>('#38BDF8');
   const [gradColorB, setGradColorB] = useState<string>('#041536');
-  const [gradAngle, setGradAngle] = useState<number>(25);
-  const [filmGrain, setFilmGrain] = useState<number>(10);
+  const [gradAngle, setGradAngle] = useState<number>(160);
+  const [filmGrain, setFilmGrain] = useState<number>(0);
 
   const [showSafeGuides, setShowSafeGuides] = useState<boolean>(false);
   const [isDropHover, setIsDropHover] = useState<boolean>(false);
   const [hoverCursor, setHoverCursor] = useState<string>('default');
 
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
-  const [artboardDisplaySize, setArtboardDisplaySize] = useState<{ w: number; h: number }>({ w: 960, h: 540 });
+  const [artboardDisplaySize, setArtboardDisplaySize] = useState<{ w: number; h: number }>({ w: 540, h: 675 });
 
   const [layers, setLayers] = useState<StudioLayer[]>([
     {
-      id: 'speed-main-title',
-      type: 'text',
-      name: 'Título Arrasto (EM AÇÃO)',
+      id: 'clean-logo',
+      type: 'sticker',
+      name: 'Brasão EDAFS',
       visible: true,
-      x: 64,
-      y: 61,
-      text: 'EM AÇÃO',
-      fontFamily: 'StratumNo2',
-      fontSize: 235,
-      color: '#67e8f9',
-      useGradient: true,
-      color2: '#1d4ed8',
-      gradientAngle: 0,
-      align: 'center',
-      uppercase: true,
-      hollowText: false,
-      behindSubject: true,
-      depthSensitivity: 44,
-      motionTrail: true,
-      motionDistance: 115,
-      motionAngle: 180,
-      motionOpacity: 62,
+      x: 50,
+      y: 11,
+      src: logoEdafs,
+      scale: 0.38,
       shadow: true,
-      shadowColor: '#020617',
       shadowOpacity: 40,
       shadowBlur: 24,
-      shadowOffsetY: 8,
-      letterSpacing: 10,
-      lineHeight: 0.95,
+      shadowOffsetY: 6,
       opacity: 96,
     },
     {
-      id: 'streak-subtitle',
+      id: 'clean-overline',
       type: 'text',
-      name: 'Subtítulo com Feixe',
+      name: 'Tag Superior',
       visible: true,
-      x: 64,
-      y: 73,
-      text: 'DEMONSTRAÇÕES DO 1° SEMESTRE',
+      x: 50,
+      y: 75,
+      text: 'DEMONSTRAÇÃO AÉREA OFICIAL',
       fontFamily: 'Comum',
-      fontSize: 34,
-      color: '#f8fafc',
-      align: 'center',
-      uppercase: true,
-      behindSubject: true,
-      depthSensitivity: 44,
-      anamorphicStreak: true,
-      streakWidth: 92,
-      streakColor: '#7dd3fc',
-      streakOpacity: 75,
-      shadow: true,
-      shadowColor: '#000000',
-      shadowOpacity: 70,
-      shadowBlur: 14,
-      shadowOffsetY: 3,
-      letterSpacing: 9,
-      lineHeight: 1.1,
-      opacity: 98,
-    },
-    {
-      id: 'sig-edafs',
-      type: 'text',
-      name: 'Assinatura Fumaça',
-      visible: true,
-      x: 18,
-      y: 86,
-      text: 'FUMAÇA VIRTUAL',
-      fontFamily: 'StratumNo2',
-      fontSize: 44,
-      color: '#ffffff',
+      fontSize: 28,
+      color: '#38BDF8',
       align: 'center',
       uppercase: true,
       shadow: true,
       shadowColor: '#000000',
       shadowOpacity: 65,
-      shadowBlur: 16,
+      shadowBlur: 14,
       shadowOffsetY: 4,
+      letterSpacing: 6,
+      opacity: 100,
+    },
+    {
+      id: 'clean-main-title',
+      type: 'text',
+      name: 'Título Principal Sólido',
+      visible: true,
+      x: 50,
+      y: 83,
+      text: 'ESQUADRILHA\nDA FUMAÇA',
+      fontFamily: 'StratumNo2',
+      fontSize: 102,
+      color: '#FFFFFF',
+      useGradient: false,
+      color2: '#CBD5E1',
+      gradientAngle: 180,
+      align: 'center',
+      uppercase: true,
+      hollowText: false,
+      shadow: true,
+      shadowColor: '#000000',
+      shadowOpacity: 75,
+      shadowBlur: 26,
+      shadowOffsetY: 8,
+      letterSpacing: 3,
+      lineHeight: 0.96,
+      opacity: 100,
+    },
+    {
+      id: 'clean-sub',
+      type: 'text',
+      name: 'Local e Horário',
+      visible: true,
+      x: 50,
+      y: 92.5,
+      text: 'DOMINGO • 16H00Z • MICROSOFT FLIGHT SIMULATOR',
+      fontFamily: 'Regular',
+      fontSize: 23,
+      color: '#E2E8F0',
+      align: 'center',
+      uppercase: true,
+      shadow: true,
+      shadowColor: '#000000',
+      shadowOpacity: 65,
+      shadowBlur: 12,
+      shadowOffsetY: 3,
       letterSpacing: 4,
-      opacity: 95,
+      opacity: 92,
     },
   ]);
 
-  const [selectedId, setSelectedId] = useState<string | null>('speed-main-title');
+  const [selectedId, setSelectedId] = useState<string | null>('clean-main-title');
   const [activeLeftTab, setActiveLeftTab] = useState<'bg' | 'overlays' | 'elements' | 'templates'>('templates');
   const [dragState, setDragState] = useState<DragAction | null>(null);
 
   const selectedLayer = layers.find((l) => l.id === selectedId) || null;
   const editingLayer = layers.find((l) => l.id === editingTextId && l.type === 'text') || null;
   const currentSpec = PRESETS[preset];
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current = [];
+    };
+  }, []);
+
+  const registerObjectUrl = (file: File) => {
+    const url = URL.createObjectURL(file);
+    objectUrlsRef.current.push(url);
+    return url;
+  };
 
   useEffect(() => {
     const onResize = () => {
@@ -648,7 +819,7 @@ export default function Studio() {
   }, [editingTextId]);
 
   const getNoisePattern = (ctx: CanvasRenderingContext2D) => {
-    if (noisePatternRef.current) return noisePatternRef.current;
+    if (noisePatternCacheRef.current) return noisePatternCacheRef.current;
     const nCanvas = document.createElement('canvas');
     nCanvas.width = 140;
     nCanvas.height = 140;
@@ -663,17 +834,17 @@ export default function Studio() {
         imgData.data[i + 3] = 255;
       }
       nCtx.putImageData(imgData, 0, 0);
-      noisePatternRef.current = ctx.createPattern(nCanvas, 'repeat');
+      noisePatternCacheRef.current = ctx.createPattern(nCanvas, 'repeat');
     }
-    return noisePatternRef.current;
+    return noisePatternCacheRef.current;
   };
 
   const loadImg = useCallback((src: string): Promise<HTMLImageElement> => {
+    const cached = imageCache.current[src];
+    if (cached && cached.complete && cached.naturalWidth > 0) {
+      return Promise.resolve(cached);
+    }
     return new Promise((resolve, reject) => {
-      if (imageCache.current[src] && imageCache.current[src].complete) {
-        resolve(imageCache.current[src]);
-        return;
-      }
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -705,11 +876,14 @@ export default function Studio() {
 
     if (blurPx > 0) {
       ctx.filter = `blur(${blurPx * resMultiplier}px)`;
-      const pad = 24 * resMultiplier;
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(bgSourceCanvas, -pad, -pad, bgSourceCanvas.width + pad * 2, bgSourceCanvas.height + pad * 2);
-      ctx.restore();
+      const m = blurPx * 2;
+      const sx = Math.max(0, (x - m) * resMultiplier);
+      const sy = Math.max(0, (y - m) * resMultiplier);
+      const sw = Math.min(bgSourceCanvas.width - sx, (w + m * 2) * resMultiplier);
+      const sh = Math.min(bgSourceCanvas.height - sy, (h + m * 2) * resMultiplier);
+      if (sw > 1 && sh > 1) {
+        ctx.drawImage(bgSourceCanvas, sx, sy, sw, sh, x - m, y - m, w + m * 2, h + m * 2);
+      }
       ctx.filter = 'none';
     }
 
@@ -717,7 +891,7 @@ export default function Studio() {
     ctx.fillRect(x, y, w, h);
 
     const sheen = ctx.createLinearGradient(x, y, x + w * 0.8, y + h);
-    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
     sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.04)');
     sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
     ctx.fillStyle = sheen;
@@ -729,11 +903,11 @@ export default function Studio() {
       ctx.save();
       drawRoundedRectPath(ctx, x, y, w, h, radius);
       const borderGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-      borderGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, borderAlpha * 1.4)})`);
+      borderGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, borderAlpha * 1.3)})`);
       borderGrad.addColorStop(0.5, `rgba(255, 255, 255, ${borderAlpha * 0.35})`);
-      borderGrad.addColorStop(1, `rgba(14, 165, 233, ${borderAlpha * 0.9})`);
+      borderGrad.addColorStop(1, `rgba(56, 189, 248, ${borderAlpha * 0.85})`);
       ctx.strokeStyle = borderGrad;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
       ctx.restore();
     }
@@ -748,6 +922,7 @@ export default function Studio() {
     hexColor: string,
     opacityPct: number
   ) => {
+    const safeHex = sanitizeHex(hexColor, '#7DD3FC');
     const streakW = (widthPct / 100) * canvasW;
     const x0 = centerX - streakW / 2;
     const x1 = centerX + streakW / 2;
@@ -757,30 +932,27 @@ export default function Studio() {
     ctx.globalCompositeOperation = 'screen';
 
     const glowGrad = ctx.createLinearGradient(x0, centerY, x1, centerY);
-    glowGrad.addColorStop(0, hexToRgba(hexColor, 0));
-    glowGrad.addColorStop(0.22, hexToRgba(hexColor, alpha * 0.35));
-    glowGrad.addColorStop(0.5, hexToRgba('#ffffff', Math.min(1, alpha * 0.85)));
-    glowGrad.addColorStop(0.78, hexToRgba(hexColor, alpha * 0.35));
-    glowGrad.addColorStop(1, hexToRgba(hexColor, 0));
+    glowGrad.addColorStop(0, hexToRgba(safeHex, 0));
+    glowGrad.addColorStop(0.22, hexToRgba(safeHex, alpha * 0.35));
+    glowGrad.addColorStop(0.5, hexToRgba('#FFFFFF', Math.min(1, alpha * 0.85)));
+    glowGrad.addColorStop(0.78, hexToRgba(safeHex, alpha * 0.35));
+    glowGrad.addColorStop(1, hexToRgba(safeHex, 0));
 
-    const vertGlow = ctx.createLinearGradient(centerX, centerY - 22, centerX, centerY + 22);
+    const vertGlow = ctx.createLinearGradient(centerX, centerY - 20, centerX, centerY + 20);
     vertGlow.addColorStop(0, 'rgba(0,0,0,0)');
-    vertGlow.addColorStop(0.5, hexToRgba(hexColor, alpha * 0.32));
+    vertGlow.addColorStop(0.5, hexToRgba(safeHex, alpha * 0.3));
     vertGlow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = vertGlow;
-    ctx.fillRect(x0, centerY - 22, streakW, 44);
+    ctx.fillRect(x0, centerY - 20, streakW, 40);
 
     ctx.fillStyle = glowGrad;
-    ctx.fillRect(x0, centerY - 2.2, streakW, 4.4);
-    ctx.fillRect(x0 + streakW * 0.1, centerY - 12, streakW * 0.8, 1.5);
-    ctx.fillRect(x0 + streakW * 0.1, centerY + 11, streakW * 0.8, 1.5);
-
+    ctx.fillRect(x0, centerY - 2, streakW, 4);
     ctx.restore();
   };
 
-  const applySubjectForegroundMask = (
+  const applyFastSubjectForegroundMask = (
     ctx: CanvasRenderingContext2D,
-    rawPhotoCanvas: HTMLCanvasElement,
+    smallRawCanvas: HTMLCanvasElement,
     styledBgCanvas: HTMLCanvasElement,
     region: HitBox,
     W: number,
@@ -794,31 +966,42 @@ export default function Studio() {
     const rh = Math.min(H - ry, Math.ceil(region.h));
     if (rw <= 4 || rh <= 4) return;
 
-    const rawCtx = rawPhotoCanvas.getContext('2d', { willReadFrequently: true });
+    const sW = smallRawCanvas.width;
+    const sH = smallRawCanvas.height;
+    const ratioX = sW / W;
+    const ratioY = sH / H;
+
+    const srx = Math.max(0, Math.floor(rx * ratioX));
+    const sry = Math.max(0, Math.floor(ry * ratioY));
+    const srw = Math.max(2, Math.min(sW - srx, Math.ceil(rw * ratioX)));
+    const srh = Math.max(2, Math.min(sH - sry, Math.ceil(rh * ratioY)));
+
+    const rawCtx = smallRawCanvas.getContext('2d', { willReadFrequently: true });
     if (!rawCtx) return;
 
-    const samplePts = [
-      [Math.floor(W * 0.06), Math.floor(H * 0.06)],
-      [Math.floor(W * 0.5), Math.floor(H * 0.04)],
-      [Math.floor(W * 0.94), Math.floor(H * 0.06)],
-      [Math.floor(W * 0.12), Math.max(2, ry)],
-      [Math.floor(W * 0.88), Math.max(2, ry)],
+    const fullSmallData = rawCtx.getImageData(0, 0, sW, sH).data;
+    const sampleCoords = [
+      [Math.floor(sW * 0.06), Math.floor(sH * 0.06)],
+      [Math.floor(sW * 0.5), Math.floor(sH * 0.04)],
+      [Math.floor(sW * 0.94), Math.floor(sH * 0.06)],
+      [Math.floor(sW * 0.12), Math.min(sH - 1, Math.max(1, sry))],
+      [Math.floor(sW * 0.88), Math.min(sH - 1, Math.max(1, sry))],
     ];
 
     let sR = 0;
     let sG = 0;
     let sB = 0;
-    samplePts.forEach(([sx, sy]) => {
-      const p = rawCtx.getImageData(Math.min(W - 1, Math.max(0, sx)), Math.min(H - 1, Math.max(0, sy)), 1, 1).data;
-      sR += p[0];
-      sG += p[1];
-      sB += p[2];
-    });
-    sR /= samplePts.length;
-    sG /= samplePts.length;
-    sB /= samplePts.length;
+    for (let i = 0; i < sampleCoords.length; i++) {
+      const idx = (sampleCoords[i][1] * sW + sampleCoords[i][0]) * 4;
+      sR += fullSmallData[idx];
+      sG += fullSmallData[idx + 1];
+      sB += fullSmallData[idx + 2];
+    }
+    sR /= sampleCoords.length;
+    sG /= sampleCoords.length;
+    sB /= sampleCoords.length;
 
-    const patch = rawCtx.getImageData(rx, ry, rw, rh);
+    const patch = rawCtx.getImageData(srx, sry, srw, srh);
     const data = patch.data;
     const thresh = Math.max(12, 108 - sensitivity * 0.95);
     const feather = 26;
@@ -835,6 +1018,9 @@ export default function Studio() {
       } else if (dist > thresh) {
         alpha = Math.round(((dist - thresh) / feather) * 255);
       }
+      data[i] = 255;
+      data[i + 1] = 255;
+      data[i + 2] = 255;
       data[i + 3] = alpha;
     }
 
@@ -842,29 +1028,32 @@ export default function Studio() {
       maskHelperCanvasRef.current = document.createElement('canvas');
     }
     const maskC = maskHelperCanvasRef.current;
-    maskC.width = rw;
-    maskC.height = rh;
+    ensureCanvasSize(maskC, srw, srh);
     const mCtx = maskC.getContext('2d')!;
+    mCtx.clearRect(0, 0, srw, srh);
     mCtx.putImageData(patch, 0, 0);
 
-    mCtx.globalCompositeOperation = 'source-in';
-    mCtx.drawImage(
-      styledBgCanvas,
-      rx * scaleFactor,
-      ry * scaleFactor,
-      rw * scaleFactor,
-      rh * scaleFactor,
-      0,
-      0,
-      rw,
-      rh
-    );
-    mCtx.globalCompositeOperation = 'source-over';
+    if (!stickerScratchCanvasRef.current) {
+      stickerScratchCanvasRef.current = document.createElement('canvas');
+    }
+    const hiPatch = stickerScratchCanvasRef.current;
+    const outW = Math.max(2, Math.round(rw * scaleFactor));
+    const outH = Math.max(2, Math.round(rh * scaleFactor));
+    ensureCanvasSize(hiPatch, outW, outH);
+    const hiCtx = hiPatch.getContext('2d')!;
+    hiCtx.clearRect(0, 0, outW, outH);
+    hiCtx.imageSmoothingEnabled = true;
+    hiCtx.imageSmoothingQuality = 'high';
+
+    hiCtx.drawImage(maskC, 0, 0, srw, srh, 0, 0, outW, outH);
+    hiCtx.globalCompositeOperation = 'source-in';
+    hiCtx.drawImage(styledBgCanvas, rx * scaleFactor, ry * scaleFactor, outW, outH, 0, 0, outW, outH);
+    hiCtx.globalCompositeOperation = 'source-over';
 
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(maskC, rx, ry, rw, rh);
+    ctx.drawImage(hiPatch, 0, 0, outW, outH, rx, ry, rw, rh);
     ctx.restore();
   };
 
@@ -898,7 +1087,7 @@ export default function Studio() {
   };
 
   const renderSceneToCanvas = useCallback(
-    async (targetCanvas: HTMLCanvasElement, exportMode: boolean, scaleFactor = 1) => {
+    async (targetCanvas: HTMLCanvasElement, exportMode: boolean, scaleFactor = 1, jobVersion?: number) => {
       const ctx = targetCanvas.getContext('2d', { alpha: true });
       if (!ctx) return;
 
@@ -907,71 +1096,87 @@ export default function Studio() {
       const realW = Math.round(W * scaleFactor);
       const realH = Math.round(H * scaleFactor);
 
-      targetCanvas.width = realW;
-      targetCanvas.height = realH;
+      const sourcesToLoad = new Set<string>();
+      if (bgOpacity > 0 && bgSrc) sourcesToLoad.add(bgSrc);
+      layers.forEach((l) => {
+        if (l.visible && l.type === 'sticker' && l.src) sourcesToLoad.add(l.src);
+      });
+      await Promise.all(Array.from(sourcesToLoad).map((s) => loadImg(s).catch(() => null)));
 
+      if (jobVersion !== undefined && jobVersion !== renderVersionRef.current) return;
+
+      const safeBgBase = sanitizeHex(bgBaseColor, '#030712');
+      const safeGradA = sanitizeHex(gradColorA, '#38BDF8');
+      const safeGradB = sanitizeHex(gradColorB, '#041536');
+      const safeFrameCol = sanitizeHex(frameColor, '#38BDF8');
+
+      ensureCanvasSize(targetCanvas, realW, realH);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, realW, realH);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = exportMode ? 'high' : 'medium';
 
       if (!bgCompositeCanvasRef.current) {
         bgCompositeCanvasRef.current = document.createElement('canvas');
       }
       const bgCanvas = bgCompositeCanvasRef.current;
-      bgCanvas.width = realW;
-      bgCanvas.height = realH;
+      ensureCanvasSize(bgCanvas, realW, realH);
       const bgCtx = bgCanvas.getContext('2d')!;
-      bgCtx.imageSmoothingEnabled = true;
-      bgCtx.imageSmoothingQuality = 'high';
       bgCtx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+      bgCtx.imageSmoothingEnabled = true;
+      bgCtx.imageSmoothingQuality = exportMode ? 'high' : 'medium';
 
       const needsDepthMask = layers.some((l) => l.visible && l.type === 'text' && l.behindSubject);
+      const depthDownscaleW = exportMode ? 700 : 320;
+      const depthDownscaleH = Math.max(180, Math.round((H / W) * depthDownscaleW));
+
       if (needsDepthMask) {
-        if (!rawPhotoCanvasRef.current) {
-          rawPhotoCanvasRef.current = document.createElement('canvas');
+        if (!depthSmallCanvasRef.current) {
+          depthSmallCanvasRef.current = document.createElement('canvas');
         }
-        rawPhotoCanvasRef.current.width = W;
-        rawPhotoCanvasRef.current.height = H;
-        const rCtx = rawPhotoCanvasRef.current.getContext('2d', { willReadFrequently: true })!;
-        rCtx.fillStyle = bgBaseColor || '#030712';
-        rCtx.fillRect(0, 0, W, H);
+        ensureCanvasSize(depthSmallCanvasRef.current, depthDownscaleW, depthDownscaleH);
+        const dCtx = depthSmallCanvasRef.current.getContext('2d', { willReadFrequently: true })!;
+        dCtx.setTransform(depthDownscaleW / W, 0, 0, depthDownscaleH / H, 0, 0);
+        dCtx.fillStyle = safeBgBase;
+        dCtx.fillRect(0, 0, W, H);
       }
 
-      bgCtx.fillStyle = bgBaseColor || '#030712';
+      bgCtx.fillStyle = safeBgBase;
       bgCtx.fillRect(0, 0, W, H);
 
-      if (bgOpacity > 0) {
-        try {
-          const bgImg = await loadImg(bgSrc);
-          const imgRatio = bgImg.width / bgImg.height;
-          const canvasRatio = W / H;
-          let drawW = W;
-          let drawH = H;
+      const bgImg = imageCache.current[bgSrc];
+      if (bgOpacity > 0 && bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        const imgRatio = bgImg.width / bgImg.height;
+        const canvasRatio = W / H;
+        let drawW = W;
+        let drawH = H;
 
-          if (imgRatio > canvasRatio) {
-            drawH = H;
-            drawW = H * imgRatio;
-          } else {
-            drawW = W;
-            drawH = W / imgRatio;
-          }
+        if (imgRatio > canvasRatio) {
+          drawH = H;
+          drawW = H * imgRatio;
+        } else {
+          drawW = W;
+          drawH = W / imgRatio;
+        }
 
-          drawW *= bgScale;
-          drawH *= bgScale;
+        drawW *= bgScale;
+        drawH *= bgScale;
 
-          const drawX = (W - drawW) / 2 + (bgOffsetX / 100) * W;
-          const drawY = (H - drawH) / 2 + (bgOffsetY / 100) * H;
+        const drawX = (W - drawW) / 2 + (bgOffsetX / 100) * W;
+        const drawY = (H - drawH) / 2 + (bgOffsetY / 100) * H;
 
-          bgCtx.save();
-          bgCtx.globalAlpha = bgOpacity / 100;
+        bgCtx.save();
+        bgCtx.globalAlpha = bgOpacity / 100;
+        if (bgBrightness !== 100 || bgContrast !== 100 || bgSaturation !== 100) {
           bgCtx.filter = `brightness(${bgBrightness}%) contrast(${bgContrast}%) saturate(${bgSaturation}%)`;
-          bgCtx.drawImage(bgImg, drawX, drawY, drawW, drawH);
-          bgCtx.restore();
+        }
+        bgCtx.drawImage(bgImg, drawX, drawY, drawW, drawH);
+        bgCtx.restore();
 
-          if (needsDepthMask && rawPhotoCanvasRef.current) {
-            const rCtx = rawPhotoCanvasRef.current.getContext('2d', { willReadFrequently: true })!;
-            rCtx.drawImage(bgImg, drawX, drawY, drawW, drawH);
-          }
-        } catch {}
+        if (needsDepthMask && depthSmallCanvasRef.current) {
+          const dCtx = depthSmallCanvasRef.current.getContext('2d', { willReadFrequently: true })!;
+          dCtx.drawImage(bgImg, drawX, drawY, drawW, drawH);
+        }
       }
 
       if (gradOverlayOpacity > 0) {
@@ -985,8 +1190,8 @@ export default function Studio() {
           cx + Math.cos(rad) * len,
           cy + Math.sin(rad) * len
         );
-        duotone.addColorStop(0, hexToRgba(gradColorA, gradOverlayOpacity / 100));
-        duotone.addColorStop(1, hexToRgba(gradColorB, (gradOverlayOpacity / 100) * 0.9));
+        duotone.addColorStop(0, hexToRgba(safeGradA, gradOverlayOpacity / 100));
+        duotone.addColorStop(1, hexToRgba(safeGradB, (gradOverlayOpacity / 100) * 0.9));
         bgCtx.fillStyle = duotone;
         bgCtx.fillRect(0, 0, W, H);
       }
@@ -1022,7 +1227,6 @@ export default function Studio() {
       ctx.save();
       ctx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
       if (artboardRadius > 0) {
-        ctx.clearRect(0, 0, W, H);
         drawRoundedRectPath(ctx, 0, 0, W, H, artboardRadius);
         ctx.clip();
       }
@@ -1033,6 +1237,7 @@ export default function Studio() {
       ctx.restore();
 
       const nextBounds: Record<string, HitBox> = {};
+      const isActivelyDragging = !!dragState && !exportMode;
 
       for (const layer of layers) {
         if (!layer.visible) continue;
@@ -1053,7 +1258,7 @@ export default function Studio() {
           ctx.save();
           drawRoundedRectPath(ctx, boxX, boxY, boxW, boxH, layer.borderRadius ?? 28);
           ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-          ctx.shadowBlur = 35 * scaleFactor;
+          ctx.shadowBlur = 32 * scaleFactor;
           ctx.shadowOffsetY = 12 * scaleFactor;
           ctx.fillStyle = 'rgba(0,0,0,0.01)';
           ctx.fill();
@@ -1068,7 +1273,7 @@ export default function Studio() {
             boxH,
             layer.borderRadius ?? 28,
             layer.glassBlur ?? 18,
-            layer.glassTint || '#0f172a',
+            sanitizeHex(layer.glassTint, '#0F172A'),
             (layer.glassOpacity ?? 40) / 100,
             (layer.glassBorderOpacity ?? 35) / 100,
             scaleFactor
@@ -1078,8 +1283,8 @@ export default function Studio() {
         }
 
         if (layer.type === 'sticker' && layer.src) {
-          try {
-            const stImg = await loadImg(layer.src);
+          const stImg = imageCache.current[layer.src];
+          if (stImg && stImg.complete && stImg.naturalWidth > 0) {
             const scale = layer.scale ?? 0.5;
             const targetW = stImg.width * scale;
             const targetH = stImg.height * scale;
@@ -1091,67 +1296,56 @@ export default function Studio() {
             const sBlur = (layer.shadowBlur ?? 32) * scaleFactor;
             const sOffY = (layer.shadowOffsetY ?? 6) * scaleFactor;
             const sAlpha = (layer.shadowOpacity ?? 45) / 100;
-            const sColor = hexToRgba(layer.shadowColor || '#000000', sAlpha);
+            const sColor = hexToRgba(sanitizeHex(layer.shadowColor, '#000000'), sAlpha);
+            const safeStickerBorderCol = sanitizeHex(layer.stickerBorderColor, '#FFFFFF');
 
-            if (radius > 0) {
-              const tempC = document.createElement('canvas');
-              tempC.width = Math.max(1, Math.ceil(targetW * scaleFactor));
-              tempC.height = Math.max(1, Math.ceil(targetH * scaleFactor));
-              const tCtx = tempC.getContext('2d');
-              if (tCtx) {
-                tCtx.scale(scaleFactor, scaleFactor);
+            if (!stickerScratchCanvasRef.current) {
+              stickerScratchCanvasRef.current = document.createElement('canvas');
+            }
+            const tempC = stickerScratchCanvasRef.current;
+            const scW = Math.max(1, Math.ceil(targetW * scaleFactor));
+            const scH = Math.max(1, Math.ceil(targetH * scaleFactor));
+            ensureCanvasSize(tempC, scW, scH);
+            const tCtx = tempC.getContext('2d');
+
+            if (tCtx) {
+              tCtx.setTransform(1, 0, 0, 1, 0, 0);
+              tCtx.clearRect(0, 0, scW, scH);
+              tCtx.scale(scaleFactor, scaleFactor);
+              if (radius > 0) {
                 drawRoundedRectPath(tCtx, 0, 0, targetW, targetH, radius);
                 tCtx.clip();
-                tCtx.drawImage(stImg, 0, 0, targetW, targetH);
-
-                if ((layer.stickerBorder ?? 0) > 0) {
-                  drawRoundedRectPath(tCtx, 0, 0, targetW, targetH, radius);
-                  tCtx.strokeStyle = layer.stickerBorderColor || '#ffffff';
-                  tCtx.lineWidth = layer.stickerBorder!;
-                  tCtx.stroke();
-                }
               }
+              tCtx.drawImage(stImg, 0, 0, targetW, targetH);
 
-              ctx.save();
-              if (hasShadow) {
-                ctx.shadowColor = sColor;
-                ctx.shadowBlur = sBlur;
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = sOffY;
-              }
-              ctx.drawImage(tempC, drawX, drawY, targetW, targetH);
-              ctx.restore();
-            } else {
-              const tempC = document.createElement('canvas');
-              tempC.width = Math.max(1, Math.ceil(targetW * scaleFactor));
-              tempC.height = Math.max(1, Math.ceil(targetH * scaleFactor));
-              const tCtx = tempC.getContext('2d');
-              if (tCtx) {
-                tCtx.scale(scaleFactor, scaleFactor);
-                tCtx.drawImage(stImg, 0, 0, targetW, targetH);
-              }
-
-              ctx.save();
-              if (hasShadow) {
-                ctx.shadowColor = sColor;
-                ctx.shadowBlur = sBlur;
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = sOffY;
-              }
-              ctx.drawImage(tempC, drawX, drawY, targetW, targetH);
-              ctx.restore();
-
-              if ((layer.stickerBorder ?? 0) > 0) {
-                ctx.save();
-                ctx.strokeStyle = layer.stickerBorderColor || '#ffffff';
-                ctx.lineWidth = layer.stickerBorder!;
-                ctx.strokeRect(drawX, drawY, targetW, targetH);
-                ctx.restore();
+              if (radius > 0 && (layer.stickerBorder ?? 0) > 0) {
+                drawRoundedRectPath(tCtx, 0, 0, targetW, targetH, radius);
+                tCtx.strokeStyle = safeStickerBorderCol;
+                tCtx.lineWidth = layer.stickerBorder!;
+                tCtx.stroke();
               }
             }
 
+            ctx.save();
+            if (hasShadow) {
+              ctx.shadowColor = sColor;
+              ctx.shadowBlur = sBlur;
+              ctx.shadowOffsetX = 0;
+              ctx.shadowOffsetY = sOffY;
+            }
+            ctx.drawImage(tempC, 0, 0, scW, scH, drawX, drawY, targetW, targetH);
+            ctx.restore();
+
+            if (radius === 0 && (layer.stickerBorder ?? 0) > 0) {
+              ctx.save();
+              ctx.strokeStyle = safeStickerBorderCol;
+              ctx.lineWidth = layer.stickerBorder!;
+              ctx.strokeRect(drawX, drawY, targetW, targetH);
+              ctx.restore();
+            }
+
             if (!exportMode) nextBounds[layer.id] = { x: drawX, y: drawY, w: targetW, h: targetH };
-          } catch {}
+          }
         }
 
         if (layer.type === 'text' && layer.text !== undefined) {
@@ -1203,7 +1397,7 @@ export default function Studio() {
               totalHeight + pad * 1.5,
               bgRad,
               16,
-              '#0f172a',
+              '#0F172A',
               0.48,
               0.4,
               scaleFactor
@@ -1217,7 +1411,7 @@ export default function Studio() {
               posY,
               W,
               layer.streakWidth ?? 88,
-              layer.streakColor || '#7dd3fc',
+              sanitizeHex(layer.streakColor, '#7DD3FC'),
               layer.streakOpacity ?? 75
             );
           }
@@ -1225,20 +1419,26 @@ export default function Studio() {
           const isEditingThis = !exportMode && editingTextId === layer.id;
 
           if (!isEditingThis) {
-            let paintStyle: string | CanvasGradient = layer.color || '#ffffff';
+            const safePrimaryColor = sanitizeHex(layer.color, '#FFFFFF');
+            const safeSecondaryColor = sanitizeHex(layer.color2, '#38BDF8');
+            const safeStrokeColor = sanitizeHex(layer.strokeColor, '#030712');
+            const safeGlowColor = sanitizeHex(layer.glowColor, '#0EA5E9');
+            const safeShadowColor = sanitizeHex(layer.shadowColor, '#000000');
+
+            let paintStyle: string | CanvasGradient = safePrimaryColor;
             if (layer.useGradient) {
               const ang = ((layer.gradientAngle ?? 180) * Math.PI) / 180;
               const cx = boxX + maxLineW / 2;
               const cy = boxY + totalHeight / 2;
-              const r = Math.max(maxLineW, totalHeight) / 2;
+              const r = Math.max(2, Math.max(maxLineW, totalHeight) / 2);
               const tGrad = ctx.createLinearGradient(
                 cx - Math.cos(ang) * r,
                 cy - Math.sin(ang) * r,
                 cx + Math.cos(ang) * r,
                 cy + Math.sin(ang) * r
               );
-              tGrad.addColorStop(0, layer.color || '#ffffff');
-              tGrad.addColorStop(1, layer.color2 || '#38bdf8');
+              tGrad.addColorStop(0, safePrimaryColor);
+              tGrad.addColorStop(1, safeSecondaryColor);
               paintStyle = tGrad;
             }
 
@@ -1248,7 +1448,7 @@ export default function Studio() {
               const dx = Math.cos(angRad);
               const dy = Math.sin(angRad);
               const maxTrailAlpha = ((layer.motionOpacity ?? 58) / 100) * layerAlpha;
-              const steps = 28;
+              const steps = exportMode ? 28 : isActivelyDragging ? 10 : 18;
 
               ctx.save();
               ctx.shadowBlur = 0;
@@ -1259,7 +1459,7 @@ export default function Studio() {
                 const t = s / steps;
                 const offsetDist = t * dist;
                 const falloff = Math.pow(1 - t, 2.15);
-                ctx.globalAlpha = Math.max(0.005, maxTrailAlpha * falloff * 0.24);
+                ctx.globalAlpha = Math.max(0.005, maxTrailAlpha * falloff * (28 / steps) * 0.24);
 
                 if (layer.hollowText) {
                   ctx.lineWidth = Math.max(2, layer.strokeWidth || 4);
@@ -1281,14 +1481,14 @@ export default function Studio() {
               const hollowStrokeW = Math.max(2, layer.strokeWidth || 4);
               ctx.save();
               ctx.lineWidth = hollowStrokeW;
-              ctx.strokeStyle = (layer.strokeWidth ?? 0) > 0 && layer.strokeColor ? layer.strokeColor : paintStyle;
+              ctx.strokeStyle = (layer.strokeWidth ?? 0) > 0 && layer.strokeColor ? safeStrokeColor : paintStyle;
               ctx.lineJoin = 'round';
               if (layer.glow) {
-                ctx.shadowColor = layer.glowColor || '#0ea5e9';
+                ctx.shadowColor = safeGlowColor;
                 ctx.shadowBlur = (layer.glowBlur ?? 28) * scaleFactor;
               } else if (layer.shadow) {
                 const textShadowAlpha = (layer.shadowOpacity ?? 75) / 100;
-                ctx.shadowColor = hexToRgba(layer.shadowColor || '#000000', textShadowAlpha);
+                ctx.shadowColor = hexToRgba(safeShadowColor, textShadowAlpha);
                 ctx.shadowBlur = (layer.shadowBlur ?? 20) * scaleFactor;
                 ctx.shadowOffsetY = (layer.shadowOffsetY ?? 6) * scaleFactor;
               }
@@ -1299,7 +1499,7 @@ export default function Studio() {
 
               if (layer.glow) {
                 ctx.save();
-                ctx.shadowColor = layer.glowColor || '#0ea5e9';
+                ctx.shadowColor = safeGlowColor;
                 ctx.shadowBlur = (layer.glowBlur ?? 32) * scaleFactor;
                 lines.forEach((line, idx) => ctx.fillText(line, posX, startY + idx * lineHeight));
                 ctx.restore();
@@ -1308,7 +1508,7 @@ export default function Studio() {
               ctx.save();
               if (layer.shadow) {
                 const textShadowAlpha = (layer.shadowOpacity ?? 75) / 100;
-                ctx.shadowColor = hexToRgba(layer.shadowColor || '#000000', textShadowAlpha);
+                ctx.shadowColor = hexToRgba(safeShadowColor, textShadowAlpha);
                 ctx.shadowBlur = (layer.shadowBlur ?? 24) * scaleFactor;
                 ctx.shadowOffsetY = (layer.shadowOffsetY ?? 8) * scaleFactor;
               }
@@ -1318,17 +1518,17 @@ export default function Studio() {
               if ((layer.strokeWidth ?? 0) > 0) {
                 ctx.save();
                 ctx.lineWidth = layer.strokeWidth!;
-                ctx.strokeStyle = layer.strokeColor || '#030712';
+                ctx.strokeStyle = safeStrokeColor;
                 ctx.lineJoin = 'round';
                 lines.forEach((line, idx) => ctx.strokeText(line, posX, startY + idx * lineHeight));
                 ctx.restore();
               }
             }
 
-            if (layer.behindSubject && rawPhotoCanvasRef.current) {
-              applySubjectForegroundMask(
+            if (layer.behindSubject && depthSmallCanvasRef.current) {
+              applyFastSubjectForegroundMask(
                 ctx,
-                rawPhotoCanvasRef.current,
+                depthSmallCanvasRef.current,
                 bgCanvas,
                 computedTextBounds,
                 W,
@@ -1364,21 +1564,12 @@ export default function Studio() {
       if (diagLines > 0) {
         ctx.save();
         const step = Math.max(5, diagSpacing);
-        const alpha = (diagLines / 100) * 0.28;
+        const alpha = (diagLines / 100) * 0.24;
         ctx.strokeStyle = `rgba(186, 230, 253, ${alpha})`;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.4;
         const diagSpan = W + H;
         ctx.beginPath();
         for (let x = -H; x < diagSpan; x += step) {
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x + H * 0.42, H);
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = `rgba(2, 6, 23, ${alpha * 0.85})`;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        for (let x = -H + step / 2; x < diagSpan; x += step) {
           ctx.moveTo(x, 0);
           ctx.lineTo(x + H * 0.42, H);
         }
@@ -1388,7 +1579,7 @@ export default function Studio() {
 
       if (scanlines > 0) {
         ctx.save();
-        ctx.fillStyle = `rgba(0, 0, 0, ${(scanlines / 100) * 0.35})`;
+        ctx.fillStyle = `rgba(0, 0, 0, ${(scanlines / 100) * 0.3})`;
         for (let y = 0; y < H; y += 6) {
           ctx.fillRect(0, y, W, 2);
         }
@@ -1399,7 +1590,7 @@ export default function Studio() {
         const pattern = getNoisePattern(ctx);
         if (pattern) {
           ctx.save();
-          ctx.globalAlpha = (filmGrain / 100) * 0.18;
+          ctx.globalAlpha = (filmGrain / 100) * 0.16;
           ctx.globalCompositeOperation = 'overlay';
           ctx.fillStyle = pattern;
           ctx.fillRect(0, 0, W, H);
@@ -1414,12 +1605,10 @@ export default function Studio() {
         const fh = Math.max(40, H - inset * 2);
         drawRoundedRectPath(ctx, inset, inset, fw, fh, frameRadius);
         const fGrad = ctx.createLinearGradient(inset, inset, inset + fw, inset + fh);
-        fGrad.addColorStop(0, hexToRgba(frameColor, frameOpacity / 100));
-        fGrad.addColorStop(1, hexToRgba('#2563eb', (frameOpacity / 100) * 0.9));
+        fGrad.addColorStop(0, hexToRgba(safeFrameCol, frameOpacity / 100));
+        fGrad.addColorStop(1, hexToRgba('#2563EB', (frameOpacity / 100) * 0.85));
         ctx.strokeStyle = fGrad;
         ctx.lineWidth = frameThickness;
-        ctx.shadowColor = hexToRgba(frameColor, (frameOpacity / 100) * 0.55);
-        ctx.shadowBlur = 12 * scaleFactor;
         ctx.stroke();
         ctx.restore();
       }
@@ -1462,18 +1651,29 @@ export default function Studio() {
       currentSpec, bgSrc, bgBaseColor, bgOpacity, bgScale, bgOffsetX, bgOffsetY, bgBrightness, bgContrast, bgSaturation, artboardRadius,
       diagLines, diagSpacing, scanlines, rgbShift, frameEnabled, frameColor, frameOpacity, frameInset, frameRadius, frameThickness,
       bottomShadow, bottomShadowHeight, topGradient, radialVignette, gradOverlayOpacity,
-      gradColorA, gradColorB, gradAngle, filmGrain, layers, selectedId, editingTextId, showSafeGuides, preset, isMobile, loadImg
+      gradColorA, gradColorB, gradAngle, filmGrain, layers, selectedId, editingTextId, showSafeGuides, preset, isMobile, dragState, loadImg
     ]
   );
 
   useEffect(() => {
     document.title = 'Social Studio | CIOEDAFS';
-    if (canvasRef.current) {
-      document.fonts?.ready.then(() => {
-        if (canvasRef.current) renderSceneToCanvas(canvasRef.current, false, 1);
-      });
-      renderSceneToCanvas(canvasRef.current, false, 1);
+    const nextJob = ++renderVersionRef.current;
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
     }
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      if (canvasRef.current) {
+        renderSceneToCanvas(canvasRef.current, false, 1, nextJob);
+      }
+    });
+  }, [renderSceneToCanvas]);
+
+  useEffect(() => {
+    document.fonts?.ready.then(() => {
+      const nextJob = ++renderVersionRef.current;
+      if (canvasRef.current) renderSceneToCanvas(canvasRef.current, false, 1, nextJob);
+    });
   }, [renderSceneToCanvas]);
 
   useEffect(() => {
@@ -1597,21 +1797,20 @@ export default function Studio() {
 
     if (!dragState) {
       const h = hitTestHandles(pxX, pxY);
-      if (h) {
-        setHoverCursor(HANDLE_CURSORS[h]);
-        return;
-      }
-      let overLayer = false;
-      for (let i = layers.length - 1; i >= 0; i--) {
-        const l = layers[i];
-        if (!l.visible) continue;
-        const b = layerBoundsRef.current[l.id];
-        if (b && pxX >= b.x && pxX <= b.x + b.w && pxY >= b.y && pxY <= b.y + b.h) {
-          overLayer = true;
-          break;
-        }
-      }
-      setHoverCursor(overLayer ? 'move' : 'grab');
+      const nextCursor = h
+        ? HANDLE_CURSORS[h]
+        : (() => {
+            for (let i = layers.length - 1; i >= 0; i--) {
+              const l = layers[i];
+              if (!l.visible) continue;
+              const b = layerBoundsRef.current[l.id];
+              if (b && pxX >= b.x && pxX <= b.x + b.w && pxY >= b.y && pxY <= b.y + b.h) {
+                return 'move';
+              }
+            }
+            return 'grab';
+          })();
+      if (nextCursor !== hoverCursor) setHoverCursor(nextCursor);
       return;
     }
 
@@ -1762,7 +1961,7 @@ export default function Studio() {
     setIsDropHover(false);
     const file = e.dataTransfer.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
-    const url = URL.createObjectURL(file);
+    const url = registerObjectUrl(file);
 
     if (e.shiftKey) {
       addStickerLayer(file.name.substring(0, 16), url);
@@ -1774,10 +1973,10 @@ export default function Studio() {
     }
   };
 
-  const updateSelectedLayer = (patch: Partial<StudioLayer>) => {
+  const updateSelectedLayer = useCallback((patch: Partial<StudioLayer>) => {
     if (!selectedId) return;
     setLayers((prev) => prev.map((l) => (l.id === selectedId ? { ...l, ...patch } : l)));
-  };
+  }, [selectedId]);
 
   const moveLayerOrder = (id: string, dir: 'up' | 'down') => {
     setLayers((prev) => {
@@ -1814,9 +2013,9 @@ export default function Studio() {
         text: 'CLIQUE 2X PARA EDITAR',
         fontFamily: 'StratumNo2',
         fontSize: 78,
-        color: '#ffffff',
+        color: '#FFFFFF',
         useGradient: false,
-        color2: '#38bdf8',
+        color2: '#38BDF8',
         gradientAngle: 180,
         align: 'center',
         uppercase: true,
@@ -1829,7 +2028,7 @@ export default function Studio() {
         motionOpacity: 60,
         anamorphicStreak: false,
         streakWidth: 88,
-        streakColor: '#7dd3fc',
+        streakColor: '#7DD3FC',
         streakOpacity: 75,
         shadow: true,
         shadowColor: '#000000',
@@ -1861,7 +2060,7 @@ export default function Studio() {
         boxHeight: 22,
         borderRadius: 32,
         glassBlur: 18,
-        glassTint: '#0f172a',
+        glassTint: '#0F172A',
         glassOpacity: 42,
         glassBorderOpacity: 40,
         opacity: 100,
@@ -1886,7 +2085,7 @@ export default function Studio() {
         scale: 0.45,
         borderRadius: 0,
         stickerBorder: 0,
-        stickerBorderColor: '#ffffff',
+        stickerBorderColor: '#FFFFFF',
         shadow: true,
         shadowOpacity: 45,
         shadowBlur: 32,
@@ -1901,7 +2100,7 @@ export default function Studio() {
   const handleUploadBg = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setBgSrc(URL.createObjectURL(file));
+    setBgSrc(registerObjectUrl(file));
     setBgScale(1);
     setBgOffsetX(0);
     setBgOffsetY(0);
@@ -1910,215 +2109,363 @@ export default function Studio() {
   const handleUploadSticker = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    addStickerLayer(file.name.substring(0, 14), URL.createObjectURL(file));
+    addStickerLayer(file.name.substring(0, 14), registerObjectUrl(file));
   };
 
-  const applyQuickTemplate = (
-    kind: 'speed_em_acao' | 'broadcast_bauru' | 'hollow_editorial' | 'live_stream' | 'glass_reels' | 'agenda_gold' | 'notam_hud'
-  ) => {
+  const resetCleanOverlays = () => {
+    setDiagLines(0);
+    setScanlines(0);
+    setRgbShift(0);
+    setFilmGrain(0);
+    setFrameEnabled(false);
+    setBgBrightness(102);
+    setBgContrast(105);
+    setBgSaturation(106);
+  };
+
+  const applyQuickTemplate = (kind: TemplateKind) => {
     setEditingTextId(null);
-    if (kind === 'speed_em_acao') {
-      setPreset('landscape');
-      setBgSrc(img5);
-      setDiagLines(48);
-      setDiagSpacing(10);
-      setScanlines(10);
-      setRgbShift(1.5);
-      setFrameEnabled(true);
-      setFrameColor('#38bdf8');
-      setFrameOpacity(78);
-      setFrameInset(32);
-      setFrameRadius(42);
-      setBottomShadow(40);
-      setGradOverlayOpacity(28);
-      setGradColorA('#38bdf8');
-      setGradColorB('#041536');
-      setGradAngle(25);
-      setLayers([
-        {
-          id: 'sa1',
-          type: 'text',
-          name: 'Título Arrasto (EM AÇÃO)',
-          visible: true,
-          x: 64,
-          y: 61,
-          text: 'EM AÇÃO',
-          fontFamily: 'StratumNo2',
-          fontSize: 235,
-          color: '#67e8f9',
-          useGradient: true,
-          color2: '#1d4ed8',
-          gradientAngle: 0,
-          align: 'center',
-          uppercase: true,
-          behindSubject: true,
-          depthSensitivity: 44,
-          motionTrail: true,
-          motionDistance: 115,
-          motionAngle: 180,
-          motionOpacity: 62,
-          shadow: true,
-          shadowColor: '#020617',
-          shadowOpacity: 40,
-          shadowBlur: 24,
-          shadowOffsetY: 8,
-          letterSpacing: 10,
-          lineHeight: 0.95,
-          opacity: 96,
-        },
-        {
-          id: 'sa2',
-          type: 'text',
-          name: 'Subtítulo com Feixe',
-          visible: true,
-          x: 64,
-          y: 73,
-          text: 'DEMONSTRAÇÕES DO 1° SEMESTRE',
-          fontFamily: 'Comum',
-          fontSize: 34,
-          color: '#f8fafc',
-          align: 'center',
-          uppercase: true,
-          behindSubject: true,
-          depthSensitivity: 44,
-          anamorphicStreak: true,
-          streakWidth: 92,
-          streakColor: '#7dd3fc',
-          streakOpacity: 75,
-          shadow: true,
-          shadowOpacity: 70,
-          shadowBlur: 14,
-          shadowOffsetY: 3,
-          letterSpacing: 9,
-          opacity: 98,
-        },
-        {
-          id: 'sa3',
-          type: 'text',
-          name: 'Assinatura Fumaça',
-          visible: true,
-          x: 18,
-          y: 86,
-          text: 'FUMAÇA VIRTUAL',
-          fontFamily: 'StratumNo2',
-          fontSize: 44,
-          color: '#ffffff',
-          align: 'center',
-          uppercase: true,
-          shadow: true,
-          shadowOpacity: 65,
-          shadowBlur: 16,
-          shadowOffsetY: 4,
-          letterSpacing: 4,
-          opacity: 95,
-        },
-      ]);
-    } else if (kind === 'broadcast_bauru') {
-      setPreset('landscape');
-      setBgSrc(tucano10);
-      setDiagLines(52);
-      setDiagSpacing(10);
-      setScanlines(12);
-      setRgbShift(2);
-      setFrameEnabled(true);
-      setFrameColor('#38bdf8');
-      setFrameOpacity(80);
-      setFrameInset(32);
-      setFrameRadius(42);
-      setBottomShadow(45);
-      setGradOverlayOpacity(28);
-      setGradColorA('#0284c7');
-      setGradColorB('#041324');
-      setLayers([
-        { id: 'bb1', type: 'text', name: 'Evento Topo', visible: true, x: 38, y: 12, text: '10° ARRAIÁ AÉREO', fontFamily: 'Comum', fontSize: 48, color: '#f8fafc', align: 'center', uppercase: true, shadow: true, shadowOpacity: 55, shadowBlur: 18, shadowOffsetY: 4, letterSpacing: 14, opacity: 95 },
-        { id: 'bb2', type: 'text', name: 'Cidade Atrás do Avião', visible: true, x: 50, y: 29, text: 'BAURU', fontFamily: 'StratumNo2', fontSize: 315, color: '#ffffff', useGradient: true, color2: '#dbeafe', gradientAngle: 180, align: 'center', uppercase: true, behindSubject: true, depthSensitivity: 42, motionTrail: true, motionDistance: 55, motionAngle: 180, motionOpacity: 35, shadow: true, shadowOpacity: 40, shadowBlur: 24, shadowOffsetY: 8, letterSpacing: 16, lineHeight: 0.95, opacity: 96 },
-        { id: 'bb3', type: 'text', name: 'Assinatura Canto', visible: true, x: 16, y: 83, text: 'FUMAÇA VIRTUAL', fontFamily: 'StratumNo2', fontSize: 44, color: '#ffffff', align: 'center', uppercase: true, shadow: true, shadowOpacity: 65, shadowBlur: 16, shadowOffsetY: 4, letterSpacing: 4, opacity: 95 },
-      ]);
-    } else if (kind === 'hollow_editorial') {
-      setPreset('portrait');
-      setDiagLines(35);
-      setScanlines(0);
-      setFrameEnabled(true);
-      setFrameColor('#ffffff');
-      setFrameOpacity(35);
-      setFrameInset(28);
-      setFrameRadius(32);
-      setBottomShadow(85);
-      setBottomShadowHeight(55);
-      setLayers([
-        { id: 'he1', type: 'text', name: 'Fundo Vazado Gigante', visible: true, x: 50, y: 22, text: 'SUPER\nTUCANO', fontFamily: 'StratumNo2', fontSize: 195, color: '#38bdf8', hollowText: true, strokeWidth: 4, align: 'center', uppercase: true, behindSubject: true, depthSensitivity: 40, motionTrail: true, motionDistance: 65, motionAngle: 180, motionOpacity: 45, letterSpacing: 6, lineHeight: 0.9, opacity: 75 },
-        { id: 'he2', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 72, src: logoEdafs, scale: 0.36, shadow: true, shadowOpacity: 45, shadowBlur: 28, shadowOffsetY: 6, opacity: 100 },
-        { id: 'he3', type: 'text', name: 'Chamada Sólida', visible: true, x: 50, y: 84, text: 'ESQUADRILHA DA FUMAÇA', fontFamily: 'StratumNo2', fontSize: 64, color: '#ffffff', align: 'center', uppercase: true, shadow: true, letterSpacing: 3, opacity: 100 },
-        { id: 'he4', type: 'text', name: 'Sub Rodapé', visible: true, x: 50, y: 90, text: 'DEMONSTRAÇÃO AÉREA • MSFS 2024', fontFamily: 'Comum', fontSize: 26, color: '#38bdf8', anamorphicStreak: true, streakWidth: 85, streakColor: '#38bdf8', streakOpacity: 60, align: 'center', uppercase: true, letterSpacing: 6, opacity: 95 },
-      ]);
-    } else if (kind === 'live_stream') {
-      setPreset('landscape');
-      setDiagLines(45);
-      setScanlines(25);
-      setRgbShift(3);
-      setFrameEnabled(true);
-      setFrameColor('#ef4444');
-      setFrameOpacity(65);
-      setFrameInset(30);
-      setFrameRadius(36);
-      setBottomShadow(82);
-      setLayers([
-        { id: 'ls1', type: 'text', name: 'Badge Ao Vivo', visible: true, x: 14, y: 12, text: '● TRANSMISSÃO AO VIVO', fontFamily: 'Comum', fontSize: 28, color: '#ffffff', textBgGlass: true, textBgPadding: 18, textBgRadius: 999, glow: true, glowColor: '#ef4444', glowBlur: 25, align: 'center', uppercase: true, letterSpacing: 4, opacity: 100 },
-        { id: 'ls2', type: 'text', name: 'Título Vazado Fundo', visible: true, x: 50, y: 34, text: 'LIVE SHOW', fontFamily: 'StratumNo2', fontSize: 270, color: '#ffffff', hollowText: true, strokeWidth: 5, behindSubject: true, depthSensitivity: 42, motionTrail: true, motionDistance: 85, motionAngle: 180, motionOpacity: 50, align: 'center', uppercase: true, letterSpacing: 12, opacity: 65 },
-        { id: 'ls3', type: 'text', name: 'Local Principal', visible: true, x: 50, y: 80, text: 'PIRASSUNUNGA • AFA', fontFamily: 'StratumNo2', fontSize: 104, color: '#ffffff', useGradient: true, color2: '#93c5fd', gradientAngle: 180, align: 'center', uppercase: true, shadow: true, shadowOpacity: 80, shadowBlur: 28, shadowOffsetY: 8, letterSpacing: 4, opacity: 100 },
-        { id: 'ls4', type: 'text', name: 'Horário', visible: true, x: 50, y: 90, text: 'HOJE ÀS 20H00 BRT • YOUTUBE & TWITCH', fontFamily: 'Comum', fontSize: 32, color: '#fde047', anamorphicStreak: true, streakWidth: 80, streakColor: '#f59e0b', streakOpacity: 55, align: 'center', uppercase: true, letterSpacing: 6, shadow: true, opacity: 100 },
-      ]);
-    } else if (kind === 'glass_reels') {
-      setPreset('reels');
-      setDiagLines(25);
-      setFrameEnabled(true);
-      setFrameColor('#38bdf8');
-      setFrameOpacity(45);
-      setFrameInset(26);
-      setFrameRadius(40);
-      setBottomShadow(80);
-      setGradOverlayOpacity(20);
-      setGradColorA('#0ea5e9');
-      setGradColorB('#020617');
-      setLayers([
-        { id: 'gr1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 34, src: logoEdafs, scale: 0.36, borderRadius: 0, shadow: true, shadowOpacity: 45, shadowBlur: 32, shadowOffsetY: 6, opacity: 100 },
-        { id: 'gr2', type: 'glass', name: 'Card Central 1:1', visible: true, x: 50, y: 54, boxWidth: 86, boxHeight: 20, borderRadius: 36, glassBlur: 20, glassTint: '#0b1120', glassOpacity: 45, glassBorderOpacity: 45, opacity: 100 },
-        { id: 'gr3', type: 'text', name: 'Título Reels', visible: true, x: 50, y: 52, text: 'NA ALA DO LÍDER', fontFamily: 'StratumNo2', fontSize: 82, color: '#ffffff', useGradient: true, color2: '#93c5fd', gradientAngle: 180, align: 'center', uppercase: true, shadow: true, shadowColor: '#000000', shadowBlur: 20, shadowOffsetY: 6, letterSpacing: 2, lineHeight: 1.05, opacity: 100 },
-        { id: 'gr4', type: 'text', name: 'Subtítulo', visible: true, x: 50, y: 59, text: 'REELS OFICIAL • A-29 SUPER TUCANO', fontFamily: 'Comum', fontSize: 28, color: '#38bdf8', align: 'center', uppercase: true, shadow: true, letterSpacing: 5, lineHeight: 1.2, opacity: 100 },
-      ]);
-    } else if (kind === 'agenda_gold') {
-      setPreset('portrait');
-      setDiagLines(20);
-      setFrameEnabled(false);
-      setBottomShadow(92);
-      setBottomShadowHeight(62);
-      setGradOverlayOpacity(18);
-      setGradColorA('#f59e0b');
-      setGradColorB('#030712');
-      setLayers([
-        { id: 'ag1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 11, src: logoEdafs, scale: 0.42, borderRadius: 0, shadow: true, shadowOpacity: 45, shadowBlur: 32, shadowOffsetY: 6, opacity: 100 },
-        { id: 'ag2', type: 'text', name: 'Overline', visible: true, x: 50, y: 71, text: 'DEMONSTRAÇÃO CONFIRMADA', fontFamily: 'Comum', fontSize: 30, color: '#fde047', align: 'center', uppercase: true, glow: true, glowColor: '#f59e0b', glowBlur: 24, shadow: true, letterSpacing: 6, lineHeight: 1.2, opacity: 100 },
-        { id: 'ag3', type: 'text', name: 'Localidade', visible: true, x: 50, y: 80, text: 'FLORIANÓPOLIS', fontFamily: 'StratumNo2', fontSize: 98, color: '#ffffff', useGradient: true, color2: '#fde68a', gradientAngle: 180, align: 'center', uppercase: true, shadow: true, shadowBlur: 30, shadowOffsetY: 10, letterSpacing: 2, lineHeight: 1.05, opacity: 100 },
-        { id: 'ag4', type: 'text', name: 'Info Voo', visible: true, x: 50, y: 90, text: 'SÁBADO • 19H30 BRT • SBFL', fontFamily: 'Regular', fontSize: 30, color: '#e2e8f0', textBgGlass: true, textBgPadding: 18, textBgRadius: 999, align: 'center', uppercase: true, shadow: false, letterSpacing: 4, lineHeight: 1.2, opacity: 100 },
-      ]);
-    } else if (kind === 'notam_hud') {
-      setPreset('square');
-      setDiagLines(30);
-      setScanlines(40);
-      setFrameEnabled(true);
-      setFrameColor('#ef4444');
-      setFrameOpacity(50);
-      setRadialVignette(65);
-      setGradOverlayOpacity(35);
-      setGradColorA('#ef4444');
-      setGradColorB('#030712');
-      setLayers([
-        { id: 'nh1', type: 'glass', name: 'Painel NOTAM', visible: true, x: 50, y: 54, boxWidth: 84, boxHeight: 60, borderRadius: 28, glassBlur: 22, glassTint: '#090d16', glassOpacity: 62, glassBorderOpacity: 35, opacity: 100 },
-        { id: 'nh2', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 33, src: logoEdafs, scale: 0.36, borderRadius: 0, shadow: true, shadowOpacity: 45, shadowBlur: 32, shadowOffsetY: 6, opacity: 100 },
-        { id: 'nh3', type: 'text', name: 'Tag NOTAM', visible: true, x: 50, y: 47, text: 'COMUNICADO OPERACIONAL', fontFamily: 'Comum', fontSize: 30, color: '#ef4444', glow: true, glowColor: '#ef4444', glowBlur: 22, align: 'center', uppercase: true, shadow: true, letterSpacing: 6, opacity: 100 },
-        { id: 'nh4', type: 'text', name: 'Mensagem', visible: true, x: 50, y: 59, text: 'RECRUTAMENTO\nENCERRADO', fontFamily: 'StratumNo2', fontSize: 84, color: '#ffffff', align: 'center', uppercase: true, shadow: true, letterSpacing: 2, lineHeight: 1.08, opacity: 100 },
-        { id: 'nh5', type: 'text', name: 'Assinatura', visible: true, x: 50, y: 76, text: 'COMANDO GERAL • EDAFS', fontFamily: 'Regular', fontSize: 24, color: '#94a3b8', align: 'center', uppercase: true, letterSpacing: 5, opacity: 100 },
-      ]);
+    resetCleanOverlays();
+
+    switch (kind) {
+      case 'clean_airshow':
+        setPreset('portrait');
+        setBgSrc(img5);
+        setBottomShadow(78);
+        setBottomShadowHeight(48);
+        setTopGradient(18);
+        setRadialVignette(18);
+        setGradOverlayOpacity(10);
+        setGradColorA('#38BDF8');
+        setGradColorB('#030712');
+        setLayers([
+          { id: 'ca1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 11, src: logoEdafs, scale: 0.38, shadow: true, opacity: 96 },
+          { id: 'ca2', type: 'text', name: 'Tag Superior', visible: true, x: 50, y: 75, text: 'DEMONSTRAÇÃO AÉREA OFICIAL', fontFamily: 'Comum', fontSize: 28, color: '#38BDF8', align: 'center', uppercase: true, shadow: true, letterSpacing: 6, opacity: 100 },
+          { id: 'ca3', type: 'text', name: 'Título Sólido', visible: true, x: 50, y: 83, text: 'ESQUADRILHA\nDA FUMAÇA', fontFamily: 'StratumNo2', fontSize: 102, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, shadowOpacity: 75, shadowBlur: 26, letterSpacing: 3, lineHeight: 0.96, opacity: 100 },
+          { id: 'ca4', type: 'text', name: 'Rodapé', visible: true, x: 50, y: 92.5, text: 'DOMINGO • 16H00Z • MICROSOFT FLIGHT SIMULATOR', fontFamily: 'Regular', fontSize: 23, color: '#E2E8F0', align: 'center', uppercase: true, shadow: true, letterSpacing: 4, opacity: 92 },
+        ]);
+        break;
+
+      case 'clean_institucional':
+        setPreset('square');
+        setBgSrc(tucano8);
+        setBottomShadow(80);
+        setBottomShadowHeight(45);
+        setTopGradient(15);
+        setRadialVignette(15);
+        setGradOverlayOpacity(8);
+        setLayers([
+          { id: 'ci1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 13, y: 12, src: logoEdafs, scale: 0.3, shadow: true, opacity: 95 },
+          { id: 'ci2', type: 'text', name: 'Título Sólido', visible: true, x: 50, y: 81, text: 'PRECISÃO EM VOO', fontFamily: 'StratumNo2', fontSize: 96, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 4, opacity: 100 },
+          { id: 'ci3', type: 'text', name: 'Subtítulo', visible: true, x: 50, y: 89, text: 'A-29 SUPER TUCANO • ESQUADRILHA VIRTUAL', fontFamily: 'Comum', fontSize: 27, color: '#7DD3FC', align: 'center', uppercase: true, shadow: true, letterSpacing: 5, opacity: 95 },
+        ]);
+        break;
+
+      case 'clean_agenda':
+        setPreset('portrait');
+        setBgSrc(img2);
+        setBottomShadow(85);
+        setBottomShadowHeight(52);
+        setGradOverlayOpacity(12);
+        setGradColorA('#0EA5E9');
+        setGradColorB('#020617');
+        setLayers([
+          { id: 'cg1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 11, src: logoEdafs, scale: 0.36, shadow: true, opacity: 95 },
+          { id: 'cg2', type: 'text', name: 'Chamada', visible: true, x: 50, y: 72, text: 'PRÓXIMA EXIBIÇÃO', fontFamily: 'Comum', fontSize: 28, color: '#FDE047', align: 'center', uppercase: true, shadow: true, letterSpacing: 7, opacity: 100 },
+          { id: 'cg3', type: 'text', name: 'Cidade Sólida', visible: true, x: 50, y: 80.5, text: 'PIRASSUNUNGA', fontFamily: 'StratumNo2', fontSize: 108, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 3, opacity: 100 },
+          { id: 'cg4', type: 'text', name: 'Data e ICAO', visible: true, x: 50, y: 89.5, text: 'SÁBADO • 19H00 BRT • ACADEMIA DA FORÇA AÉREA (SBYS)', fontFamily: 'Regular', fontSize: 24, color: '#E2E8F0', align: 'center', uppercase: true, shadow: true, letterSpacing: 3, opacity: 95 },
+        ]);
+        break;
+
+      case 'clean_youtube':
+        setPreset('landscape');
+        setBgSrc(socialCover1);
+        setBottomShadow(75);
+        setBottomShadowHeight(55);
+        setGradOverlayOpacity(14);
+        setGradColorA('#0284C7');
+        setGradColorB('#020617');
+        setLayers([
+          { id: 'cy1', type: 'sticker', name: 'Logo MSFS 2024', visible: true, x: 86, y: 14, src: mfLogo24, scale: 0.36, shadow: true, opacity: 95 },
+          { id: 'cy2', type: 'text', name: 'Tag Vídeo', visible: true, x: 8, y: 66, text: 'VOO COMPLETO NA ALA', fontFamily: 'Comum', fontSize: 34, color: '#38BDF8', align: 'left', uppercase: true, shadow: true, letterSpacing: 5, opacity: 100 },
+          { id: 'cy3', type: 'text', name: 'Título Thumbnail', visible: true, x: 8, y: 80, text: 'SUPER TUCANO\nEM FORMAÇÃO', fontFamily: 'StratumNo2', fontSize: 124, color: '#FFFFFF', align: 'left', uppercase: true, shadow: true, shadowOpacity: 85, shadowBlur: 28, lineHeight: 0.92, letterSpacing: 3, opacity: 100 },
+        ]);
+        break;
+
+      case 'clean_story_invite':
+        setPreset('reels');
+        setBgSrc(img1);
+        setBottomShadow(82);
+        setBottomShadowHeight(46);
+        setGradOverlayOpacity(10);
+        setLayers([
+          { id: 'cs1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 13, src: logoEdafs, scale: 0.42, shadow: true, opacity: 96 },
+          { id: 'cs2', type: 'text', name: 'Título Story', visible: true, x: 50, y: 76, text: 'ASSISTA AO VIVO', fontFamily: 'StratumNo2', fontSize: 104, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 3, opacity: 100 },
+          { id: 'cs3', type: 'text', name: 'Botão Link', visible: true, x: 50, y: 84, text: 'TRANSMISSÃO OFICIAL ÀS 20H', fontFamily: 'Comum', fontSize: 28, color: '#FFFFFF', textBgGlass: true, textBgPadding: 22, textBgRadius: 999, align: 'center', uppercase: true, letterSpacing: 4, opacity: 100 },
+        ]);
+        break;
+
+      case 'clean_manobra':
+        setPreset('square');
+        setBgSrc(img4);
+        setBottomShadow(65);
+        setBottomShadowHeight(40);
+        setGradOverlayOpacity(10);
+        setLayers([
+          { id: 'cm1', type: 'text', name: 'Nome Manobra Sólido', visible: true, x: 50, y: 26, text: 'DORSO', fontFamily: 'StratumNo2', fontSize: 235, color: '#FFFFFF', behindSubject: true, depthSensitivity: 42, align: 'center', uppercase: true, shadow: true, shadowOpacity: 35, letterSpacing: 12, opacity: 95 },
+          { id: 'cm2', type: 'text', name: 'Assinatura Base', visible: true, x: 50, y: 90, text: 'ESQUADRILHA DA FUMAÇA VIRTUAL • EDAFS', fontFamily: 'Comum', fontSize: 26, color: '#E2E8F0', align: 'center', uppercase: true, shadow: true, letterSpacing: 6, opacity: 92 },
+        ]);
+        break;
+
+      case 'clean_photo_showcase':
+        setPreset('landscape');
+        setBgSrc(img6);
+        setBottomShadow(50);
+        setBottomShadowHeight(30);
+        setTopGradient(0);
+        setRadialVignette(12);
+        setGradOverlayOpacity(0);
+        setLayers([
+          { id: 'cp1', type: 'sticker', name: 'Brasão Discreto', visible: true, x: 7, y: 88, src: logoEdafs, scale: 0.25, shadow: true, opacity: 92 },
+          { id: 'cp2', type: 'text', name: 'Crédito Fotografia', visible: true, x: 12, y: 88, text: 'EDAFS • REGISTRO OFICIAL DE VOO', fontFamily: 'Comum', fontSize: 30, color: '#FFFFFF', align: 'left', uppercase: true, shadow: true, letterSpacing: 5, opacity: 92 },
+        ]);
+        break;
+
+      case 'clean_anuncio':
+        setPreset('portrait');
+        setBgSrc(tucano4);
+        setBottomShadow(78);
+        setBottomShadowHeight(48);
+        setGradOverlayOpacity(12);
+        setLayers([
+          { id: 'cn1', type: 'glass', name: 'Card Limpo', visible: true, x: 50, y: 82, boxWidth: 86, boxHeight: 22, borderRadius: 28, glassBlur: 18, glassTint: '#0F172A', glassOpacity: 46, glassBorderOpacity: 32, opacity: 100 },
+          { id: 'cn2', type: 'text', name: 'Tag Card', visible: true, x: 50, y: 76, text: 'COMUNICADO EDAFS', fontFamily: 'Comum', fontSize: 26, color: '#38BDF8', align: 'center', uppercase: true, letterSpacing: 6, opacity: 100 },
+          { id: 'cn3', type: 'text', name: 'Título Card', visible: true, x: 50, y: 83.5, text: 'RECRUTAMENTO ABERTO', fontFamily: 'StratumNo2', fontSize: 78, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 2, opacity: 100 },
+          { id: 'cn4', type: 'text', name: 'Info Card', visible: true, x: 50, y: 89.5, text: 'INSCRIÇÕES PELO SITE OFICIAL', fontFamily: 'Regular', fontSize: 22, color: '#CBD5E1', align: 'center', uppercase: true, letterSpacing: 4, opacity: 92 },
+        ]);
+        break;
+
+      case 'speed_em_acao':
+        setPreset('landscape');
+        setBgSrc(img5);
+        setDiagLines(36);
+        setDiagSpacing(12);
+        setFrameEnabled(true);
+        setFrameColor('#38BDF8');
+        setFrameOpacity(65);
+        setFrameInset(32);
+        setFrameRadius(42);
+        setBottomShadow(40);
+        setGradOverlayOpacity(22);
+        setGradColorA('#38BDF8');
+        setGradColorB('#041536');
+        setGradAngle(25);
+        setLayers([
+          { id: 'sa1', type: 'text', name: 'Título Arrasto (EM AÇÃO)', visible: true, x: 64, y: 61, text: 'EM AÇÃO', fontFamily: 'StratumNo2', fontSize: 235, color: '#67E8F9', useGradient: true, color2: '#1D4ED8', gradientAngle: 0, align: 'center', uppercase: true, behindSubject: true, depthSensitivity: 44, motionTrail: true, motionDistance: 105, motionAngle: 180, motionOpacity: 55, shadow: true, shadowColor: '#020617', shadowOpacity: 40, shadowBlur: 24, shadowOffsetY: 8, letterSpacing: 10, lineHeight: 0.95, opacity: 96 },
+          { id: 'sa2', type: 'text', name: 'Subtítulo com Feixe', visible: true, x: 64, y: 73, text: 'DEMONSTRAÇÕES DO 1° SEMESTRE', fontFamily: 'Comum', fontSize: 34, color: '#F8FAFC', align: 'center', uppercase: true, behindSubject: true, depthSensitivity: 44, anamorphicStreak: true, streakWidth: 90, streakColor: '#7DD3FC', streakOpacity: 70, shadow: true, shadowOpacity: 70, shadowBlur: 14, shadowOffsetY: 3, letterSpacing: 9, opacity: 98 },
+          { id: 'sa3', type: 'text', name: 'Assinatura Fumaça', visible: true, x: 18, y: 86, text: 'FUMAÇA VIRTUAL', fontFamily: 'StratumNo2', fontSize: 44, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, shadowOpacity: 65, shadowBlur: 16, shadowOffsetY: 4, letterSpacing: 4, opacity: 95 },
+        ]);
+        break;
+
+      case 'broadcast_bauru':
+        setPreset('landscape');
+        setBgSrc(tucano10);
+        setDiagLines(38);
+        setDiagSpacing(12);
+        setFrameEnabled(true);
+        setFrameColor('#38BDF8');
+        setFrameOpacity(70);
+        setFrameInset(32);
+        setFrameRadius(42);
+        setBottomShadow(45);
+        setGradOverlayOpacity(22);
+        setGradColorA('#0284C7');
+        setGradColorB('#041324');
+        setLayers([
+          { id: 'bb1', type: 'text', name: 'Evento Topo', visible: true, x: 38, y: 12, text: '10° ARRAIÁ AÉREO', fontFamily: 'Comum', fontSize: 48, color: '#F8FAFC', align: 'center', uppercase: true, shadow: true, shadowOpacity: 55, shadowBlur: 18, shadowOffsetY: 4, letterSpacing: 14, opacity: 95 },
+          { id: 'bb2', type: 'text', name: 'Cidade Atrás do Avião', visible: true, x: 50, y: 29, text: 'BAURU', fontFamily: 'StratumNo2', fontSize: 315, color: '#FFFFFF', useGradient: true, color2: '#DBEAFE', gradientAngle: 180, align: 'center', uppercase: true, behindSubject: true, depthSensitivity: 42, shadow: true, shadowOpacity: 40, shadowBlur: 24, shadowOffsetY: 8, letterSpacing: 16, lineHeight: 0.95, opacity: 96 },
+          { id: 'bb3', type: 'text', name: 'Assinatura Canto', visible: true, x: 16, y: 83, text: 'FUMAÇA VIRTUAL', fontFamily: 'StratumNo2', fontSize: 44, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, shadowOpacity: 65, shadowBlur: 16, shadowOffsetY: 4, letterSpacing: 4, opacity: 95 },
+        ]);
+        break;
+
+      case 'topgun_sunset':
+        setPreset('portrait');
+        setBgSrc(img6);
+        setFrameEnabled(true);
+        setFrameColor('#FBBF24');
+        setFrameOpacity(45);
+        setFrameInset(30);
+        setFrameRadius(24);
+        setBottomShadow(85);
+        setBottomShadowHeight(55);
+        setGradOverlayOpacity(32);
+        setGradColorA('#F97316');
+        setGradColorB('#1E1B4B');
+        setGradAngle(165);
+        setLayers([
+          { id: 'tg1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 12, src: logoEdafs, scale: 0.38, shadow: true, opacity: 95 },
+          { id: 'tg2', type: 'text', name: 'Tag Sunset', visible: true, x: 50, y: 72, text: 'GOLDEN HOUR • OPERAÇÃO AÉREA', fontFamily: 'Comum', fontSize: 26, color: '#FDE047', align: 'center', uppercase: true, letterSpacing: 7, shadow: true, opacity: 100 },
+          { id: 'tg3', type: 'text', name: 'Título Sólido', visible: true, x: 50, y: 81, text: 'ASAS DO BRASIL', fontFamily: 'StratumNo2', fontSize: 112, color: '#FFFFFF', useGradient: true, color2: '#FDE68A', gradientAngle: 180, align: 'center', uppercase: true, shadow: true, shadowOpacity: 80, shadowBlur: 28, letterSpacing: 4, opacity: 100 },
+          { id: 'tg4', type: 'text', name: 'Rodapé', visible: true, x: 50, y: 90, text: 'ESQUADRILHA DA FUMAÇA VIRTUAL • EDAFS', fontFamily: 'Regular', fontSize: 24, color: '#FED7AA', align: 'center', uppercase: true, letterSpacing: 4, opacity: 90 },
+        ]);
+        break;
+
+      case 'minimal_squadron':
+        setPreset('portrait');
+        setBgSrc(img2);
+        setFrameEnabled(true);
+        setFrameColor('#FFFFFF');
+        setFrameOpacity(22);
+        setFrameInset(38);
+        setFrameRadius(0);
+        setBottomShadow(70);
+        setGradOverlayOpacity(10);
+        setLayers([
+          { id: 'ms1', type: 'text', name: 'Topo Editorial', visible: true, x: 50, y: 9, text: 'DOUTRINA  •  DISCIPLINA  •  PRECISÃO', fontFamily: 'Regular', fontSize: 22, color: '#E2E8F0', align: 'center', uppercase: true, letterSpacing: 8, opacity: 85 },
+          { id: 'ms2', type: 'text', name: 'Título Clean', visible: true, x: 50, y: 82, text: 'NA ALA', fontFamily: 'StratumNo2', fontSize: 155, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, shadowOpacity: 55, shadowBlur: 30, letterSpacing: 10, lineHeight: 0.95, opacity: 98 },
+          { id: 'ms3', type: 'text', name: 'Assinatura Fina', visible: true, x: 50, y: 91, text: 'ESQUADRILHA DA FUMAÇA VIRTUAL', fontFamily: 'Comum', fontSize: 26, color: '#CBD5E1', align: 'center', uppercase: true, letterSpacing: 7, opacity: 95 },
+        ]);
+        break;
+
+      case 'story_countdown':
+        setPreset('reels');
+        setBgSrc(img1);
+        setBottomShadow(85);
+        setGradOverlayOpacity(18);
+        setGradColorA('#0EA5E9');
+        setGradColorB('#020617');
+        setLayers([
+          { id: 'sc1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 15, src: logoEdafs, scale: 0.44, shadow: true, opacity: 100 },
+          { id: 'sc2', type: 'glass', name: 'Card Contagem', visible: true, x: 50, y: 75, boxWidth: 84, boxHeight: 26, borderRadius: 40, glassBlur: 20, glassTint: '#0F172A', glassOpacity: 50, glassBorderOpacity: 40, opacity: 100 },
+          { id: 'sc3', type: 'text', name: 'Faltam Poucas Horas', visible: true, x: 50, y: 66.5, text: 'HOJE TEM DEMONSTRAÇÃO', fontFamily: 'Comum', fontSize: 32, color: '#38BDF8', align: 'center', uppercase: true, letterSpacing: 5, opacity: 100 },
+          { id: 'sc4', type: 'text', name: 'Horário Gigante', visible: true, x: 50, y: 75, text: '16H00Z', fontFamily: 'StratumNo2', fontSize: 144, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 4, opacity: 100 },
+          { id: 'sc5', type: 'text', name: 'Aeródromo', visible: true, x: 50, y: 83.5, text: 'AO VIVO EM PIRASSUNUNGA • SBYS', fontFamily: 'Regular', fontSize: 26, color: '#FDE047', align: 'center', uppercase: true, letterSpacing: 4, opacity: 100 },
+        ]);
+        break;
+
+      case 'pilot_dossier':
+        setPreset('portrait');
+        setBgSrc(tucano2);
+        setBottomShadow(90);
+        setBottomShadowHeight(60);
+        setGradOverlayOpacity(15);
+        setLayers([
+          { id: 'pd1', type: 'text', name: 'Número Posição Sólido', visible: true, x: 20, y: 16, text: '#01', fontFamily: 'PosicaoFont', fontSize: 150, color: '#38BDF8', align: 'center', uppercase: true, shadow: true, opacity: 90 },
+          { id: 'pd2', type: 'sticker', name: 'Brasão Canto', visible: true, x: 84, y: 13, src: logoEdafs, scale: 0.3, shadow: true, opacity: 95 },
+          { id: 'pd3', type: 'text', name: 'Função na Ala', visible: true, x: 50, y: 74, text: 'POSIÇÃO #1 • LÍDER DA ESQUADRILHA', fontFamily: 'Comum', fontSize: 28, color: '#38BDF8', align: 'center', uppercase: true, letterSpacing: 5, opacity: 100 },
+          { id: 'pd4', type: 'text', name: 'Nome de Guerra', visible: true, x: 50, y: 82.5, text: 'CMTE. SILVA', fontFamily: 'StratumNo2', fontSize: 108, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 3, opacity: 100 },
+          { id: 'pd5', type: 'text', name: 'Dados Piloto', visible: true, x: 50, y: 90, text: 'A-29 SUPER TUCANO • +1.200H DE VOO VIRTUAL', fontFamily: 'Regular', fontSize: 24, color: '#CBD5E1', align: 'center', uppercase: true, letterSpacing: 4, opacity: 95 },
+        ]);
+        break;
+
+      case 'breaking_aviation':
+        setPreset('square');
+        setBgSrc(img3);
+        setBottomShadow(92);
+        setBottomShadowHeight(62);
+        setGradOverlayOpacity(18);
+        setGradColorA('#DC2626');
+        setGradColorB('#020617');
+        setLayers([
+          { id: 'ba1', type: 'text', name: 'Selo Urgente', visible: true, x: 50, y: 69, text: 'COMUNICADO OFICIAL EDAFS', fontFamily: 'Comum', fontSize: 28, color: '#FFFFFF', textBgGlass: true, textBgPadding: 16, textBgRadius: 10, align: 'center', uppercase: true, letterSpacing: 6, opacity: 100 },
+          { id: 'ba2', type: 'text', name: 'Manchete Impacto', visible: true, x: 50, y: 81, text: 'NOVA AGENDA\nCONFIRMADA', fontFamily: 'StratumNo2', fontSize: 104, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, lineHeight: 0.96, letterSpacing: 2, opacity: 100 },
+          { id: 'ba3', type: 'text', name: 'Chamada Site', visible: true, x: 50, y: 93, text: 'CONFIRA DATAS E HORÁRIOS NO PORTAL OFICIAL', fontFamily: 'Regular', fontSize: 23, color: '#FCA5A5', align: 'center', uppercase: true, letterSpacing: 4, opacity: 95 },
+        ]);
+        break;
+
+      case 'cinema_widescreen':
+        setPreset('landscape');
+        setBgSrc(img6);
+        setTopGradient(55);
+        setBottomShadow(82);
+        setBottomShadowHeight(45);
+        setRadialVignette(45);
+        setGradOverlayOpacity(16);
+        setGradColorA('#38BDF8');
+        setGradColorB('#020617');
+        setLayers([
+          { id: 'cw1', type: 'text', name: 'Título Cinema', visible: true, x: 50, y: 79, text: 'ALÉM DAS NUVENS', fontFamily: 'Comum', fontSize: 88, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, shadowOpacity: 85, shadowBlur: 30, letterSpacing: 20, opacity: 98 },
+          { id: 'cw2', type: 'text', name: 'Créditos Filme', visible: true, x: 50, y: 88.5, text: 'ESQUADRILHA DA FUMAÇA VIRTUAL  •  MICROSOFT FLIGHT SIMULATOR', fontFamily: 'Regular', fontSize: 22, color: '#CBD5E1', align: 'center', uppercase: true, letterSpacing: 7, opacity: 88 },
+        ]);
+        break;
+
+      case 'nextgen_2024':
+        setPreset('landscape');
+        setBgSrc(tucano10);
+        setBottomShadow(78);
+        setGradOverlayOpacity(16);
+        setGradColorA('#0284C7');
+        setGradColorB('#090D16');
+        setLayers([
+          { id: 'ng1', type: 'sticker', name: 'Logo MSFS 2024', visible: true, x: 50, y: 14, src: mfLogo24, scale: 0.42, shadow: true, opacity: 100 },
+          { id: 'ng2', type: 'text', name: 'Chamada Principal', visible: true, x: 50, y: 81, text: 'NOVA TEMPORADA DE DEMONSTRAÇÕES', fontFamily: 'StratumNo2', fontSize: 86, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 4, opacity: 100 },
+          { id: 'ng3', type: 'text', name: 'Sub 2024', visible: true, x: 50, y: 90, text: 'OPERAÇÕES INTEGRADAS • MSFS 2020 & 2024', fontFamily: 'Comum', fontSize: 28, color: '#38BDF8', align: 'center', uppercase: true, letterSpacing: 6, opacity: 95 },
+        ]);
+        break;
+
+      case 'retro_duotone':
+        setPreset('portrait');
+        setBgSrc(img5);
+        setFrameEnabled(true);
+        setFrameColor('#FACC15');
+        setFrameOpacity(65);
+        setFrameInset(30);
+        setFrameRadius(20);
+        setGradOverlayOpacity(36);
+        setGradColorA('#1D4ED8');
+        setGradColorB('#EAB308');
+        setGradAngle(140);
+        setBottomShadow(80);
+        setLayers([
+          { id: 'rd1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 13, src: logoEdafs, scale: 0.4, shadow: true, opacity: 100 },
+          { id: 'rd2', type: 'text', name: 'Título Clássico', visible: true, x: 50, y: 78, text: 'FUMAÇA\nBRASIL', fontFamily: 'StratumNo2', fontSize: 136, color: '#FEF08A', strokeWidth: 5, strokeColor: '#0F172A', align: 'center', uppercase: true, lineHeight: 0.92, letterSpacing: 5, opacity: 100 },
+          { id: 'rd3', type: 'text', name: 'Tag Clássica', visible: true, x: 50, y: 91, text: 'TRADIÇÃO ACROBÁTICA VIRTUAL', fontFamily: 'Comum', fontSize: 28, color: '#FFFFFF', align: 'center', uppercase: true, letterSpacing: 6, shadow: true, opacity: 100 },
+        ]);
+        break;
+
+      case 'glass_reels':
+        setPreset('reels');
+        setBottomShadow(80);
+        setGradOverlayOpacity(16);
+        setGradColorA('#0EA5E9');
+        setGradColorB('#020617');
+        setLayers([
+          { id: 'gr1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 34, src: logoEdafs, scale: 0.36, shadow: true, opacity: 100 },
+          { id: 'gr2', type: 'glass', name: 'Card Central 1:1', visible: true, x: 50, y: 54, boxWidth: 86, boxHeight: 19, borderRadius: 36, glassBlur: 20, glassTint: '#0B1120', glassOpacity: 45, glassBorderOpacity: 42, opacity: 100 },
+          { id: 'gr3', type: 'text', name: 'Título Reels', visible: true, x: 50, y: 52, text: 'NA ALA DO LÍDER', fontFamily: 'StratumNo2', fontSize: 82, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 2, lineHeight: 1.05, opacity: 100 },
+          { id: 'gr4', type: 'text', name: 'Subtítulo', visible: true, x: 50, y: 59, text: 'REELS OFICIAL • A-29 SUPER TUCANO', fontFamily: 'Comum', fontSize: 28, color: '#38BDF8', align: 'center', uppercase: true, shadow: true, letterSpacing: 5, lineHeight: 1.2, opacity: 100 },
+        ]);
+        break;
+
+      case 'agenda_gold':
+        setPreset('portrait');
+        setBottomShadow(90);
+        setBottomShadowHeight(60);
+        setGradOverlayOpacity(15);
+        setGradColorA('#F59E0B');
+        setGradColorB('#030712');
+        setLayers([
+          { id: 'ag1', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 11, src: logoEdafs, scale: 0.4, shadow: true, opacity: 100 },
+          { id: 'ag2', type: 'text', name: 'Overline', visible: true, x: 50, y: 71, text: 'DEMONSTRAÇÃO CONFIRMADA', fontFamily: 'Comum', fontSize: 30, color: '#FDE047', align: 'center', uppercase: true, shadow: true, letterSpacing: 6, opacity: 100 },
+          { id: 'ag3', type: 'text', name: 'Localidade', visible: true, x: 50, y: 80, text: 'FLORIANÓPOLIS', fontFamily: 'StratumNo2', fontSize: 98, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 2, opacity: 100 },
+          { id: 'ag4', type: 'text', name: 'Info Voo', visible: true, x: 50, y: 90, text: 'SÁBADO • 19H30 BRT • SBFL', fontFamily: 'Regular', fontSize: 28, color: '#FFFFFF', textBgGlass: true, textBgPadding: 18, textBgRadius: 999, align: 'center', uppercase: true, letterSpacing: 4, opacity: 100 },
+        ]);
+        break;
+
+      case 'notam_hud':
+        setPreset('square');
+        setRadialVignette(55);
+        setGradOverlayOpacity(24);
+        setGradColorA('#EF4444');
+        setGradColorB('#030712');
+        setLayers([
+          { id: 'nh1', type: 'glass', name: 'Painel NOTAM', visible: true, x: 50, y: 54, boxWidth: 84, boxHeight: 58, borderRadius: 28, glassBlur: 22, glassTint: '#090D16', glassOpacity: 60, glassBorderOpacity: 32, opacity: 100 },
+          { id: 'nh2', type: 'sticker', name: 'Brasão EDAFS', visible: true, x: 50, y: 33, src: logoEdafs, scale: 0.35, shadow: true, opacity: 100 },
+          { id: 'nh3', type: 'text', name: 'Tag NOTAM', visible: true, x: 50, y: 47, text: 'COMUNICADO OPERACIONAL', fontFamily: 'Comum', fontSize: 30, color: '#F87171', align: 'center', uppercase: true, shadow: true, letterSpacing: 6, opacity: 100 },
+          { id: 'nh4', type: 'text', name: 'Mensagem', visible: true, x: 50, y: 59, text: 'RECRUTAMENTO\nENCERRADO', fontFamily: 'StratumNo2', fontSize: 84, color: '#FFFFFF', align: 'center', uppercase: true, shadow: true, letterSpacing: 2, lineHeight: 1.08, opacity: 100 },
+          { id: 'nh5', type: 'text', name: 'Assinatura', visible: true, x: 50, y: 75, text: 'COMANDO GERAL • EDAFS', fontFamily: 'Regular', fontSize: 24, color: '#CBD5E1', align: 'center', uppercase: true, letterSpacing: 5, opacity: 100 },
+        ]);
+        break;
     }
     setSelectedId(null);
   };
@@ -2133,7 +2480,12 @@ export default function Studio() {
 
       offscreen.toBlob(
         (blob) => {
-          if (!blob) return;
+          offscreen.width = 1;
+          offscreen.height = 1;
+          if (!blob) {
+            setIsExporting(false);
+            return;
+          }
           const blobUrl = URL.createObjectURL(blob);
           const link = document.createElement('a');
           const finalW = currentSpec.width * mult;
@@ -2145,7 +2497,8 @@ export default function Studio() {
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
           setIsExporting(false);
-          if (canvasRef.current) renderSceneToCanvas(canvasRef.current, false, 1);
+          const nextJob = ++renderVersionRef.current;
+          if (canvasRef.current) renderSceneToCanvas(canvasRef.current, false, 1, nextJob);
         },
         'image/png',
         1.0
@@ -2156,6 +2509,7 @@ export default function Studio() {
   };
 
   const scaleDisplayFactor = artboardDisplaySize.w / currentSpec.width;
+  const filteredTemplates = TEMPLATE_CATALOG.filter((t) => presetFilter === 'all' || t.format === presetFilter);
 
   const renderBgPanel = () => (
     <>
@@ -2187,32 +2541,53 @@ export default function Studio() {
             <RotateCcw size={11} /> Resetar
           </button>
         </div>
-        <PrettySlider label="Opacidade da Foto de Fundo" valueDisplay={`${bgOpacity}%`} min={0} max={100} value={bgOpacity} onChange={setBgOpacity} />
+        <PrettySlider label="Opacidade da Foto de Fundo" valueDisplay={`${bgOpacity}%`} min={0} max={100} defaultValue={100} value={bgOpacity} onChange={setBgOpacity} />
         <ColorPill label="Cor Sólida de Base (Atrás da Foto)" color={bgBaseColor} onChange={setBgBaseColor} />
-        <PrettySlider label="Zoom da Foto" valueDisplay={`${Math.round(bgScale * 100)}%`} min={0.6} max={3} step={0.02} value={bgScale} onChange={setBgScale} />
-        <PrettySlider label="Arredondamento da Arte" valueDisplay={`${artboardRadius}px`} min={0} max={120} value={artboardRadius} onChange={setArtboardRadius} />
-        <PrettySlider label="Brilho" valueDisplay={`${bgBrightness}%`} min={40} max={160} value={bgBrightness} onChange={setBgBrightness} />
-        <PrettySlider label="Contraste" valueDisplay={`${bgContrast}%`} min={50} max={170} value={bgContrast} onChange={setBgContrast} />
-        <PrettySlider label="Saturação" valueDisplay={`${bgSaturation}%`} min={0} max={180} value={bgSaturation} onChange={setBgSaturation} />
+        <PrettySlider label="Zoom da Foto" valueDisplay={`${Math.round(bgScale * 100)}%`} min={0.6} max={3} step={0.02} defaultValue={1} value={bgScale} onChange={setBgScale} />
+        <PrettySlider label="Arredondamento da Arte" valueDisplay={`${artboardRadius}px`} min={0} max={120} defaultValue={0} value={artboardRadius} onChange={setArtboardRadius} />
+        <PrettySlider label="Brilho" valueDisplay={`${bgBrightness}%`} min={40} max={160} defaultValue={100} value={bgBrightness} onChange={setBgBrightness} />
+        <PrettySlider label="Contraste" valueDisplay={`${bgContrast}%`} min={50} max={170} defaultValue={100} value={bgContrast} onChange={setBgContrast} />
+        <PrettySlider label="Saturação" valueDisplay={`${bgSaturation}%`} min={0} max={180} defaultValue={100} value={bgSaturation} onChange={setBgSaturation} />
       </div>
 
       <div>
-        <span className="studio-label">Acervo Rápido EDAFS</span>
+        <span className="studio-label">Acervo Rápido ({GALLERY_PRESETS.length} Fotos)</span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem', marginTop: '0.35rem' }}>
           {GALLERY_PRESETS.map((item, idx) => (
             <div
               key={idx}
               onClick={() => setBgSrc(item.src)}
+              title={item.name}
               style={{
+                position: 'relative',
                 aspectRatio: '1/1',
                 borderRadius: '10px',
                 overflow: 'hidden',
                 cursor: 'pointer',
+                background: '#060911',
                 border: bgSrc === item.src ? '2px solid #0ea5e9' : '1px solid rgba(255,255,255,0.1)',
                 boxShadow: bgSrc === item.src ? '0 0 0 3px rgba(14,165,233,0.25)' : 'none',
               }}
             >
-              <img src={item.src} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={item.src} alt={item.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  padding: '3px 4px',
+                  fontSize: '0.58rem',
+                  textAlign: 'center',
+                  background: 'linear-gradient(to top, rgba(2,6,23,0.9), transparent)',
+                  color: '#e2e8f0',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {item.name}
+              </span>
             </div>
           ))}
         </div>
@@ -2223,47 +2598,47 @@ export default function Studio() {
   const renderOverlaysPanel = () => (
     <>
       <div className="panel-section">
-        <span className="studio-label" style={{ color: '#38bdf8' }}>Transmissão Broadcast & Moldura</span>
-        <PrettySlider label="Linhas Diagonais (Broadcast)" valueDisplay={`${diagLines}%`} min={0} max={100} value={diagLines} onChange={setDiagLines} />
-        {diagLines > 0 && (
-          <PrettySlider label="Espaçamento Diagonal" valueDisplay={`${diagSpacing}px`} min={5} max={26} value={diagSpacing} onChange={setDiagSpacing} />
-        )}
-        <PrettySlider label="Linhas Horizontais (CRT)" valueDisplay={`${scanlines}%`} min={0} max={100} value={scanlines} onChange={setScanlines} />
-        <PrettySlider label="Aberração Cromática (RGB TV)" valueDisplay={`${rgbShift}px`} min={0} max={10} step={0.5} value={rgbShift} onChange={setRgbShift} />
-        <PrettySlider label="Granulação Cinema (Grain)" valueDisplay={`${filmGrain}%`} min={0} max={100} value={filmGrain} onChange={setFilmGrain} />
-
-        <StudioToggle label="Moldura Interna Broadcast" checked={frameEnabled} onChange={setFrameEnabled} />
-        {frameEnabled && (
-          <>
-            <ColorPill label="Cor da Moldura" color={frameColor} onChange={setFrameColor} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-              <PrettySlider label="Opacidade" valueDisplay={`${frameOpacity}%`} min={10} max={100} value={frameOpacity} onChange={setFrameOpacity} />
-              <PrettySlider label="Espessura" valueDisplay={`${frameThickness}px`} min={1} max={10} step={0.5} value={frameThickness} onChange={setFrameThickness} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-              <PrettySlider label="Margem Interna" valueDisplay={`${frameInset}px`} min={10} max={90} value={frameInset} onChange={setFrameInset} />
-              <PrettySlider label="Arredondamento" valueDisplay={`${frameRadius}px`} min={0} max={100} value={frameRadius} onChange={setFrameRadius} />
-            </div>
-          </>
-        )}
+        <span className="studio-label" style={{ color: '#10b981' }}>Sombra Inferior & Vinheta</span>
+        <PrettySlider label="Intensidade Sombra Inferior" valueDisplay={`${bottomShadow}%`} min={0} max={100} defaultValue={78} value={bottomShadow} onChange={setBottomShadow} accent="#10b981" />
+        <PrettySlider label="Altura Sombra Inferior" valueDisplay={`${bottomShadowHeight}%`} min={15} max={90} defaultValue={48} value={bottomShadowHeight} onChange={setBottomShadowHeight} accent="#10b981" />
+        <PrettySlider label="Sombra do Topo" valueDisplay={`${topGradient}%`} min={0} max={100} defaultValue={18} value={topGradient} onChange={setTopGradient} accent="#10b981" />
+        <PrettySlider label="Vinheta Radial nas Bordas" valueDisplay={`${radialVignette}%`} min={0} max={100} defaultValue={20} value={radialVignette} onChange={setRadialVignette} accent="#10b981" />
       </div>
 
       <div className="panel-section">
         <span className="studio-label" style={{ color: '#f59e0b' }}>Sobreposição Degradê (Duotone)</span>
-        <PrettySlider label="Opacidade do Degradê" valueDisplay={`${gradOverlayOpacity}%`} min={0} max={85} value={gradOverlayOpacity} onChange={setGradOverlayOpacity} accent="#f59e0b" />
+        <PrettySlider label="Opacidade do Degradê" valueDisplay={`${gradOverlayOpacity}%`} min={0} max={85} defaultValue={12} value={gradOverlayOpacity} onChange={setGradOverlayOpacity} accent="#f59e0b" />
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <ColorPill label="Cor Inicial" color={gradColorA} onChange={setGradColorA} />
           <ColorPill label="Cor Final" color={gradColorB} onChange={setGradColorB} />
         </div>
-        <PrettySlider label="Ângulo do Degradê" valueDisplay={`${gradAngle}°`} min={0} max={360} value={gradAngle} onChange={setGradAngle} accent="#f59e0b" />
+        <PrettySlider label="Ângulo do Degradê" valueDisplay={`${gradAngle}°`} min={0} max={360} defaultValue={160} value={gradAngle} onChange={setGradAngle} accent="#f59e0b" />
       </div>
 
       <div className="panel-section">
-        <span className="studio-label" style={{ color: '#10b981' }}>Sombra Inferior & Vinheta</span>
-        <PrettySlider label="Intensidade Sombra Inferior" valueDisplay={`${bottomShadow}%`} min={0} max={100} value={bottomShadow} onChange={setBottomShadow} accent="#10b981" />
-        <PrettySlider label="Altura Sombra Inferior" valueDisplay={`${bottomShadowHeight}%`} min={15} max={90} value={bottomShadowHeight} onChange={setBottomShadowHeight} accent="#10b981" />
-        <PrettySlider label="Sombra do Topo" valueDisplay={`${topGradient}%`} min={0} max={100} value={topGradient} onChange={setTopGradient} accent="#10b981" />
-        <PrettySlider label="Vinheta Radial nas Bordas" valueDisplay={`${radialVignette}%`} min={0} max={100} value={radialVignette} onChange={setRadialVignette} accent="#10b981" />
+        <span className="studio-label" style={{ color: '#38bdf8' }}>Texturas Opcionais & Moldura</span>
+        <PrettySlider label="Linhas Diagonais" valueDisplay={`${diagLines}%`} min={0} max={100} defaultValue={0} value={diagLines} onChange={(v) => { setDiagLines(v); if (v > 0 && scanlines > 0) setScanlines(0); }} />
+        {diagLines > 0 && (
+          <PrettySlider label="Espaçamento Diagonal" valueDisplay={`${diagSpacing}px`} min={6} max={26} defaultValue={12} value={diagSpacing} onChange={setDiagSpacing} />
+        )}
+        <PrettySlider label="Linhas Horizontais (CRT)" valueDisplay={`${scanlines}%`} min={0} max={100} defaultValue={0} value={scanlines} onChange={(v) => { setScanlines(v); if (v > 0 && diagLines > 0) setDiagLines(0); }} />
+        <PrettySlider label="Aberração Cromática (RGB)" valueDisplay={`${rgbShift}px`} min={0} max={10} step={0.5} defaultValue={0} value={rgbShift} onChange={setRgbShift} />
+        <PrettySlider label="Granulação Suave" valueDisplay={`${filmGrain}%`} min={0} max={100} defaultValue={0} value={filmGrain} onChange={setFilmGrain} />
+
+        <StudioToggle label="Moldura Interna" checked={frameEnabled} onChange={setFrameEnabled} />
+        {frameEnabled && (
+          <>
+            <ColorPill label="Cor da Moldura" color={frameColor} onChange={setFrameColor} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+              <PrettySlider label="Opacidade" valueDisplay={`${frameOpacity}%`} min={10} max={100} defaultValue={60} value={frameOpacity} onChange={setFrameOpacity} />
+              <PrettySlider label="Espessura" valueDisplay={`${frameThickness}px`} min={1} max={10} step={0.5} defaultValue={2.5} value={frameThickness} onChange={setFrameThickness} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+              <PrettySlider label="Margem Interna" valueDisplay={`${frameInset}px`} min={10} max={90} defaultValue={32} value={frameInset} onChange={setFrameInset} />
+              <PrettySlider label="Arredondamento" valueDisplay={`${frameRadius}px`} min={0} max={100} defaultValue={36} value={frameRadius} onChange={setFrameRadius} />
+            </div>
+          </>
+        )}
       </div>
     </>
   );
@@ -2279,25 +2654,21 @@ export default function Studio() {
       </button>
 
       <div className="panel-section">
-        <span className="studio-label">Insígnias & Recortes PNG</span>
-        <button onClick={() => addStickerLayer('Brasão EDAFS', logoEdafs)} className="tool-pill" style={{ justifyContent: 'space-between', padding: '0.65rem', borderRadius: '10px' }}>
-          <span>Brasão EDAFS</span>
-          <img src={logoEdafs} alt="EDAFS" style={{ height: '22px' }} />
-        </button>
-        <button onClick={() => addStickerLayer('A-29 Recortado (Sobrepor)', a29Cutout)} className="tool-pill" style={{ justifyContent: 'space-between', padding: '0.65rem', borderRadius: '10px' }}>
-          <span>A-29 Super Tucano (PNG)</span>
-          <img src={a29Cutout} alt="A-29" style={{ height: '22px' }} />
-        </button>
-        <button onClick={() => addStickerLayer('Logo MSFS 2024', mfLogo24)} className="tool-pill" style={{ justifyContent: 'space-between', padding: '0.65rem', borderRadius: '10px' }}>
-          <span>Logo MSFS 2024</span>
-          <img src={mfLogo24} alt="MSFS 2024" style={{ height: '20px' }} />
-        </button>
-        <button onClick={() => addStickerLayer('Logo MSFS 2020', mfLogo)} className="tool-pill" style={{ justifyContent: 'space-between', padding: '0.65rem', borderRadius: '10px' }}>
-          <span>Logo MSFS 2020</span>
-          <img src={mfLogo} alt="MSFS 2020" style={{ height: '15px' }} />
-        </button>
+        <span className="studio-label">Insígnias, Logos & Recortes PNG</span>
+        {STICKER_PRESETS.map((stk, i) => (
+          <button
+            key={i}
+            onClick={() => addStickerLayer(stk.name, stk.src)}
+            className="tool-pill"
+            style={{ justifyContent: 'space-between', padding: '0.65rem', borderRadius: '10px' }}
+          >
+            <span>{stk.name}</span>
+            <img src={stk.src} alt={stk.name} style={{ height: `${stk.previewH}px`, maxWidth: '64px', objectFit: 'contain' }} />
+          </button>
+        ))}
+
         <label className="tool-pill" style={{ justifyContent: 'center', padding: '0.7rem', borderStyle: 'dashed', borderRadius: '10px' }}>
-          <Upload size={14} color="#0ea5e9" /> Importar Avião PNG / Sticker
+          <Upload size={14} color="#0ea5e9" /> Importar Avião PNG / Sticker do PC
           <input type="file" accept="image/*" onChange={handleUploadSticker} style={{ display: 'none' }} />
         </label>
       </div>
@@ -2305,36 +2676,65 @@ export default function Studio() {
   );
 
   const renderTemplatesPanel = () => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <span className="studio-label">Presets Modernos (1 Clique)</span>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px', borderColor: 'rgba(103,232,249,0.55)', background: 'rgba(14,165,233,0.16)' }} onClick={() => applyQuickTemplate('speed_em_acao')}>
-        <strong style={{ color: '#fff' }}>Speed Motion • Em Ação (16:9)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#bae6fd' }}>Arrasto de velocidade na fonte, feixe óptico e aviões à frente</span>
-      </button>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px' }} onClick={() => applyQuickTemplate('broadcast_bauru')}>
-        <strong style={{ color: '#fff' }}>Broadcast Airshow • Texto Atrás (16:9)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Linhas diagonais, moldura visor e título atrás da aeronave</span>
-      </button>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px' }} onClick={() => applyQuickTemplate('hollow_editorial')}>
-        <strong style={{ color: '#fff' }}>Pôster Vazado Editorial (4:5)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Tipografia gigante vazada (outline) com rasto suave</span>
-      </button>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px' }} onClick={() => applyQuickTemplate('live_stream')}>
-        <strong style={{ color: '#fff' }}>Capa Live / Transmissão Oficial (16:9)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Tag Ao Vivo neon, efeito RGB de TV e texto vazado</span>
-      </button>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px' }} onClick={() => applyQuickTemplate('glass_reels')}>
-        <strong style={{ color: '#fff' }}>Capa de Reels Glassmorphism (9:16)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Card de vidro fosco centralizado no corte 1:1</span>
-      </button>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px' }} onClick={() => applyQuickTemplate('agenda_gold')}>
-        <strong style={{ color: '#fff' }}>Agenda Ouro & Degradê (4:5)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Texto metálico com glow dourado e pílula de vidro</span>
-      </button>
-      <button className="tool-pill" style={{ padding: '0.85rem', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderRadius: '12px' }} onClick={() => applyQuickTemplate('notam_hud')}>
-        <strong style={{ color: '#fff' }}>Comunicado Tático HUD (1:1)</strong>
-        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Scanlines militares, alerta neon e painel fosco</span>
-      </button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.3rem' }}>
+        {([
+          { key: 'all', label: 'Todos' },
+          { key: 'portrait', label: '4:5' },
+          { key: 'square', label: '1:1' },
+          { key: 'landscape', label: '16:9' },
+          { key: 'reels', label: '9:16' },
+        ] as const).map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => setPresetFilter(f.key)}
+            className={`tool-pill ${presetFilter === f.key ? 'active' : ''}`}
+            style={{ justifyContent: 'center', padding: '0.4rem 0.2rem', fontSize: '0.7rem' }}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        {filteredTemplates.map((tpl) => (
+          <button
+            key={tpl.id}
+            type="button"
+            className="preset-card-btn"
+            style={{
+              borderColor: tpl.badge === 'CLEAN' ? 'rgba(52, 211, 153, 0.32)' : tpl.badge === 'DESTAQUE' ? 'rgba(56, 189, 248, 0.45)' : 'rgba(255,255,255,0.08)',
+              background: tpl.badge === 'CLEAN' ? 'rgba(16, 185, 129, 0.06)' : tpl.badge === 'DESTAQUE' ? 'rgba(14, 165, 233, 0.1)' : 'rgba(255,255,255,0.025)',
+            }}
+            onClick={() => applyQuickTemplate(tpl.id)}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '0.5rem' }}>
+              <strong style={{ color: '#f8fafc', fontSize: '0.79rem', lineHeight: 1.25 }}>{tpl.title}</strong>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                <span style={{ fontSize: '0.62rem', color: '#94a3b8', background: 'rgba(255,255,255,0.06)', padding: '2px 5px', borderRadius: '5px', fontWeight: 600 }}>
+                  {PRESETS[tpl.format].shortLabel}
+                </span>
+                {tpl.badge && (
+                  <span
+                    style={{
+                      fontSize: '0.58rem',
+                      fontWeight: 700,
+                      padding: '2px 6px',
+                      borderRadius: '999px',
+                      background: tpl.badge === 'CLEAN' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(14, 165, 233, 0.25)',
+                      color: tpl.badge === 'CLEAN' ? '#34d399' : '#7dd3fc',
+                    }}
+                  >
+                    {tpl.badge}
+                  </span>
+                )}
+              </div>
+            </div>
+            <span style={{ fontSize: '0.7rem', color: '#94a3b8', lineHeight: 1.35 }}>{tpl.desc}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 
@@ -2342,7 +2742,7 @@ export default function Studio() {
     if (!selectedLayer) {
       return (
         <div style={{ padding: '2rem 0.75rem', textAlign: 'center', color: '#64748b', fontSize: '0.8rem', lineHeight: 1.5 }}>
-          Toque ou clique em qualquer elemento na imagem para ativar <strong>Arrasto de Velocidade</strong>, <strong>Texto Atrás do Avião</strong>, <strong>Texto Vazado</strong> ou dê <strong>2 cliques em um texto</strong> para editar na tela.
+          Toque ou clique em qualquer elemento na imagem para editar cores, tamanho, transparência ou efeitos — ou dê <strong>2 cliques em um texto</strong> para digitar direto na tela.
         </div>
       );
     }
@@ -2365,14 +2765,15 @@ export default function Studio() {
 
         <div className="panel-section">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            <PrettySlider label="Posição X" valueDisplay={`${selectedLayer.x.toFixed(0)}%`} min={0} max={100} step={0.5} value={selectedLayer.x} onChange={(v) => updateSelectedLayer({ x: v })} />
-            <PrettySlider label="Posição Y" valueDisplay={`${selectedLayer.y.toFixed(0)}%`} min={0} max={100} step={0.5} value={selectedLayer.y} onChange={(v) => updateSelectedLayer({ y: v })} />
+            <PrettySlider label="Posição X" valueDisplay={`${selectedLayer.x.toFixed(0)}%`} min={0} max={100} step={0.5} defaultValue={50} value={selectedLayer.x} onChange={(v) => updateSelectedLayer({ x: v })} />
+            <PrettySlider label="Posição Y" valueDisplay={`${selectedLayer.y.toFixed(0)}%`} min={0} max={100} step={0.5} defaultValue={50} value={selectedLayer.y} onChange={(v) => updateSelectedLayer({ y: v })} />
           </div>
           <PrettySlider
             label={selectedLayer.type === 'sticker' ? 'Opacidade da Imagem / Logo' : 'Opacidade da Camada'}
             valueDisplay={`${selectedLayer.opacity ?? 100}%`}
             min={0}
             max={100}
+            defaultValue={100}
             value={selectedLayer.opacity ?? 100}
             onChange={(v) => updateSelectedLayer({ opacity: v })}
           />
@@ -2388,112 +2789,6 @@ export default function Studio() {
 
         {selectedLayer.type === 'text' && (
           <>
-            <div className="panel-section" style={{ borderColor: 'rgba(56, 189, 248, 0.32)', background: 'rgba(14, 165, 233, 0.06)' }}>
-              <span className="studio-label" style={{ color: '#38bdf8' }}>Arrasto de Velocidade, Profundidade & Vazado</span>
-
-              <StudioToggle
-                label="Arrasto de Velocidade (Motion Trail)"
-                checked={!!selectedLayer.motionTrail}
-                onChange={(v) => updateSelectedLayer({ motionTrail: v })}
-              />
-              {selectedLayer.motionTrail && (
-                <>
-                  <PrettySlider
-                    label="Comprimento do Arrasto"
-                    valueDisplay={`${selectedLayer.motionDistance ?? 110}px`}
-                    min={15}
-                    max={260}
-                    value={selectedLayer.motionDistance ?? 110}
-                    onChange={(v) => updateSelectedLayer({ motionDistance: v })}
-                  />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                    <PrettySlider
-                      label="Direção (Ângulo)"
-                      valueDisplay={`${selectedLayer.motionAngle ?? 180}°`}
-                      min={0}
-                      max={360}
-                      value={selectedLayer.motionAngle ?? 180}
-                      onChange={(v) => updateSelectedLayer({ motionAngle: v })}
-                    />
-                    <PrettySlider
-                      label="Força do Rasto"
-                      valueDisplay={`${selectedLayer.motionOpacity ?? 62}%`}
-                      min={10}
-                      max={100}
-                      value={selectedLayer.motionOpacity ?? 62}
-                      onChange={(v) => updateSelectedLayer({ motionOpacity: v })}
-                    />
-                  </div>
-                </>
-              )}
-
-              <StudioToggle
-                label="Feixe de Luz Horizontal (Lens Streak)"
-                checked={!!selectedLayer.anamorphicStreak}
-                onChange={(v) => updateSelectedLayer({ anamorphicStreak: v })}
-              />
-              {selectedLayer.anamorphicStreak && (
-                <>
-                  <ColorPill label="Cor do Feixe" color={selectedLayer.streakColor || '#7dd3fc'} onChange={(hex) => updateSelectedLayer({ streakColor: hex })} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                    <PrettySlider
-                      label="Largura do Feixe"
-                      valueDisplay={`${selectedLayer.streakWidth ?? 90}%`}
-                      min={20}
-                      max={100}
-                      value={selectedLayer.streakWidth ?? 90}
-                      onChange={(v) => updateSelectedLayer({ streakWidth: v })}
-                    />
-                    <PrettySlider
-                      label="Brilho do Feixe"
-                      valueDisplay={`${selectedLayer.streakOpacity ?? 75}%`}
-                      min={10}
-                      max={100}
-                      value={selectedLayer.streakOpacity ?? 75}
-                      onChange={(v) => updateSelectedLayer({ streakOpacity: v })}
-                    />
-                  </div>
-                </>
-              )}
-
-              <StudioToggle
-                label="Colocar Texto Atrás do Avião"
-                checked={!!selectedLayer.behindSubject}
-                onChange={(v) => updateSelectedLayer({ behindSubject: v })}
-              />
-              {selectedLayer.behindSubject && (
-                <PrettySlider
-                  label="Sensibilidade Avião / Fumaça"
-                  valueDisplay={`${selectedLayer.depthSensitivity ?? 42}%`}
-                  min={10}
-                  max={85}
-                  value={selectedLayer.depthSensitivity ?? 42}
-                  onChange={(v) => updateSelectedLayer({ depthSensitivity: v })}
-                />
-              )}
-
-              <StudioToggle
-                label="Texto Vazado (Só Contorno)"
-                checked={!!selectedLayer.hollowText}
-                onChange={(v) =>
-                  updateSelectedLayer({
-                    hollowText: v,
-                    strokeWidth: v && !selectedLayer.strokeWidth ? 4 : selectedLayer.strokeWidth,
-                  })
-                }
-              />
-              {selectedLayer.hollowText && (
-                <PrettySlider
-                  label="Espessura da Linha Vazada"
-                  valueDisplay={`${selectedLayer.strokeWidth || 4}px`}
-                  min={1}
-                  max={18}
-                  value={selectedLayer.strokeWidth || 4}
-                  onChange={(v) => updateSelectedLayer({ strokeWidth: v })}
-                />
-              )}
-            </div>
-
             <div className="panel-section">
               <div className="studio-label">
                 <span>Conteúdo & Tipografia</span>
@@ -2517,49 +2812,162 @@ export default function Studio() {
                 </div>
               </div>
 
-              <PrettySlider label="Tamanho da Fonte" valueDisplay={`${selectedLayer.fontSize || 64}px`} min={14} max={400} value={selectedLayer.fontSize || 64} onChange={(v) => updateSelectedLayer({ fontSize: v })} />
+              <PrettySlider label="Tamanho da Fonte" valueDisplay={`${selectedLayer.fontSize || 64}px`} min={14} max={400} defaultValue={84} value={selectedLayer.fontSize || 64} onChange={(v) => updateSelectedLayer({ fontSize: v })} />
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                <PrettySlider label="Espaçamento" valueDisplay={`${selectedLayer.letterSpacing || 0}px`} min={0} max={40} value={selectedLayer.letterSpacing || 0} onChange={(v) => updateSelectedLayer({ letterSpacing: v })} />
-                <PrettySlider label="Entrelinha" valueDisplay={(selectedLayer.lineHeight ?? 1.12).toFixed(2)} min={0.8} max={1.8} step={0.03} value={selectedLayer.lineHeight ?? 1.12} onChange={(v) => updateSelectedLayer({ lineHeight: v })} />
+                <PrettySlider label="Espaçamento" valueDisplay={`${selectedLayer.letterSpacing || 0}px`} min={0} max={40} defaultValue={3} value={selectedLayer.letterSpacing || 0} onChange={(v) => updateSelectedLayer({ letterSpacing: v })} />
+                <PrettySlider label="Entrelinha" valueDisplay={(selectedLayer.lineHeight ?? 1.12).toFixed(2)} min={0.8} max={1.8} step={0.03} defaultValue={1.05} value={selectedLayer.lineHeight ?? 1.12} onChange={(v) => updateSelectedLayer({ lineHeight: v })} />
               </div>
             </div>
 
             <div className="panel-section">
               <StudioToggle label="Degradê de Duas Cores" checked={!!selectedLayer.useGradient} onChange={(v) => updateSelectedLayer({ useGradient: v })} />
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <ColorPill label={selectedLayer.useGradient ? 'Cor 1' : 'Cor Principal'} color={selectedLayer.color || '#ffffff'} onChange={(hex) => updateSelectedLayer({ color: hex })} />
+                <ColorPill label={selectedLayer.useGradient ? 'Cor 1' : 'Cor Principal'} color={selectedLayer.color || '#FFFFFF'} onChange={(hex) => updateSelectedLayer({ color: hex })} />
                 {selectedLayer.useGradient && (
-                  <ColorPill label="Cor 2" color={selectedLayer.color2 || '#38bdf8'} onChange={(hex) => updateSelectedLayer({ color2: hex })} />
+                  <ColorPill label="Cor 2" color={selectedLayer.color2 || '#38BDF8'} onChange={(hex) => updateSelectedLayer({ color2: hex })} />
                 )}
               </div>
               {selectedLayer.useGradient && (
-                <PrettySlider label="Ângulo do Degradê" valueDisplay={`${selectedLayer.gradientAngle ?? 0}°`} min={0} max={360} value={selectedLayer.gradientAngle ?? 0} onChange={(v) => updateSelectedLayer({ gradientAngle: v })} />
+                <PrettySlider label="Ângulo do Degradê" valueDisplay={`${selectedLayer.gradientAngle ?? 180}°`} min={0} max={360} defaultValue={180} value={selectedLayer.gradientAngle ?? 180} onChange={(v) => updateSelectedLayer({ gradientAngle: v })} />
+              )}
+            </div>
+
+            <div className="panel-section" style={{ borderColor: 'rgba(56, 189, 248, 0.25)', background: 'rgba(14, 165, 233, 0.04)' }}>
+              <span className="studio-label" style={{ color: '#38bdf8' }}>Profundidade & Efeitos Especiais</span>
+
+              <StudioToggle
+                label="Colocar Texto Atrás do Avião"
+                checked={!!selectedLayer.behindSubject}
+                onChange={(v) => updateSelectedLayer({ behindSubject: v })}
+              />
+              {selectedLayer.behindSubject && (
+                <PrettySlider
+                  label="Sensibilidade Avião / Fumaça"
+                  valueDisplay={`${selectedLayer.depthSensitivity ?? 42}%`}
+                  min={10}
+                  max={85}
+                  defaultValue={42}
+                  value={selectedLayer.depthSensitivity ?? 42}
+                  onChange={(v) => updateSelectedLayer({ depthSensitivity: v })}
+                />
+              )}
+
+              <StudioToggle
+                label="Arrasto de Velocidade (Motion Trail)"
+                checked={!!selectedLayer.motionTrail}
+                onChange={(v) => updateSelectedLayer({ motionTrail: v })}
+              />
+              {selectedLayer.motionTrail && (
+                <>
+                  <PrettySlider
+                    label="Comprimento do Arrasto"
+                    valueDisplay={`${selectedLayer.motionDistance ?? 110}px`}
+                    min={15}
+                    max={260}
+                    defaultValue={110}
+                    value={selectedLayer.motionDistance ?? 110}
+                    onChange={(v) => updateSelectedLayer({ motionDistance: v })}
+                  />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                    <PrettySlider
+                      label="Direção (Ângulo)"
+                      valueDisplay={`${selectedLayer.motionAngle ?? 180}°`}
+                      min={0}
+                      max={360}
+                      defaultValue={180}
+                      value={selectedLayer.motionAngle ?? 180}
+                      onChange={(v) => updateSelectedLayer({ motionAngle: v })}
+                    />
+                    <PrettySlider
+                      label="Força do Rasto"
+                      valueDisplay={`${selectedLayer.motionOpacity ?? 62}%`}
+                      min={10}
+                      max={100}
+                      defaultValue={62}
+                      value={selectedLayer.motionOpacity ?? 62}
+                      onChange={(v) => updateSelectedLayer({ motionOpacity: v })}
+                    />
+                  </div>
+                </>
+              )}
+
+              <StudioToggle
+                label="Feixe de Luz Horizontal (Lens Streak)"
+                checked={!!selectedLayer.anamorphicStreak}
+                onChange={(v) => updateSelectedLayer({ anamorphicStreak: v })}
+              />
+              {selectedLayer.anamorphicStreak && (
+                <>
+                  <ColorPill label="Cor do Feixe" color={selectedLayer.streakColor || '#7DD3FC'} onChange={(hex) => updateSelectedLayer({ streakColor: hex })} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                    <PrettySlider
+                      label="Largura do Feixe"
+                      valueDisplay={`${selectedLayer.streakWidth ?? 90}%`}
+                      min={20}
+                      max={100}
+                      defaultValue={90}
+                      value={selectedLayer.streakWidth ?? 90}
+                      onChange={(v) => updateSelectedLayer({ streakWidth: v })}
+                    />
+                    <PrettySlider
+                      label="Brilho do Feixe"
+                      valueDisplay={`${selectedLayer.streakOpacity ?? 75}%`}
+                      min={10}
+                      max={100}
+                      defaultValue={75}
+                      value={selectedLayer.streakOpacity ?? 75}
+                      onChange={(v) => updateSelectedLayer({ streakOpacity: v })}
+                    />
+                  </div>
+                </>
+              )}
+
+              <StudioToggle
+                label="Texto Vazado (Só Contorno)"
+                checked={!!selectedLayer.hollowText}
+                onChange={(v) =>
+                  updateSelectedLayer({
+                    hollowText: v,
+                    strokeWidth: v && !selectedLayer.strokeWidth ? 4 : selectedLayer.strokeWidth,
+                  })
+                }
+              />
+              {selectedLayer.hollowText && (
+                <PrettySlider
+                  label="Espessura da Linha Vazada"
+                  valueDisplay={`${selectedLayer.strokeWidth || 4}px`}
+                  min={1}
+                  max={18}
+                  defaultValue={4}
+                  value={selectedLayer.strokeWidth || 4}
+                  onChange={(v) => updateSelectedLayer({ strokeWidth: v })}
+                />
               )}
             </div>
 
             <div className="panel-section">
-              <span className="studio-label" style={{ color: '#38bdf8' }}>Caixa de Vidro & Efeitos</span>
+              <span className="studio-label" style={{ color: '#38bdf8' }}>Caixa de Vidro & Sombra</span>
 
               <StudioToggle label="Caixa Glassmorphism no Texto" checked={!!selectedLayer.textBgGlass} onChange={(v) => updateSelectedLayer({ textBgGlass: v })} />
               {selectedLayer.textBgGlass && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                  <PrettySlider label="Espaço Interno" valueDisplay={`${selectedLayer.textBgPadding ?? 24}px`} min={8} max={65} value={selectedLayer.textBgPadding ?? 24} onChange={(v) => updateSelectedLayer({ textBgPadding: v })} />
-                  <PrettySlider label="Arredondamento" valueDisplay={`${selectedLayer.textBgRadius ?? 22}px`} min={0} max={120} value={selectedLayer.textBgRadius ?? 22} onChange={(v) => updateSelectedLayer({ textBgRadius: v })} />
+                  <PrettySlider label="Espaço Interno" valueDisplay={`${selectedLayer.textBgPadding ?? 24}px`} min={8} max={65} defaultValue={24} value={selectedLayer.textBgPadding ?? 24} onChange={(v) => updateSelectedLayer({ textBgPadding: v })} />
+                  <PrettySlider label="Arredondamento" valueDisplay={`${selectedLayer.textBgRadius ?? 22}px`} min={0} max={120} defaultValue={22} value={selectedLayer.textBgRadius ?? 22} onChange={(v) => updateSelectedLayer({ textBgRadius: v })} />
                 </div>
               )}
 
               <StudioToggle label="Brilho Neon (Outer Glow)" checked={!!selectedLayer.glow} onChange={(v) => updateSelectedLayer({ glow: v })} />
               {selectedLayer.glow && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <ColorPill label="Cor do Brilho" color={selectedLayer.glowColor || '#0ea5e9'} onChange={(hex) => updateSelectedLayer({ glowColor: hex })} />
-                  <PrettySlider label="Intensidade do Brilho" valueDisplay={`${selectedLayer.glowBlur ?? 28}px`} min={5} max={75} value={selectedLayer.glowBlur ?? 28} onChange={(v) => updateSelectedLayer({ glowBlur: v })} />
+                  <ColorPill label="Cor do Brilho" color={selectedLayer.glowColor || '#0EA5E9'} onChange={(hex) => updateSelectedLayer({ glowColor: hex })} />
+                  <PrettySlider label="Intensidade do Brilho" valueDisplay={`${selectedLayer.glowBlur ?? 28}px`} min={5} max={75} defaultValue={28} value={selectedLayer.glowBlur ?? 28} onChange={(v) => updateSelectedLayer({ glowBlur: v })} />
                 </div>
               )}
 
               {!selectedLayer.hollowText && (
                 <>
-                  <PrettySlider label="Espessura do Contorno (Stroke)" valueDisplay={`${selectedLayer.strokeWidth || 0}px`} min={0} max={16} value={selectedLayer.strokeWidth || 0} onChange={(v) => updateSelectedLayer({ strokeWidth: v })} />
+                  <PrettySlider label="Espessura do Contorno (Stroke)" valueDisplay={`${selectedLayer.strokeWidth || 0}px`} min={0} max={16} defaultValue={0} value={selectedLayer.strokeWidth || 0} onChange={(v) => updateSelectedLayer({ strokeWidth: v })} />
                   {(selectedLayer.strokeWidth ?? 0) > 0 && (
                     <ColorPill label="Cor do Contorno" color={selectedLayer.strokeColor || '#030712'} onChange={(hex) => updateSelectedLayer({ strokeColor: hex })} />
                   )}
@@ -2574,12 +2982,13 @@ export default function Studio() {
                     valueDisplay={`${selectedLayer.shadowOpacity ?? 75}%`}
                     min={5}
                     max={100}
+                    defaultValue={75}
                     value={selectedLayer.shadowOpacity ?? 75}
                     onChange={(v) => updateSelectedLayer({ shadowOpacity: v })}
                   />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                    <PrettySlider label="Suavidade" valueDisplay={`${selectedLayer.shadowBlur ?? 24}px`} min={0} max={60} value={selectedLayer.shadowBlur ?? 24} onChange={(v) => updateSelectedLayer({ shadowBlur: v })} />
-                    <PrettySlider label="Distância Y" valueDisplay={`${selectedLayer.shadowOffsetY ?? 8}px`} min={0} max={35} value={selectedLayer.shadowOffsetY ?? 8} onChange={(v) => updateSelectedLayer({ shadowOffsetY: v })} />
+                    <PrettySlider label="Suavidade" valueDisplay={`${selectedLayer.shadowBlur ?? 24}px`} min={0} max={60} defaultValue={24} value={selectedLayer.shadowBlur ?? 24} onChange={(v) => updateSelectedLayer({ shadowBlur: v })} />
+                    <PrettySlider label="Distância Y" valueDisplay={`${selectedLayer.shadowOffsetY ?? 8}px`} min={0} max={35} defaultValue={8} value={selectedLayer.shadowOffsetY ?? 8} onChange={(v) => updateSelectedLayer({ shadowOffsetY: v })} />
                   </div>
                 </>
               )}
@@ -2590,17 +2999,18 @@ export default function Studio() {
         {selectedLayer.type === 'sticker' && (
           <div className="panel-section">
             <span className="studio-label" style={{ color: '#f59e0b' }}>Imagem: Escala, Bordas & Sombra</span>
-            <PrettySlider label="Escala da Imagem" valueDisplay={`${Math.round((selectedLayer.scale || 0.5) * 100)}%`} min={0.06} max={3} step={0.02} value={selectedLayer.scale || 0.5} onChange={(v) => updateSelectedLayer({ scale: v })} accent="#f59e0b" />
+            <PrettySlider label="Escala da Imagem" valueDisplay={`${Math.round((selectedLayer.scale || 0.5) * 100)}%`} min={0.06} max={3} step={0.02} defaultValue={0.4} value={selectedLayer.scale || 0.5} onChange={(v) => updateSelectedLayer({ scale: v })} accent="#f59e0b" />
             <PrettySlider
               label="Transparência"
               valueDisplay={`${100 - (selectedLayer.opacity ?? 100)}%`}
               min={0}
               max={100}
+              defaultValue={0}
               value={100 - (selectedLayer.opacity ?? 100)}
               onChange={(transp) => updateSelectedLayer({ opacity: 100 - transp })}
               accent="#f59e0b"
             />
-            <PrettySlider label="Arredondamento dos Cantos" valueDisplay={`${selectedLayer.borderRadius ?? 0}px`} min={0} max={250} value={selectedLayer.borderRadius ?? 0} onChange={(v) => updateSelectedLayer({ borderRadius: v })} accent="#f59e0b" />
+            <PrettySlider label="Arredondamento dos Cantos" valueDisplay={`${selectedLayer.borderRadius ?? 0}px`} min={0} max={250} defaultValue={0} value={selectedLayer.borderRadius ?? 0} onChange={(v) => updateSelectedLayer({ borderRadius: v })} accent="#f59e0b" />
 
             <StudioToggle label="Sombra Suave na Imagem" checked={selectedLayer.shadow !== false} onChange={(v) => updateSelectedLayer({ shadow: v })} />
             {selectedLayer.shadow !== false && (
@@ -2610,19 +3020,20 @@ export default function Studio() {
                   valueDisplay={`${selectedLayer.shadowOpacity ?? 45}%`}
                   min={5}
                   max={95}
+                  defaultValue={45}
                   value={selectedLayer.shadowOpacity ?? 45}
                   onChange={(v) => updateSelectedLayer({ shadowOpacity: v })}
                 />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                  <PrettySlider label="Difusão (Blur)" valueDisplay={`${selectedLayer.shadowBlur ?? 32}px`} min={0} max={80} value={selectedLayer.shadowBlur ?? 32} onChange={(v) => updateSelectedLayer({ shadowBlur: v })} />
-                  <PrettySlider label="Distância Y" valueDisplay={`${selectedLayer.shadowOffsetY ?? 6}px`} min={0} max={40} value={selectedLayer.shadowOffsetY ?? 6} onChange={(v) => updateSelectedLayer({ shadowOffsetY: v })} />
+                  <PrettySlider label="Difusão (Blur)" valueDisplay={`${selectedLayer.shadowBlur ?? 32}px`} min={0} max={80} defaultValue={32} value={selectedLayer.shadowBlur ?? 32} onChange={(v) => updateSelectedLayer({ shadowBlur: v })} />
+                  <PrettySlider label="Distância Y" valueDisplay={`${selectedLayer.shadowOffsetY ?? 6}px`} min={0} max={40} defaultValue={6} value={selectedLayer.shadowOffsetY ?? 6} onChange={(v) => updateSelectedLayer({ shadowOffsetY: v })} />
                 </div>
               </>
             )}
 
-            <PrettySlider label="Espessura da Moldura" valueDisplay={`${selectedLayer.stickerBorder ?? 0}px`} min={0} max={20} value={selectedLayer.stickerBorder ?? 0} onChange={(v) => updateSelectedLayer({ stickerBorder: v })} />
+            <PrettySlider label="Espessura da Moldura" valueDisplay={`${selectedLayer.stickerBorder ?? 0}px`} min={0} max={20} defaultValue={0} value={selectedLayer.stickerBorder ?? 0} onChange={(v) => updateSelectedLayer({ stickerBorder: v })} />
             {(selectedLayer.stickerBorder ?? 0) > 0 && (
-              <ColorPill label="Cor da Moldura" color={selectedLayer.stickerBorderColor || '#ffffff'} onChange={(hex) => updateSelectedLayer({ stickerBorderColor: hex })} />
+              <ColorPill label="Cor da Moldura" color={selectedLayer.stickerBorderColor || '#FFFFFF'} onChange={(hex) => updateSelectedLayer({ stickerBorderColor: hex })} />
             )}
           </div>
         )}
@@ -2630,13 +3041,13 @@ export default function Studio() {
         {selectedLayer.type === 'glass' && (
           <div className="panel-section">
             <span className="studio-label" style={{ color: '#38bdf8' }}>Dimensões, Arredondamento & Vidro</span>
-            <PrettySlider label="Largura do Box" valueDisplay={`${selectedLayer.boxWidth ?? 80}%`} min={6} max={100} step={0.5} value={selectedLayer.boxWidth ?? 80} onChange={(v) => updateSelectedLayer({ boxWidth: v })} />
-            <PrettySlider label="Altura do Box" valueDisplay={`${selectedLayer.boxHeight ?? 22}%`} min={4} max={100} step={0.5} value={selectedLayer.boxHeight ?? 22} onChange={(v) => updateSelectedLayer({ boxHeight: v })} />
-            <PrettySlider label="Arredondamento dos Cantos" valueDisplay={`${selectedLayer.borderRadius ?? 32}px`} min={0} max={180} value={selectedLayer.borderRadius ?? 32} onChange={(v) => updateSelectedLayer({ borderRadius: v })} />
-            <PrettySlider label="Desfoque do Fundo (Blur)" valueDisplay={`${selectedLayer.glassBlur ?? 18}px`} min={0} max={45} value={selectedLayer.glassBlur ?? 18} onChange={(v) => updateSelectedLayer({ glassBlur: v })} />
-            <ColorPill label="Tonalidade do Vidro" color={selectedLayer.glassTint || '#0f172a'} onChange={(hex) => updateSelectedLayer({ glassTint: hex })} />
-            <PrettySlider label="Preenchimento do Vidro" valueDisplay={`${selectedLayer.glassOpacity ?? 42}%`} min={5} max={90} value={selectedLayer.glassOpacity ?? 42} onChange={(v) => updateSelectedLayer({ glassOpacity: v })} />
-            <PrettySlider label="Brilho da Borda" valueDisplay={`${selectedLayer.glassBorderOpacity ?? 35}%`} min={0} max={100} value={selectedLayer.glassBorderOpacity ?? 35} onChange={(v) => updateSelectedLayer({ glassBorderOpacity: v })} />
+            <PrettySlider label="Largura do Box" valueDisplay={`${selectedLayer.boxWidth ?? 80}%`} min={6} max={100} step={0.5} defaultValue={80} value={selectedLayer.boxWidth ?? 80} onChange={(v) => updateSelectedLayer({ boxWidth: v })} />
+            <PrettySlider label="Altura do Box" valueDisplay={`${selectedLayer.boxHeight ?? 22}%`} min={4} max={100} step={0.5} defaultValue={22} value={selectedLayer.boxHeight ?? 22} onChange={(v) => updateSelectedLayer({ boxHeight: v })} />
+            <PrettySlider label="Arredondamento dos Cantos" valueDisplay={`${selectedLayer.borderRadius ?? 32}px`} min={0} max={180} defaultValue={32} value={selectedLayer.borderRadius ?? 32} onChange={(v) => updateSelectedLayer({ borderRadius: v })} />
+            <PrettySlider label="Desfoque do Fundo (Blur)" valueDisplay={`${selectedLayer.glassBlur ?? 18}px`} min={0} max={45} defaultValue={18} value={selectedLayer.glassBlur ?? 18} onChange={(v) => updateSelectedLayer({ glassBlur: v })} />
+            <ColorPill label="Tonalidade do Vidro" color={selectedLayer.glassTint || '#0F172A'} onChange={(hex) => updateSelectedLayer({ glassTint: hex })} />
+            <PrettySlider label="Preenchimento do Vidro" valueDisplay={`${selectedLayer.glassOpacity ?? 42}%`} min={5} max={90} defaultValue={42} value={selectedLayer.glassOpacity ?? 42} onChange={(v) => updateSelectedLayer({ glassOpacity: v })} />
+            <PrettySlider label="Brilho da Borda" valueDisplay={`${selectedLayer.glassBorderOpacity ?? 35}%`} min={0} max={100} defaultValue={35} value={selectedLayer.glassBorderOpacity ?? 35} onChange={(v) => updateSelectedLayer({ glassBorderOpacity: v })} />
           </div>
         )}
       </div>
@@ -2730,40 +3141,54 @@ export default function Studio() {
           align-items: center;
         }
 
+        .slider-track-wrap {
+          display: flex;
+          align-items: center;
+          padding: 3px 0;
+        }
         .pretty-range {
           -webkit-appearance: none;
           appearance: none;
           width: 100%;
-          height: 6px;
+          height: 8px;
           border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
           outline: none;
           cursor: pointer;
-          transition: filter 0.15s;
+          margin: 0;
         }
         .pretty-range::-webkit-slider-thumb {
           -webkit-appearance: none;
           appearance: none;
-          width: 17px;
-          height: 17px;
+          width: 18px;
+          height: 18px;
           border-radius: 50%;
-          background: #ffffff;
+          background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
           border: 2.5px solid #0ea5e9;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 0 3px rgba(14, 165, 233, 0.18);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7), 0 0 0 3px rgba(14, 165, 233, 0.16);
           cursor: grab;
-          transition: transform 0.15s ease, box-shadow 0.15s ease;
+          transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
         }
         .pretty-range::-webkit-slider-thumb:hover {
-          transform: scale(1.14);
-          box-shadow: 0 2px 10px rgba(14, 165, 233, 0.55), 0 0 0 5px rgba(14, 165, 233, 0.25);
+          transform: scale(1.12);
+          border-color: #38bdf8;
+          box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 0 5px rgba(56, 189, 248, 0.25);
+        }
+        .pretty-range:active::-webkit-slider-thumb {
+          cursor: grabbing;
+          transform: scale(1.18);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 0 7px rgba(14, 165, 233, 0.32);
         }
         .pretty-range::-moz-range-thumb {
-          width: 17px;
-          height: 17px;
+          width: 18px;
+          height: 18px;
           border-radius: 50%;
           background: #ffffff;
           border: 2.5px solid #0ea5e9;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+          box-shadow: 0 2px 8px rgba(0,0,0,0.7);
           cursor: grab;
+          transition: transform 0.14s ease;
         }
 
         .tool-pill {
@@ -2788,6 +3213,26 @@ export default function Studio() {
           box-shadow: 0 4px 14px rgba(14, 165, 233, 0.16);
         }
 
+        .preset-card-btn {
+          width: 100%;
+          flex-shrink: 0;
+          border: 1px solid rgba(255,255,255,0.08);
+          border-radius: 12px;
+          padding: 0.75rem 0.85rem;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.32rem;
+          text-align: left;
+          cursor: pointer;
+          transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+        .preset-card-btn:hover {
+          transform: translateY(-1px);
+          border-color: rgba(56, 189, 248, 0.45) !important;
+          background: rgba(255,255,255,0.06) !important;
+        }
+
         .panel-section {
           background: rgba(255,255,255,0.025);
           border: 1px solid rgba(255,255,255,0.065);
@@ -2796,10 +3241,12 @@ export default function Studio() {
           display: flex;
           flex-direction: column;
           gap: 0.7rem;
+          flex-shrink: 0;
         }
 
         .studio-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-        .studio-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+        .studio-scroll::-webkit-scrollbar-track { background: transparent; }
+        .studio-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
       `}</style>
 
       <header
@@ -2816,7 +3263,7 @@ export default function Studio() {
           zIndex: 50,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
           <button onClick={() => navigate('/intranet')} className="tool-pill" style={{ padding: isMobile ? '0.42rem 0.6rem' : undefined }}>
             <ArrowLeft size={15} /> {!isMobile && 'Workspace'}
           </button>
@@ -2826,12 +3273,12 @@ export default function Studio() {
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto' }}>
+        <div className="studio-scroll" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', overflowY: 'hidden', padding: '2px 0' }}>
           {(Object.keys(PRESETS) as PresetKey[]).map((key) => (
             <button
               key={key}
               className={`tool-pill ${preset === key ? 'active' : ''}`}
-              style={{ padding: isMobile ? '0.38rem 0.55rem' : undefined, flexShrink: 0 }}
+              style={{ padding: isMobile ? '0.38rem 0.55rem' : undefined, flexShrink: 0, whiteSpace: 'nowrap' }}
               onClick={() => {
                 setEditingTextId(null);
                 setPreset(key);
@@ -2843,7 +3290,7 @@ export default function Studio() {
           ))}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
           <button
             className={`tool-pill ${showSafeGuides ? 'active' : ''}`}
             style={{ padding: isMobile ? '0.42rem 0.55rem' : undefined }}
@@ -2883,8 +3330,11 @@ export default function Studio() {
 
       {!isMobile ? (
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-          <aside style={{ width: '335px', background: '#0b0f19', borderRight: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', padding: '0.5rem', gap: '0.3rem', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <aside style={{ width: '345px', flexShrink: 0, background: '#0b0f19', borderRight: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', padding: '0.5rem', gap: '0.3rem', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+              <button className={`tool-pill ${activeLeftTab === 'templates' ? 'active' : ''}`} style={{ justifyContent: 'center', padding: '0.45rem 0.2rem', fontSize: '0.72rem' }} onClick={() => setActiveLeftTab('templates')}>
+                <Sparkles size={13} /> Presets
+              </button>
               <button className={`tool-pill ${activeLeftTab === 'bg' ? 'active' : ''}`} style={{ justifyContent: 'center', padding: '0.45rem 0.2rem', fontSize: '0.72rem' }} onClick={() => setActiveLeftTab('bg')}>
                 <ImageIcon size={13} /> Foto
               </button>
@@ -2894,12 +3344,9 @@ export default function Studio() {
               <button className={`tool-pill ${activeLeftTab === 'elements' ? 'active' : ''}`} style={{ justifyContent: 'center', padding: '0.45rem 0.2rem', fontSize: '0.72rem' }} onClick={() => setActiveLeftTab('elements')}>
                 <Plus size={13} /> Inserir
               </button>
-              <button className={`tool-pill ${activeLeftTab === 'templates' ? 'active' : ''}`} style={{ justifyContent: 'center', padding: '0.45rem 0.2rem', fontSize: '0.72rem' }} onClick={() => setActiveLeftTab('templates')}>
-                <Sparkles size={13} /> Presets
-              </button>
             </div>
 
-            <div className="studio-scroll" style={{ padding: '0.9rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="studio-scroll" style={{ padding: '0.9rem', overflowY: 'auto', overflowX: 'hidden', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               {activeLeftTab === 'bg' && renderBgPanel()}
               {activeLeftTab === 'overlays' && renderOverlaysPanel()}
               {activeLeftTab === 'elements' && renderElementsPanel()}
@@ -2913,6 +3360,7 @@ export default function Studio() {
             onDrop={handleDropFile}
             style={{
               flex: 1,
+              minWidth: 0,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -2973,7 +3421,7 @@ export default function Studio() {
                     transform: editingLayer.align === 'left' ? 'translate(0%, -50%)' : editingLayer.align === 'right' ? 'translate(-100%, -50%)' : 'translate(-50%, -50%)',
                     minWidth: '180px',
                     width: '88%',
-                    background: 'rgba(3, 7, 18, 0.45)',
+                    background: 'rgba(3, 7, 18, 0.55)',
                     backdropFilter: 'blur(6px)',
                     border: '2px solid #0ea5e9',
                     borderRadius: '10px',
@@ -2981,7 +3429,7 @@ export default function Studio() {
                     resize: 'none',
                     overflow: 'hidden',
                     padding: '6px 10px',
-                    color: editingLayer.color || '#ffffff',
+                    color: sanitizeHex(editingLayer.color, '#FFFFFF'),
                     fontFamily: `"${editingLayer.fontFamily || 'Comum'}", sans-serif`,
                     fontWeight: 'bold',
                     fontSize: `${Math.max(12, (editingLayer.fontSize ?? 64) * scaleDisplayFactor)}px`,
@@ -2998,24 +3446,23 @@ export default function Studio() {
 
             <div style={{ marginTop: '0.65rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '1.1rem', alignItems: 'center', fontSize: '0.72rem', color: '#64748b' }}>
               <span><Keyboard size={12} style={{ verticalAlign: 'middle', marginRight: '4px' }} /> <strong>2x Clique no Texto:</strong> Editar na Tela</span>
-              <span><strong>Alças:</strong> Redimensionar (Alt = Centro)</span>
-              <span><strong>Del:</strong> Apagar</span>
+              <span><strong>2x Clique no Slider:</strong> Resetar Valor</span>
+              <span><strong>Alças:</strong> Redimensionar</span>
               <span><strong>Ctrl+D:</strong> Duplicar</span>
-              <span><strong>Arrastar Vazio / Scroll:</strong> Mover & Zoom Foto</span>
             </div>
           </main>
 
-          <aside style={{ width: '365px', background: '#0b0f19', borderLeft: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div className="studio-scroll" style={{ padding: '0.9rem', borderBottom: '1px solid rgba(255,255,255,0.08)', flex: 1, overflowY: 'auto' }}>
+          <aside style={{ width: '360px', flexShrink: 0, background: '#0b0f19', borderLeft: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="studio-scroll" style={{ padding: '0.9rem', borderBottom: '1px solid rgba(255,255,255,0.08)', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
               <span className="studio-label" style={{ marginBottom: '0.6rem' }}>Propriedades do Elemento</span>
               {renderInspectorPanel()}
             </div>
 
-            <div style={{ height: '220px', padding: '0.85rem', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ height: '215px', flexShrink: 0, padding: '0.85rem', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <span className="studio-label" style={{ marginBottom: '0.45rem' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><Layers size={13} color="#0ea5e9" /> Camadas ({layers.length})</span>
               </span>
-              <div className="studio-scroll" style={{ overflowY: 'auto', flex: 1 }}>
+              <div className="studio-scroll" style={{ overflowY: 'auto', overflowX: 'hidden', flex: 1 }}>
                 {renderLayersList()}
               </div>
             </div>
@@ -3025,8 +3472,8 @@ export default function Studio() {
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
           <div
             style={{
-              height: '44dvh',
-              minHeight: '235px',
+              height: '43dvh',
+              minHeight: '225px',
               background: 'radial-gradient(circle at center, #111827 0%, #05070c 100%)',
               display: 'flex',
               alignItems: 'center',
@@ -3078,7 +3525,7 @@ export default function Studio() {
                     outline: 'none',
                     resize: 'none',
                     padding: '6px 8px',
-                    color: editingLayer.color || '#ffffff',
+                    color: sanitizeHex(editingLayer.color, '#FFFFFF'),
                     fontFamily: `"${editingLayer.fontFamily || 'Comum'}", sans-serif`,
                     fontWeight: 'bold',
                     fontSize: `${Math.max(13, (editingLayer.fontSize ?? 64) * scaleDisplayFactor)}px`,
@@ -3096,35 +3543,36 @@ export default function Studio() {
             style={{
               display: 'flex',
               gap: '0.35rem',
-              padding: '0.45rem 0.65rem',
+              padding: '0.5rem 0.65rem',
               background: '#0b0f19',
               borderTop: '1px solid rgba(255,255,255,0.08)',
               borderBottom: '1px solid rgba(255,255,255,0.06)',
               overflowX: 'auto',
+              overflowY: 'hidden',
               flexShrink: 0,
             }}
           >
-            <button className={`tool-pill ${mobileTab === 'inspector' ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setMobileTab('inspector')}>
+            <button className={`tool-pill ${mobileTab === 'templates' ? 'active' : ''}`} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setMobileTab('templates')}>
+              <Sparkles size={13} /> Presets ({TEMPLATE_CATALOG.length})
+            </button>
+            <button className={`tool-pill ${mobileTab === 'inspector' ? 'active' : ''}`} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setMobileTab('inspector')}>
               <Sliders size={13} /> Editar Item
             </button>
-            <button className={`tool-pill ${mobileTab === 'templates' ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setMobileTab('templates')}>
-              <Sparkles size={13} /> Presets
-            </button>
-            <button className={`tool-pill ${mobileTab === 'overlays' ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setMobileTab('overlays')}>
-              <Wand2 size={13} /> Efeitos
-            </button>
-            <button className={`tool-pill ${mobileTab === 'elements' ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setMobileTab('elements')}>
-              <Plus size={13} /> Inserir
-            </button>
-            <button className={`tool-pill ${mobileTab === 'bg' ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setMobileTab('bg')}>
+            <button className={`tool-pill ${mobileTab === 'bg' ? 'active' : ''}`} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setMobileTab('bg')}>
               <ImageIcon size={13} /> Foto
             </button>
-            <button className={`tool-pill ${mobileTab === 'layers' ? 'active' : ''}`} style={{ flexShrink: 0 }} onClick={() => setMobileTab('layers')}>
+            <button className={`tool-pill ${mobileTab === 'overlays' ? 'active' : ''}`} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setMobileTab('overlays')}>
+              <Wand2 size={13} /> Efeitos
+            </button>
+            <button className={`tool-pill ${mobileTab === 'elements' ? 'active' : ''}`} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setMobileTab('elements')}>
+              <Plus size={13} /> Inserir
+            </button>
+            <button className={`tool-pill ${mobileTab === 'layers' ? 'active' : ''}`} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setMobileTab('layers')}>
               <Layers size={13} /> Camadas ({layers.length})
             </button>
           </div>
 
-          <div className="studio-scroll" style={{ flex: 1, overflowY: 'auto', padding: '0.85rem', background: '#090d16', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div className="studio-scroll" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '0.85rem', background: '#090d16', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {mobileTab === 'inspector' && renderInspectorPanel()}
             {mobileTab === 'elements' && renderElementsPanel()}
             {mobileTab === 'bg' && renderBgPanel()}
