@@ -53,7 +53,7 @@ export default function Footer({ hasNoticias, onOpenLegal }: FooterProps) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <h4 className="footer-heading">Simuladores</h4>
+          <h4 className="footer-heading">Plataforma</h4>
           <a className="footer-link">Microsoft Flight Simulator 2024</a>
         </div>
 

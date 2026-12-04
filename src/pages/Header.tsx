@@ -111,7 +111,7 @@ export default function Header({
               Agenda {agendaCount > 0 && <span className="menu-badge">{agendaCount}</span>}
             </span>
             {hasNoticias && (
-              <span onClick={() => scrollToSection('noticias')} className={`nav-link ${activeSection === 'noticias' ? 'active' : ''}`}>Artigos</span>
+              <span onClick={() => scrollToSection('noticias')} className={`nav-link ${activeSection === 'noticias' ? 'active' : ''}`}>Notícias</span>
             )}
             {hasLive && (
               <span onClick={() => scrollToSection('midias')} className={`nav-link ${activeSection === 'midias' ? 'active' : ''}`}>Mídias</span>
@@ -131,7 +131,7 @@ export default function Header({
           Agenda {agendaCount > 0 && <span className="menu-badge">{agendaCount}</span>}
         </span>
         {hasNoticias && (
-          <span className={activeSection === 'noticias' ? 'active' : ''} onClick={() => scrollToSection('noticias')}>Artigos</span>
+          <span className={activeSection === 'noticias' ? 'active' : ''} onClick={() => scrollToSection('noticias')}>Notícias</span>
         )}
         {hasLive && (
           <span className={activeSection === 'midias' ? 'active' : ''} onClick={() => scrollToSection('midias')}>Mídias</span>

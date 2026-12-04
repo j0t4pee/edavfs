@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import '../App.css'; 
-import { 
-  ChevronRight, ChevronLeft, CheckCircle2, Calendar, 
+import '../App.css';
+import {
+  ChevronLeft, ChevronRight, ChevronDown, CheckCircle2, Calendar,
   X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
-  PlaneTakeoff, Play, Camera, History, Plus, Users
+  PlaneTakeoff, Play, Camera, History, Plus, Users, ArrowUpRight, Mail
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
@@ -18,9 +18,13 @@ import Footer from './Footer';
 import logoImage from '../images/logo.png';
 import faviconImage from '../images/favicon.png';
 import pilotoImg from '../images/piloto.png';
-import a29TopDown from '../images/a-29.png'; 
+import a29TopDown from '../images/a-29.png';
 import mfLogo from '../images/mf.png';
 import mfLogo24 from '../images/mf24.png';
+import socialCoverImg from '../images/1.jpg';
+import heroA291 from '../images/A291.png';
+import heroTucano8Jpg from '../images/tucano8.jpg';
+import heroTucano16 from '../images/tucano16.jpg';
 
 import tucano3png from '../images/tucano3.jpg';
 import tucano2png from '../images/tucano2.jpg';
@@ -41,6 +45,13 @@ import img5 from '../images/5.png';
 import img6 from '../images/6.png';
 import img7 from '../images/7.png';
 import img8 from '../images/8.png';
+
+const SEO_TITLE = "EDAFS | Esquadrilha da Fumaça no Flight Simulator";
+const SEO_DESCRIPTION = "Conheça o EDAFS, a Esquadrilha da Fumaça no Microsoft Flight Simulator. Acompanhe nossa agenda de demonstrações aéreas, nossos pilotos e participe das nossas exibições.";
+const CONTACT_EMAIL = "contato@edafs.com.br";
+
+const AGENDA_GLOBAL_PER_PAGE = 12;
+const AGENDA_MONTH_PER_PAGE = 3;
 
 interface Piloto {
   id?: string;
@@ -71,7 +82,109 @@ interface Demonstracao {
   ocultarSimulador?: boolean;
 }
 
-interface Video { id?: string; url: string; ativo?: boolean; }
+interface Video {
+  id?: string;
+  url: string;
+  ativo?: boolean;
+}
+
+interface NoticiaItem {
+  id?: string;
+  categoria: string;
+  data: string;
+  titulo: string;
+  resumo: string;
+  conteudo: string;
+  imagem: string;
+  autor?: string;
+  linkExterno?: string;
+  ordemTimestamp: number;
+}
+
+const formatWorkspaceDate = (raw: any): { label: string; timestamp: number } => {
+  if (!raw) return { label: 'NOTÍCIA', timestamp: 0 };
+
+  if (typeof raw === 'object' && typeof raw.seconds === 'number') {
+    const d = new Date(raw.seconds * 1000);
+    return {
+      label: d.toLocaleDateString('pt-BR'),
+      timestamp: d.getTime(),
+    };
+  }
+
+  if (typeof raw === 'number') {
+    const d = new Date(raw);
+    return {
+      label: isNaN(d.getTime()) ? 'NOTÍCIA' : d.toLocaleDateString('pt-BR'),
+      timestamp: isNaN(d.getTime()) ? 0 : d.getTime(),
+    };
+  }
+
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    const brMatch = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (brMatch) {
+      const ts = new Date(Number(brMatch[3]), Number(brMatch[2]) - 1, Number(brMatch[1])).getTime();
+      return { label: trimmed, timestamp: isNaN(ts) ? 0 : ts };
+    }
+    const parsed = Date.parse(trimmed);
+    if (!isNaN(parsed)) {
+      return {
+        label: new Date(parsed).toLocaleDateString('pt-BR'),
+        timestamp: parsed,
+      };
+    }
+    return { label: trimmed.toUpperCase(), timestamp: 0 };
+  }
+
+  return { label: 'NOTÍCIA', timestamp: 0 };
+};
+
+const normalizeWorkspaceNoticia = (id: string, data: any): NoticiaItem | null => {
+  if (!data) return null;
+  if (data.ativo === false || data.publicado === false || data.oculto === true || data.status === 'Rascunho' || data.status === 'Inativo') {
+    return null;
+  }
+
+  const titulo = (data.titulo || data.title || data.manchete || '').toString().trim();
+  if (!titulo) return null;
+
+  const conteudo = (data.conteudo || data.texto || data.corpo || data.body || data.descricao || data.resumo || '').toString().trim();
+  const resumoRaw = (data.resumo || data.subtitulo || data.chamada || data.descricao || conteudo).toString().trim();
+  const resumo = resumoRaw.length > 180 ? `${resumoRaw.slice(0, 177)}...` : resumoRaw;
+
+  const imagem = (
+    data.imagem ||
+    data.imagemUrl ||
+    data.imageUrl ||
+    data.capa ||
+    data.capaUrl ||
+    data.banner ||
+    data.foto ||
+    data.thumbnail ||
+    data.urlImagem ||
+    ''
+  ).toString().trim();
+
+  const categoria = (data.categoria || data.tag || data.tipo || data.secao || 'DESTAQUE').toString().trim().toUpperCase();
+  const rawDate = data.dataPublicacao || data.data || data.criadoEm || data.createdAt || data.dataEnvio || data.timestamp;
+  const { label: dataFormatada, timestamp } = formatWorkspaceDate(rawDate);
+
+  const ordemManual = typeof data.ordem === 'number' ? -data.ordem : 0;
+
+  return {
+    id,
+    categoria,
+    data: dataFormatada,
+    titulo,
+    resumo,
+    conteudo: conteudo || resumo,
+    imagem,
+    autor: data.autor ? String(data.autor) : undefined,
+    linkExterno: data.link || data.linkExterno || data.url ? String(data.link || data.linkExterno || data.url) : undefined,
+    ordemTimestamp: timestamp || ordemManual,
+  };
+};
 
 const getPatenteAbbr = (patente?: string) => {
   if (patente === 'Capitão Aviador') return 'Cap. Av.';
@@ -89,18 +202,21 @@ const getInitials3 = (name: string) => {
   return (words[0].substring(0, 2) + words[1].substring(0, 1)).toUpperCase();
 };
 
-const SectionHeaderApple = ({ overline, title, subtitle }: { overline?: string; title: string; subtitle?: string }) => (
-  <div className="noselect reveal-on-scroll" style={{ marginBottom: '3rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'relative', zIndex: 10, maxWidth: '800px', margin: '0 auto 3rem auto', textAlign: 'left' }}>
+const SectionHeaderEditorial = ({ overline, title, subtitle }: { overline?: string; title: string; subtitle?: string }) => (
+  <div className="noselect reveal-on-scroll" style={{ marginBottom: '2.5rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'relative', zIndex: 10, maxWidth: '1120px', margin: '0 auto 2.5rem auto', textAlign: 'left' }}>
     {overline && (
-      <span style={{ fontFamily: '"Comum", sans-serif', fontWeight: 600, color: '#0ea5e9', fontSize: '1rem', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-        {overline}
-      </span>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.6rem' }}>
+        <span style={{ width: '22px', height: '2px', background: '#38bdf8', display: 'inline-block', borderRadius: '2px' }} />
+        <span style={{ fontFamily: '"Regular", sans-serif', fontWeight: 400, color: '#38bdf8', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.18em' }}>
+          {overline}
+        </span>
+      </div>
     )}
-    <h2 style={{ fontFamily: '"Comum", Arial, sans-serif', fontWeight: 'bold', letterSpacing: '-0.02em', color: '#f8fafc', fontSize: 'clamp(1.7rem, 3vw, 2.2rem)', margin: '0 0 1rem 0', lineHeight: 1.1 }}>
+    <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.85rem, 3.2vw, 2.4rem)', margin: '0 0 0.7rem 0', lineHeight: 1.12 }}>
       {title}
     </h2>
     {subtitle && (
-      <p style={{ color: '#94a3b8', fontSize: '1rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6 }}>
+      <p style={{ color: '#94a3b8', fontSize: '0.98rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.65, maxWidth: '720px' }}>
         {subtitle}
       </p>
     )}
@@ -110,68 +226,66 @@ const SectionHeaderApple = ({ overline, title, subtitle }: { overline?: string; 
 const galeriaImagens = [
   img1, img2, img3, img4, img5, img6, img7, img8,
   tucano2png, tucano3png, tucano4png, tucano5png,
-  tucano8png, tucano9png, tucano10png, tucano11png,
+  heroTucano8Jpg, heroTucano16, tucano8png, tucano9png, tucano10png, tucano11png,
   tucano12png, tucano13png
 ];
 
 const legalContent = {
   privacidade: {
     title: "Política de Privacidade",
-    subtitle: "Como protegemos e tratamos os seus dados.",
+    subtitle: "Como tratamos as suas informações.",
     body: (
       <>
-        <p>Este documento estabelece as diretrizes de proteção de dados e privacidade da Esquadrilha da Fumaça Virtual (EDAFS), garantindo o cumprimento das leis vigentes e o respeito à sua navegação.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>1. Coleta de Dados e Finalidade</h4>
-        <p>Ao realizar o alistamento ou interagir no portal, solicitamos informações essenciais (nome, idade, contacto, experiência em simuladores). Estes dados têm o único propósito de viabilizar o processo de seleção de pilotos, comunicação interna e coordenação operacional de voos. Nenhum dado é repassado, vendido ou utilizado para fins comerciais ou publicitários de qualquer espécie.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>2. Armazenamento e Autenticação</h4>
-        <p>Utilizamos os serviços seguros da Google (Firebase Authentication e Firestore) para guardar os perfis dos membros e validar o login. O acesso à base de dados é estritamente limitado ao Comando Geral (Administradores) através do Workspace criptografado.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>3. Exclusão e Direitos do Utilizador</h4>
-        <p>O piloto pode solicitar a eliminação definitiva e integral dos seus dados do sistema a qualquer momento, contactando a administração via Discord. A exclusão dos dados acarretará no imediato desligamento do membro do esquadrão.</p>
+        <p>Respeitamos a sua privacidade. Este documento explica de forma direta como tratamos as informações enviadas pelo nosso site.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Finalidade das Informações</h4>
+        <p>Os dados informados no formulário de inscrição destinam-se apenas à avaliação de novos integrantes e organização das atividades do grupo. Nenhuma informação é vendida ou repassada a terceiros.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Armazenamento e Segurança</h4>
+        <p>As informações ficam armazenadas no Google Firebase, com acesso restrito aos administradores responsáveis pela equipe.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>3. Exclusão de Dados</h4>
+        <p>Você pode solicitar a exclusão dos seus dados a qualquer momento por e-mail ou pelo nosso Discord.</p>
       </>
     )
   },
   termos: {
-    title: "Termos de Uso Operacional",
-    subtitle: "Diretrizes de convivência e conduta no Esquadrão.",
+    title: "Termos de Uso",
+    subtitle: "Regras de convivência e participação no grupo.",
     body: (
       <>
-        <p>Ao ingressar ou participar nas plataformas e voos da Esquadrilha da Fumaça Virtual, o membro concorda e compromete-se a seguir rigorosamente os padrões de conduta exigidos.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>1. Conduta e Profissionalismo</h4>
-        <p>Exigimos respeito mútuo, camaradagem e espírito de equipa. Não toleramos, sob qualquer pretexto, comportamentos tóxicos, discursos de ódio, assédio, ou qualquer atitude que lese a moral e a boa convivência entre os membros e parceiros do esquadrão. Violações resultarão em expulsão imediata.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>2. Normas de Voo e Simulação</h4>
-        <p>Operamos em ambientes de simulação (redes como VATSIM/IVAO ou servidores privados do MSFS) buscando a mais alta fidelidade e profissionalismo possíveis. O uso de cheats, modificações que afetem a integridade do voo dos parceiros ou qualquer conduta antidesportiva é estritamente proibido. É mandatório o uso de cópias legais e originais do Microsoft Flight Simulator.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>3. Assiduidade e Hierarquia</h4>
-        <p>Pilotos inativos por longos períodos sem a devida justificação ao comando serão movidos para a reserva (ocultos) ou permanentemente desligados para dar lugar a novos cadetes. As decisões tomadas pelo Comando Geral visam sempre a organização do grupo e o sucesso das missões, devendo ser respeitadas. Sugestões e críticas construtivas são sempre bem-vindas nos canais adequados (Discord).</p>
+        <p>A participação nas atividades e canais do EDAFS exige respeito mútuo, organização e espírito de equipe.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Convivência</h4>
+        <p>Valorizamos a parceria e o bom relacionamento entre integrantes e convidados. Atitudes desrespeitosas ou ofensivas resultam no desligamento imediato.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Simulação</h4>
+        <p>Nossos treinos e apresentações exigem dedicação e uso de cópia original do Microsoft Flight Simulator.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>3. Participação</h4>
+        <p>A presença regular nos treinos é essencial para o entrosamento do grupo. Ausências longas sem aviso prévio podem levar o integrante para a reserva.</p>
       </>
     )
   },
   cookies: {
     title: "Política de Cookies",
-    subtitle: "Uso de cookies essenciais para a plataforma.",
+    subtitle: "Recursos básicos para o funcionamento da página.",
     body: (
       <>
-        <p>Este portal utiliza tecnologias de armazenamento local para garantir uma navegação fluida, segura e personalizada.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>1. Cookies Estritamente Necessários</h4>
-        <p>Utilizamos exclusivamente cookies de sessão e localStorage essenciais para que as funções básicas do portal operem corretamente. Estes ficheiros servem, por exemplo, para manter a sua sessão segura no Workspace (via Firebase) e para registar as suas escolhas de interface (como ter fechado o banner de aviso ou aceite esta mesma política, evitando que reapareçam em cada carregamento).</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>2. Ausência de Rastreadores (Tracking)</h4>
-        <p>Em respeito total à sua privacidade, <strong>não integramos rastreadores de terceiros</strong> (como Google Analytics, Meta Pixel ou ferramentas de publicidade direcionada). A sua navegação no nosso site é privada, anónima, e não é monitorizada para a criação de perfis de consumidor.</p>
+        <p>Utilizamos armazenamento local apenas para garantir que o site funcione corretamente durante a sua visita.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Cookies Essenciais</h4>
+        <p>Esses arquivos guardam apenas preferências simples, como a confirmação deste aviso e o login da administração.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Privacidade na Navegação</h4>
+        <p>Não utilizamos cookies de anúncios nem rastreadores externos. Sua visita aqui é totalmente privada.</p>
       </>
     )
   },
   disclaimer: {
-    title: "Aviso Legal Institucional",
-    subtitle: "Direitos autorais, marcas e ausência de vínculos.",
+    title: "Aviso Legal",
+    subtitle: "Projeto independente de simulação aérea.",
     body: (
       <>
-        <p>O portal e o grupo Esquadrilha da Fumaça Virtual operam sob os princípios do Fair Use (uso aceitável) e do absoluto respeito institucional.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>1. Entidade Civil e Entusiasta</h4>
-        <p>A Esquadrilha da Fumaça Virtual (EDAFS) é um agrupamento civil, amador, independente e sem fins lucrativos, focado estritamente na prática do desporto eletrónico (e-sports) e entretenimento no âmbito da simulação de voo digital.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>2. Ausência de Vínculo Oficial</h4>
-        <p><strong>Deixamos formal e categoricamente explícito que não possuímos nenhuma afiliação, patrocínio, endosso ou ligação com a Força Aérea Brasileira (FAB), o Ministério da Defesa, ou o Esquadrão de Demonstração Aérea (EDA) oficial.</strong></p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>3. Propriedade Intelectual e Homenagem</h4>
-        <p>A utilização de pinturas, logotipos inspirados, designações de aeronaves (como o Embraer A-29 Super Tucano), e terminologias militares possui caráter puramente ilustrativo, ficcional e lúdico. O único e exclusivo objetivo é prestar homenagem aos profissionais reais da aviação em ambiente virtual. Marcas registadas como "Embraer", "Super Tucano" e "Microsoft Flight Simulator" pertencem aos seus respetivos e legítimos proprietários.</p>
-        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontFamily: '"Comum", sans-serif', fontWeight: 600 }}>4. Isenção de Responsabilidade Técnica</h4>
-        <p>As atividades conduzidas pelo grupo são jogos de computador. Não prestamos instrução de voo real e não somos homologados por nenhuma autoridade aeronáutica. Nenhuma tática, conhecimento ou manobra aprendida no nosso ambiente simulado deve ser aplicada na aviação real.</p>
+        <p>O EDAFS é um grupo independente dedicado à simulação de voo no Microsoft Flight Simulator.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Iniciativa sem Fins Lucrativos</h4>
+        <p>Todas as nossas atividades têm caráter exclusivamente recreativo e voltado ao entretenimento digital.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Inexistência de Vínculo Oficial</h4>
+        <p>Declaramos expressamente que o EDAFS não possui qualquer vínculo, patrocínio ou ligação com a Força Aérea Brasileira (FAB), Ministério da Defesa ou órgãos públicos.</p>
+        <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>3. Propriedade Intelectual</h4>
+        <p>As pinturas, aeronaves e nomenclaturas usadas no simulador são uma homenagem à aviação brasileira. Todas as marcas pertencem aos seus respectivos proprietários.</p>
       </>
     )
   }
@@ -184,15 +298,18 @@ const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: ()
     <div className="modal-overlay active" style={{ zIndex: 100000 }} onClick={onClose}>
       <div
         className="modal-content glass-panel modal-content-pilot"
-        style={{ 
-          padding: 0, 
-          maxWidth: '850px', 
-          width: '95%', 
-          position: 'relative', 
-          overflow: 'hidden', 
-          animation: 'scaleIn 0.3s ease',
+        style={{
+          padding: 0,
+          maxWidth: '850px',
+          width: '95%',
+          position: 'relative',
+          overflow: 'hidden',
+          animation: 'scaleIn 0.25s ease',
           display: 'flex',
-          minHeight: '450px'
+          minHeight: '440px',
+          borderRadius: '10px',
+          border: 'none',
+          outline: 'none'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -202,25 +319,23 @@ const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: ()
 
         <button
           onClick={onClose}
-          style={{ position: 'absolute', top: '20px', right: '20px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', cursor: 'pointer', zIndex: 10, transition: 'all 0.2s', backdropFilter: 'blur(10px)' }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = '#ffffff'; e.currentTarget.style.background = '#ef4444'; e.currentTarget.style.borderColor = '#ef4444'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = '#94a3b8'; e.currentTarget.style.background = 'rgba(0,0,0,0.5)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+          className="nb-icon-btn"
+          style={{ position: 'absolute', top: '18px', right: '18px', zIndex: 10 }}
+          aria-label="Fechar"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
 
-        <div className="bio-container-content" style={{ position: 'relative', zIndex: 1, padding: '3.5rem', width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', marginLeft: 'auto', maxWidth: '650px' }}>
-          
+        <div className="bio-container-content" style={{ position: 'relative', zIndex: 1, padding: '3.25rem', width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', marginLeft: 'auto', maxWidth: '650px' }}>
           <div className="bio-header" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '2rem' }}>
-            
-            <span style={{ 
-              fontSize: '2.5rem', 
-              fontFamily: '"PosicaoFont", sans-serif', 
-              background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)', 
-              WebkitBackgroundClip: 'text', 
-              WebkitTextFillColor: 'transparent', 
-              color: 'transparent', 
-              lineHeight: 1, 
+            <span style={{
+              fontSize: '2.5rem',
+              fontFamily: '"PosicaoFont", sans-serif',
+              background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              color: 'transparent',
+              lineHeight: 1,
               whiteSpace: 'nowrap',
               letterSpacing: '0.05em',
               filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))',
@@ -230,38 +345,38 @@ const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: ()
             </span>
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontSize: 'clamp(1.8rem, 4vw, 2.5rem)', color: '#ffffff', fontWeight: 'bold', lineHeight: 1.1, textShadow: '0 2px 4px rgba(0,0,0,0.8)' }}>
+              <h3 style={{ margin: 0, fontSize: 'clamp(1.8rem, 4vw, 2.3rem)', color: '#ffffff', fontWeight: 400, lineHeight: 1.15, textShadow: '0 2px 4px rgba(0,0,0,0.8)' }}>
                 {piloto.nome}
               </h3>
-              <span style={{ color: '#0ea5e9', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.15em', fontSize: '0.9rem', display: 'block', marginTop: '6px', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>
-                {piloto.patente ? `${piloto.patente} • ` : ''}Fumaça {piloto.posicao}
+              <span style={{ color: '#38bdf8', fontWeight: 400, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: '0.82rem', display: 'block', marginTop: '6px' }}>
+                {piloto.patente ? `${piloto.patente} • ` : ''}Fumaça #{piloto.posicao}
               </span>
             </div>
           </div>
 
-          <div style={{ height: '1px', background: 'linear-gradient(90deg, rgba(255,255,255,0.2) 0%, transparent 100%)', marginBottom: '2rem' }} />
+          <div style={{ height: '1px', background: 'linear-gradient(90deg, rgba(56,189,248,0.35) 0%, transparent 100%)', marginBottom: '2rem' }} />
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3rem', textAlign: 'left', marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2.75rem', textAlign: 'left', marginBottom: '2rem' }}>
             <div>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Idade</span>
-              <div style={{ color: '#f8fafc', fontWeight: 500, marginTop: '4px', fontSize: '1.2rem' }}>{piloto.idade || '--'} anos</div>
+              <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Idade</span>
+              <div style={{ color: '#f8fafc', marginTop: '4px', fontSize: '1.1rem' }}>{piloto.idade || '--'} anos</div>
             </div>
             <div>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Localidade</span>
-              <div style={{ color: '#f8fafc', fontWeight: 500, marginTop: '4px', fontSize: '1.2rem' }}>{piloto.cidade || '--'} {piloto.uf ? `- ${piloto.uf}` : ''}</div>
+              <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Localidade</span>
+              <div style={{ color: '#f8fafc', marginTop: '4px', fontSize: '1.1rem' }}>{piloto.cidade || '--'} {piloto.uf ? `- ${piloto.uf}` : ''}</div>
             </div>
             {!piloto.ocultarSimulador && (
               <div>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Plataforma</span>
-                <div style={{ color: '#f8fafc', fontWeight: 500, marginTop: '4px', fontSize: '1.2rem' }}>{piloto.simulador || piloto.plataforma || 'MSFS 2020'}</div>
+                <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Simulador</span>
+                <div style={{ color: '#f8fafc', marginTop: '4px', fontSize: '1.1rem' }}>{piloto.simulador || piloto.plataforma || 'MSFS 2024'}</div>
               </div>
             )}
           </div>
 
           <div style={{ textAlign: 'left' }}>
-            <span style={{ fontSize: '0.75rem', color: '#0ea5e9', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700, display: 'block', marginBottom: '0.5rem' }}>Biografia & Trajetória</span>
-            <p style={{ margin: 0, color: '#cbd5e1', fontSize: '1.05rem', lineHeight: 1.8, textAlign: 'justify' }}>
-              {piloto.descricao || 'Biografia em atualização. Em breve o piloto irá preencher o seu perfil com mais informações acerca da sua trajetória na aviação virtual.'}
+            <span style={{ fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', display: 'block', marginBottom: '0.5rem' }}>Perfil do Piloto</span>
+            <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.98rem', lineHeight: 1.75, textAlign: 'justify' }}>
+              {piloto.descricao || 'Integrante da Esquadrilha da Fumaça no Flight Simulator (EDAFS). A biografia completa deste piloto estará disponível em breve.'}
             </p>
           </div>
         </div>
@@ -275,12 +390,6 @@ export default function Home() {
 
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(0);
-  const [showTopBanner, setShowTopBanner] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('edafs_banner_closed') !== 'true';
-    }
-    return true;
-  });
 
   const [cookiesAccepted, setCookiesAccepted] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -288,24 +397,27 @@ export default function Home() {
     }
     return false;
   });
-  
+
   const [activeSection, setActiveSection] = useState('');
-  
+
   const [pilotoTab, setPilotoTab] = useState<'2020' | '2024'>('2024');
   const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico'>('2024');
-  
   const [midiaTab, setMidiaTab] = useState<'videos' | 'galeria'>('galeria');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  
+
   const [agendaPage, setAgendaPage] = useState(1);
-  const AGENDA_ITEMS_PER_PAGE = 5;
+  const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
+  const [monthPages, setMonthPages] = useState<Record<string, number>>({});
+
+  const [noticiaPage, setNoticiaPage] = useState(1);
+  const NOTICIAS_PER_PAGE = 3;
 
   const [videoPage, setVideoPage] = useState(1);
   const VIDEOS_PER_PAGE = 6;
 
   const [galeriaPage, setGaleriaPage] = useState(1);
   const GALERIA_PER_PAGE = 6;
-  
+
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [activeLegalTab, setActiveLegalTab] = useState<'privacidade' | 'termos' | 'cookies' | 'disclaimer'>('privacidade');
 
@@ -316,34 +428,31 @@ export default function Home() {
 
   const [dbDemonstracoes, setDbDemonstracoes] = useState<Demonstracao[]>([]);
   const [dbVideos, setDbVideos] = useState<Video[]>([]);
-  
+  const [dbNoticias, setDbNoticias] = useState<NoticiaItem[]>([]);
+  const [selectedNoticia, setSelectedNoticia] = useState<NoticiaItem | null>(null);
+
   const [alistamentoAberto, setAlistamentoAberto] = useState(false);
   const [solicitacaoAberta, setSolicitacaoAberta] = useState(true);
+  const [mostrarNoticiasConfig, setMostrarNoticiasConfig] = useState(true);
   const [customHeader, setCustomHeader] = useState<string | null>(null);
   const [mostrarFS20, setMostrarFS20] = useState(true);
   const [mostrarFS24, setMostrarFS24] = useState(true);
-  
-  const [plataforma, setPlataforma] = useState('');
-  const [simuladorPossui, setSimuladorPossui] = useState('');
-  
+
   const [modalAlistamento, setModalAlistamento] = useState(false);
-  const [modalIdadeOpen, setModalIdadeOpen] = useState(false); 
-  const [isSubmitting, setIsSubmitting] = useState(false); 
-  const [isBlocked, setIsBlocked] = useState(false); 
+  const [modalIdadeOpen, setModalIdadeOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
 
   const modalContentRef = useRef<HTMLDivElement>(null);
 
-  const [nome, setNome] = useState('');
-  const [nickname, setNickname] = useState('');
+  const [nomeSobrenome, setNomeSobrenome] = useState('');
+  const [idadeCandidato, setIdadeCandidato] = useState('');
   const [discord, setDiscord] = useState('');
-  const [experiencia, setExperiencia] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [dataNascimento, setDataNascimento] = useState('');
-  const [vooAcrobatico, setVooAcrobatico] = useState<'sim' | 'nao' | ''>('');
-  const [detalhesVooAcrobatico, setDetalhesVooAcrobatico] = useState('');
-  const [disponibilidade, setDisponibilidade] = useState('');
-  const [motivoIngresso, setMotivoIngresso] = useState('');
+  const [possuiFS24, setPossuiFS24] = useState<'sim' | 'nao' | ''>('');
   const [possuiA29, setPossuiA29] = useState<'sim' | 'nao' | ''>('');
+  const [experienciaAcrobatica, setExperienciaAcrobatica] = useState('');
+  const [disponibilidadeHorarios, setDisponibilidadeHorarios] = useState<'sim' | 'nao' | ''>('');
+  const [comoConheceu, setComoConheceu] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -360,23 +469,22 @@ export default function Home() {
           setLightboxIndex(null);
         }
       }
+
+      if (selectedNoticia !== null && e.key === 'Escape') {
+        setSelectedNoticia(null);
+      }
     };
-    
+
     const blockRightClick = (e: MouseEvent) => e.preventDefault();
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('contextmenu', blockRightClick);
-    
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('contextmenu', blockRightClick);
     };
-  }, [lightboxIndex]);
-
-  const handleCloseBanner = () => {
-    setShowTopBanner(false);
-    localStorage.setItem('edafs_banner_closed', 'true');
-  };
+  }, [lightboxIndex, selectedNoticia]);
 
   const aceitarCookies = () => {
     setCookiesAccepted(true);
@@ -399,38 +507,74 @@ export default function Home() {
   useEffect(() => {
     if (isAppLoading) {
       document.body.style.overflow = 'hidden';
-      const duration = 1800;
-      const intervalTime = 30;
+      const duration = 1500;
+      const intervalTime = 25;
       const totalSteps = duration / intervalTime;
       let step = 0;
 
       const timer = setInterval(() => {
         step++;
         setLoadingProgress(Math.min(100, (step / totalSteps) * 100));
-        
+
         if (step >= totalSteps) {
           clearInterval(timer);
           setIsAppLoading(false);
           document.body.style.overflow = 'auto';
         }
       }, intervalTime);
-      
+
       return () => clearInterval(timer);
     }
   }, [isAppLoading]);
 
   useEffect(() => {
-    if (showTopBanner) {
-      document.body.classList.add('has-banner');
-    } else {
-      document.body.classList.remove('has-banner');
-    }
-    return () => document.body.classList.remove('has-banner');
-  }, [showTopBanner]);
-
-  useEffect(() => {
-    document.title = "EDAFS - Esquadrilha da Fumaça FS";
+    document.title = SEO_TITLE;
     document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('lang', 'pt-BR');
+    document.body.classList.remove('has-banner');
+
+    let fav = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
+    if (!fav) {
+      fav = document.createElement('link');
+      fav.rel = 'icon';
+      document.head.appendChild(fav);
+    }
+    fav.href = faviconImage;
+
+    const origin = window.location.origin;
+    const canonicalUrl = `${origin}/`;
+    const absoluteCover = socialCoverImg.startsWith('http')
+      ? socialCoverImg
+      : `${origin}${socialCoverImg.startsWith('/') ? '' : '/'}${socialCoverImg}`;
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    upsertMeta('name', 'description', SEO_DESCRIPTION);
+    upsertMeta('name', 'keywords', 'EDAFS, Esquadrilha da Fumaça no Flight Simulator, MSFS 2024, RPSIMULATIONS, demonstração aérea virtual, acrobacia aérea virtual, aviação virtual Brasil');
+    upsertMeta('name', 'robots', 'index, follow');
+    upsertMeta('name', 'author', 'EDAFS');
+    upsertMeta('name', 'theme-color', '#030712');
+
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:site_name', 'EDAFS');
+    upsertMeta('property', 'og:title', SEO_TITLE);
+    upsertMeta('property', 'og:description', SEO_DESCRIPTION);
+    upsertMeta('property', 'og:url', canonicalUrl);
+    upsertMeta('property', 'og:image', absoluteCover);
+    upsertMeta('property', 'og:locale', 'pt_BR');
+
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', SEO_TITLE);
+    upsertMeta('name', 'twitter:description', SEO_DESCRIPTION);
+    upsertMeta('name', 'twitter:image', absoluteCover);
 
     if (localStorage.getItem('edafs_age_blocked') === 'true') {
       setIsBlocked(true);
@@ -438,26 +582,38 @@ export default function Home() {
 
     const unsubPilotos = onSnapshot(collection(db, 'pilotos'), (snapshot: any) => {
       const arr: Piloto[] = [];
-      snapshot.forEach((doc: any) => arr.push({ id: doc.id, ...doc.data() } as unknown as Piloto));
+      snapshot.forEach((d: any) => arr.push({ id: d.id, ...d.data() } as unknown as Piloto));
       arr.sort((a, b) => parseInt(a.posicao) - parseInt(b.posicao));
       setDbPilotos(arr);
     });
 
     const unsubAgenda = onSnapshot(collection(db, 'agenda'), (snapshot: any) => {
       const arr: Demonstracao[] = [];
-      snapshot.forEach((doc: any) => arr.push({ id: doc.id, ...doc.data() } as unknown as Demonstracao));
+      snapshot.forEach((d: any) => arr.push({ id: d.id, ...d.data() } as unknown as Demonstracao));
       setDbDemonstracoes(arr);
     });
 
     const unsubVideos = onSnapshot(collection(db, 'videos'), (snapshot: any) => {
       const arr: Video[] = [];
-      snapshot.forEach((doc: any) => {
-        const data = doc.data();
+      snapshot.forEach((d: any) => {
+        const data = d.data();
         if (data.ativo !== false) {
-          arr.push({ id: doc.id, ...data } as unknown as Video);
+          arr.push({ id: d.id, ...data } as unknown as Video);
         }
       });
       setDbVideos(arr);
+    });
+
+    const unsubNoticias = onSnapshot(collection(db, 'noticias'), (snapshot: any) => {
+      const arr: NoticiaItem[] = [];
+      snapshot.forEach((d: any) => {
+        const normalized = normalizeWorkspaceNoticia(d.id, d.data());
+        if (normalized) {
+          arr.push(normalized);
+        }
+      });
+      arr.sort((a, b) => b.ordemTimestamp - a.ordemTimestamp);
+      setDbNoticias(arr);
     });
 
     const unsubConfig = onSnapshot(doc(db, 'config', 'geral'), (docSnap: any) => {
@@ -465,6 +621,7 @@ export default function Home() {
         const d = docSnap.data();
         setAlistamentoAberto(d.alistamentoAberto || false);
         setSolicitacaoAberta(d.solicitacaoAberta !== undefined ? d.solicitacaoAberta : true);
+        if (d.mostrarNoticias !== undefined) setMostrarNoticiasConfig(d.mostrarNoticias);
         if (d.mostrarFS20 !== undefined) setMostrarFS20(d.mostrarFS20);
         if (d.mostrarFS24 !== undefined) setMostrarFS24(d.mostrarFS24);
         if (d.headerImageUrl) {
@@ -474,9 +631,9 @@ export default function Home() {
     });
 
     const handleScroll = () => {
-      const sections = ['pilotos', 'agenda', 'midias', 'sobre', 'alistamento'];
+      const sections = ['pilotos', 'agenda', 'noticias', 'midias', 'sobre', 'alistamento'];
       let current = '';
-      
+
       for (const section of sections) {
         const el = document.getElementById(section);
         if (el) {
@@ -486,7 +643,7 @@ export default function Home() {
           }
         }
       }
-      
+
       if (window.scrollY < 100) {
         current = '';
       }
@@ -496,9 +653,10 @@ export default function Home() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
-      unsubPilotos(); 
-      unsubAgenda(); 
-      unsubVideos(); 
+      unsubPilotos();
+      unsubAgenda();
+      unsubVideos();
+      unsubNoticias();
       unsubConfig();
       window.removeEventListener('scroll', handleScroll);
     };
@@ -511,13 +669,13 @@ export default function Home() {
           entry.target.classList.add('visible');
         }
       });
-    }, { threshold: 0.15, rootMargin: "0px 0px -50px 0px" });
-    
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+
     const elements = document.querySelectorAll('.reveal-on-scroll');
     elements.forEach(el => observer.observe(el));
-    
+
     return () => observer.disconnect();
-  }, [dbPilotos, dbDemonstracoes, dbVideos]);
+  }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias]);
 
   const hasAgenda2020 = mostrarFS20 && dbDemonstracoes.some(a => a.plataforma === '2020' || a.plataforma === 'Ambos');
   const hasAgenda2024 = mostrarFS24 && dbDemonstracoes.some(a => a.plataforma === '2024' || a.plataforma === 'Ambos');
@@ -525,11 +683,12 @@ export default function Home() {
   const hasPiloto2024 = mostrarFS24 && dbPilotos.some(p => p.plataforma === '2024' || p.plataforma === 'Ambos');
   const hasVideos = dbVideos.length > 0;
   const hasGaleria = galeriaImagens.length > 0;
+  const hasNoticias = mostrarNoticiasConfig && dbNoticias.length > 0;
 
   useEffect(() => {
-    if (agendaTab === '2024' && !hasAgenda2024 && hasAgenda2020) setAgendaTab('2020');
-    if (agendaTab === '2020' && !hasAgenda2020 && hasAgenda2024) setAgendaTab('2024');
-  }, [hasAgenda2024, hasAgenda2020, agendaTab]);
+    if (agendaTab === '2024' && !mostrarFS24 && mostrarFS20) setAgendaTab('2020');
+    if (agendaTab === '2020' && !mostrarFS20 && mostrarFS24) setAgendaTab('2024');
+  }, [mostrarFS24, mostrarFS20, agendaTab]);
 
   useEffect(() => {
     if (pilotoTab === '2024' && !hasPiloto2024 && hasPiloto2020) setPilotoTab('2020');
@@ -550,88 +709,71 @@ export default function Home() {
     setLegalModalOpen(true);
   };
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.replace(/\D/g, '');
-    if (val.length > 11) val = val.slice(0, 11);
-    if (val.length > 2) val = `(${val.slice(0, 2)}) ${val.slice(2)}`;
-    if (val.length > 10) val = `${val.slice(0, 10)}-${val.slice(10)}`;
-    setWhatsapp(val);
-  };
-
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.replace(/\D/g, '');
-    
-    if (val.length > 8) val = val.slice(0, 8);
-
-    if (val.length >= 2) {
-      let day = parseInt(val.substring(0, 2));
-      if (day > 31) val = '31' + val.substring(2);
-      else if (day === 0 && val.length >= 2) val = '01' + val.substring(2);
-    }
-    
-    if (val.length >= 4) {
-      let month = parseInt(val.substring(2, 4));
-      if (month > 12) val = val.substring(0, 2) + '12' + val.substring(4);
-      else if (month === 0 && val.length >= 4) val = val.substring(0, 2) + '01' + val.substring(4);
-    }
-
-    if (val.length > 4) {
-      val = val.slice(0, 2) + '/' + val.slice(2, 4) + '/' + val.slice(4);
-    } else if (val.length > 2) {
-      val = val.slice(0, 2) + '/' + val.slice(2);
-    }
-    
-    setDataNascimento(val);
+  const handleIdadeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value.replace(/\D/g, '').slice(0, 2);
+    setIdadeCandidato(val);
   };
 
   const checkIsFormReady = () => {
-    if (!nome.trim() || !nickname.trim() || !whatsapp.trim() || !discord.trim() || !experiencia.trim() || !plataforma || !simuladorPossui || !disponibilidade.trim() || !possuiA29 || dataNascimento.length !== 10 || isBlocked) {
+    if (
+      !nomeSobrenome.trim() ||
+      !idadeCandidato.trim() ||
+      !discord.trim() ||
+      !possuiFS24 ||
+      !possuiA29 ||
+      !experienciaAcrobatica.trim() ||
+      !disponibilidadeHorarios ||
+      !comoConheceu ||
+      isBlocked
+    ) {
       return false;
     }
-    const parts = dataNascimento.split('/');
-    const birthDate = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age >= 17 && !isNaN(age);
+    const ageNum = parseInt(idadeCandidato, 10);
+    return !isNaN(ageNum) && ageNum > 0;
   };
 
   const isFormReady = checkIsFormReady();
 
   const submitAlistamento = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(!isFormReady) return;
-    
+    if (!isFormReady) return;
+
+    const ageNum = parseInt(idadeCandidato, 10);
+    if (isNaN(ageNum) || ageNum < 17) {
+      setIsFormModalOpen(false);
+      setModalIdadeOpen(true);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       await addDoc(collection(db, 'alistamentos'), {
-        nome,
-        nickname,
-        dataNascimento,
-        whatsapp,
-        discord,
-        experiencia,
-        plataforma,
-        simulador: simuladorPossui,
+        nome: nomeSobrenome.trim(),
+        idade: ageNum,
+        discord: discord.trim(),
+        simulador: possuiFS24 === 'sim' ? 'MSFS 2024' : 'Não possui FS2024',
+        possuiFS24: possuiFS24 === 'sim' ? 'Sim' : 'Não',
         possuiA29: possuiA29 === 'sim' ? 'Sim' : 'Não',
-        vooAcrobatico: vooAcrobatico === 'sim' ? detalhesVooAcrobatico : 'Não',
-        disponibilidade,
-        motivoIngresso,
+        vooAcrobatico: experienciaAcrobatica.trim(),
+        disponibilidade: disponibilidadeHorarios === 'sim' ? 'Sim (Terças, Quintas e Finais de Semana)' : 'Não',
+        comoConheceu,
         dataEnvio: new Date().toISOString(),
         status: 'Pendente'
       });
 
       setIsFormModalOpen(false);
       setModalAlistamento(true);
-      setNome(''); setNickname(''); setDiscord(''); setExperiencia(''); setWhatsapp(''); setPlataforma(''); setSimuladorPossui('');
-      setDataNascimento(''); setVooAcrobatico(''); setDetalhesVooAcrobatico(''); setDisponibilidade(''); setMotivoIngresso('');
+      setNomeSobrenome('');
+      setIdadeCandidato('');
+      setDiscord('');
+      setPossuiFS24('');
       setPossuiA29('');
+      setExperienciaAcrobatica('');
+      setDisponibilidadeHorarios('');
+      setComoConheceu('');
     } catch (error) {
-      alert("Houve um erro ao enviar a sua candidatura. Verifique a sua conexão.");
+      alert("Não foi possível enviar sua inscrição no momento. Verifique sua conexão e tente novamente.");
       console.error(error);
     } finally {
       setIsSubmitting(false);
@@ -651,16 +793,16 @@ export default function Home() {
     if (pilotoTab === '2020') return (p.plataforma === '2020' || p.plataforma === 'Ambos') && mostrarFS20;
     return false;
   });
-  
+
   const filteredAgenda = dbDemonstracoes.filter(a => {
     const eventTime = parseEventDate(a.dataHora);
     const isPast = eventTime > 0 && eventTime < Date.now();
-    
+
     if (agendaTab === 'historico') {
       return isPast;
     } else {
       if (isPast) return false;
-      if (agendaTab === '2024') return (a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
+      if (agendaTab === '2024') return (!a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
       if (agendaTab === '2020') return (a.plataforma === '2020' || a.plataforma === 'Ambos') && mostrarFS20;
       return false;
     }
@@ -671,17 +813,18 @@ export default function Home() {
     const timeB = parseEventDate(b.dataHora);
     return agendaTab === 'historico' ? timeB - timeA : timeA - timeB;
   });
-  
-  const totalAgendaPages = Math.ceil(sortedAgenda.length / AGENDA_ITEMS_PER_PAGE) || 1;
-  const startIndex = (agendaPage - 1) * AGENDA_ITEMS_PER_PAGE;
-  const currentAgendaItems = sortedAgenda.slice(startIndex, startIndex + AGENDA_ITEMS_PER_PAGE);
+
+  const totalAgendaPages = Math.ceil(sortedAgenda.length / AGENDA_GLOBAL_PER_PAGE) || 1;
+  const safeAgendaPage = Math.min(agendaPage, totalAgendaPages);
+  const startIndex = (safeAgendaPage - 1) * AGENDA_GLOBAL_PER_PAGE;
+  const currentAgendaItems = sortedAgenda.slice(startIndex, startIndex + AGENDA_GLOBAL_PER_PAGE);
 
   const groupedAgenda = currentAgendaItems.reduce((acc: Record<string, Demonstracao[]>, dem) => {
     const parts = dem.dataHora.split('/');
     let monthName = "EVENTOS";
     if (parts.length >= 3) {
       const mIndex = parseInt(parts[1], 10) - 1;
-      const year = parts[2];
+      const year = parts[2].split(' ')[0];
       if (!isNaN(mIndex) && mIndex >= 0 && mIndex < 12) {
         const meses = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
         monthName = `${meses[mIndex]} ${year}`;
@@ -692,7 +835,22 @@ export default function Home() {
     return acc;
   }, {});
 
-  const maxVideos = dbVideos.slice(0, 50); 
+  const toggleMonthCollapse = (monthKey: string, defaultCollapsed: boolean) => {
+    setCollapsedMonths(prev => {
+      const current = prev[monthKey] !== undefined ? prev[monthKey] : defaultCollapsed;
+      return { ...prev, [monthKey]: !current };
+    });
+  };
+
+  const changeMonthSubPage = (monthKey: string, nextSubPage: number) => {
+    setMonthPages(prev => ({ ...prev, [monthKey]: nextSubPage }));
+  };
+
+  const totalNoticiaPages = Math.ceil(dbNoticias.length / NOTICIAS_PER_PAGE) || 1;
+  const startNoticiaIndex = (noticiaPage - 1) * NOTICIAS_PER_PAGE;
+  const currentNoticias = dbNoticias.slice(startNoticiaIndex, startNoticiaIndex + NOTICIAS_PER_PAGE);
+
+  const maxVideos = dbVideos.slice(0, 50);
   const totalVideoPages = Math.ceil(maxVideos.length / VIDEOS_PER_PAGE) || 1;
   const startVideoIndex = (videoPage - 1) * VIDEOS_PER_PAGE;
   const currentVideos = maxVideos.slice(startVideoIndex, startVideoIndex + VIDEOS_PER_PAGE);
@@ -701,73 +859,102 @@ export default function Home() {
   const startGaleriaIndex = (galeriaPage - 1) * GALERIA_PER_PAGE;
   const currentGaleria = galeriaImagens.slice(startGaleriaIndex, startGaleriaIndex + GALERIA_PER_PAGE);
 
+  const upcomingCount = dbDemonstracoes.filter(a => {
+    const t = parseEventDate(a.dataHora);
+    return t === 0 || t >= Date.now();
+  }).length;
+
   const renderFormationSlot = (posicao: string) => {
     const pilotosSlot = filteredPilotos.filter(p => p.posicao === posicao && !p.oculto);
-    
+    const isOccupied = pilotosSlot.length > 0;
+
     let role = "";
     switch (posicao) {
       case '1': role = 'Líder'; break;
-      case '2': role = 'Ala Direita'; break;
-      case '3': role = 'Ala Esquerda'; break;
+      case '2': role = 'Posição #2 • Direita'; break;
+      case '3': role = 'Posição #3 • Esquerda'; break;
       case '4': role = 'Ferrolho'; break;
-      case '5': role = 'Ala Esq. Externa'; break;
-      case '6': role = 'Ala Dir. Externa'; break;
+      case '5': role = 'Externa Esquerda'; break;
+      case '6': role = 'Externa Direita'; break;
       case '7': role = 'Isolado'; break;
-      default: role = `Ala ${posicao}`;
+      default: role = `Posição #${posicao}`;
     }
 
     const opensToLeft = posicao === '2' || posicao === '6';
 
     return (
-      <div className="tatic-slot noselect" style={{ display: 'flex', alignItems: 'center', position: 'relative', width: '300px', justifyContent: 'center', height: '180px', cursor: 'default' }}>
-        
-        <div style={{ position: 'relative', zIndex: 2 }}>
-          <img 
-            src={a29TopDown} 
-            alt={`Posição ${posicao}`} 
+      <div
+        className={`tatic-slot noselect ${isOccupied ? 'occupied' : 'vacant'}`}
+        onClick={() => { if (pilotosSlot.length === 1) setSelectedPiloto(pilotosSlot[0]); }}
+        style={{ display: 'flex', alignItems: 'center', position: 'relative', width: '300px', justifyContent: 'center', height: '180px', cursor: isOccupied ? 'pointer' : 'default' }}
+      >
+        <div className="plane-hover-box" style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img
+            src={a29TopDown}
+            alt={`Posição ${posicao}`}
             className="tatic-plane"
-            style={{ 
-              width: '180px', 
-              height: '180px', 
-              objectFit: 'contain', 
-              filter: pilotosSlot.length > 0 ? 'drop-shadow(0 10px 15px rgba(0,0,0,0.6))' : 'grayscale(100%) opacity(20%)'
-            }} 
+            style={{
+              width: '180px',
+              height: '180px',
+              objectFit: 'contain'
+            }}
           />
-          <span style={{ position: 'absolute', bottom: '15px', right: '-15px', fontSize: '2.6rem', fontFamily: '"PosicaoFont", sans-serif', background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent', lineHeight: 1, filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.6))', zIndex: 3 }}>
+          <span
+            className="slot-number-badge"
+            style={{
+              position: 'absolute',
+              bottom: '12px',
+              right: '-14px',
+              fontSize: '2.6rem',
+              fontFamily: '"PosicaoFont", sans-serif',
+              background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              color: 'transparent',
+              lineHeight: 1,
+              zIndex: 3
+            }}
+          >
             {posicao}
           </span>
         </div>
-        
+
         <div className={`slot-info ${opensToLeft ? 'slot-left' : 'slot-right'}`}>
-          {pilotosSlot.length > 0 ? pilotosSlot.map((piloto, idx) => {
+          {isOccupied ? pilotosSlot.map((piloto, idx) => {
             const patenteAbbr = getPatenteAbbr(piloto.patente);
             return (
-              <div 
-                key={idx} 
-                className="bio-card" 
-                onClick={() => setSelectedPiloto(piloto)} 
+              <div
+                key={idx}
+                className="bio-card"
+                onClick={(e) => { e.stopPropagation(); setSelectedPiloto(piloto); }}
                 style={{ cursor: 'pointer' }}
-                title="Clique para ver detalhes"
               >
                 <div className="bio-text">
-                  <span style={{ fontSize: '1rem', fontFamily: '"Regular", Arial, sans-serif', fontWeight: 500, color: '#f8fafc' }}>
+                  <span style={{ fontSize: '0.98rem', fontFamily: '"Regular", Arial, sans-serif', fontWeight: 400, color: '#f8fafc', letterSpacing: '0.02em', lineHeight: 1.2 }}>
                     {patenteAbbr ? `${patenteAbbr} ` : ''}{piloto.nome}
                   </span>
-                  <span style={{ fontSize: '0.7rem', color: '#0ea5e9', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600, marginTop: '2px' }}>{role}</span>
-                  {piloto.cidade && <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}</span>}
+                  <span style={{ fontSize: '0.68rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 400, marginTop: '4px' }}>
+                    #{posicao} • {role}
+                  </span>
+                  {piloto.cidade && (
+                    <span style={{ fontSize: '0.72rem', color: '#cbd5e1', opacity: 0.85, marginTop: '2px' }}>
+                      {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
+                    </span>
+                  )}
                 </div>
-                <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(14, 165, 233, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0ea5e9', flexShrink: 0, marginLeft: opensToLeft ? '0' : '8px', marginRight: opensToLeft ? '8px' : '0' }}>
-                  <Plus size={16} />
+                <div className="bio-plus-badge">
+                  <Plus size={16} strokeWidth={2} />
                 </div>
               </div>
             );
           }) : (
-            <div className="bio-card empty-card" style={{ padding: '0.75rem 1.5rem', background: 'rgba(15,23,42,0.9)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '999px' }}>
-              <span style={{ fontSize: '0.9rem', fontFamily: '"Comum", sans-serif', fontWeight: 500, color: '#94a3b8' }}>Vago</span>
+            <div className="bio-card empty-card">
+              <span style={{ fontSize: '0.82rem', fontFamily: '"Regular", sans-serif', fontWeight: 400, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                Posição #{posicao} • Disponível
+              </span>
             </div>
           )}
         </div>
-        
       </div>
     );
   };
@@ -777,8 +964,9 @@ export default function Home() {
       <style>{`
         * {
           box-sizing: border-box;
-          scrollbar-width: thin; 
-          scrollbar-color: rgba(255,255,255,0.15) #030712;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(56, 189, 248, 0.25) #030712;
+          font-weight: 400;
         }
 
         @font-face {
@@ -786,7 +974,7 @@ export default function Home() {
           src: url('/fonts/regular.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
-          font-display: swap; 
+          font-display: swap;
         }
 
         @font-face {
@@ -796,154 +984,6 @@ export default function Home() {
           font-style: normal;
         }
 
-        body, html { 
-          background: #030712 !important;
-          font-family: 'Regular', system-ui, -apple-system, sans-serif;
-          max-width: 100vw;
-          overflow-x: hidden; 
-          scroll-behavior: smooth; 
-          color: #e2e8f0;
-          -webkit-font-smoothing: antialiased;
-        }
-
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes scaleIn {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
-        }
-
-        .tarja-banner {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          background: linear-gradient(90deg, #0ea5e9 0%, #0369a1 100%);
-          z-index: 1000000;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 0.6rem 2rem;
-          font-family: 'Regular', sans-serif;
-        }
-        
-        .tarja-left { display: flex; gap: 2.5rem; align-items: center; }
-        
-        .tarja-item {
-          position: relative;
-          cursor: help;
-          color: #ffffff;
-          font-weight: bold;
-          font-family: 'Comum', sans-serif;
-          font-size: 1rem;
-          letter-spacing: 0.05em;
-          display: flex;
-          align-items: center;
-          transition: all 0.2s ease;
-        }
-        
-        .tarja-tooltip {
-          position: absolute;
-          top: 150%;
-          left: 0;
-          width: 280px;
-          background: #030712;
-          border: 1px solid #1e293b;
-          padding: 1rem;
-          border-radius: 12px;
-          opacity: 0;
-          visibility: hidden;
-          transition: all 0.3s ease;
-          font-family: 'Regular', sans-serif;
-          font-size: 0.85rem;
-          color: #cbd5e1;
-          font-weight: normal;
-          line-height: 1.5;
-          text-transform: none;
-          letter-spacing: normal;
-        }
-        
-        .tarja-item:hover {
-          color: #f8fafc;
-          transform: scale(1.05);
-        }
-
-        .tarja-item:hover .tarja-tooltip {
-          opacity: 1;
-          visibility: visible;
-          transform: translateY(5px);
-        }
-        
-        .tarja-right { display: flex; gap: 1rem; align-items: center; }
-        
-        .tarja-btn {
-          background: rgba(0, 0, 0, 0.15);
-          border: 1px solid rgba(255,255,255,0.3);
-          color: #ffffff;
-          padding: 0.4rem 1rem;
-          border-radius: 999px;
-          font-size: 0.75rem;
-          font-weight: bold;
-          cursor: pointer;
-          transition: all 0.2s;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-        
-        .tarja-btn.primary {
-          background: #030712;
-          border-color: #030712;
-          color: #0ea5e9;
-        }
-        
-        .tarja-btn:hover { background: #ffffff; color: #030712; border-color: #ffffff; }
-
-        .tarja-close {
-          background: transparent;
-          border: none;
-          color: #ffffff;
-          cursor: pointer;
-          padding: 0.4rem;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s ease;
-          border-radius: 50%;
-        }
-
-        .tarja-close:hover {
-          background: rgba(0,0,0,0.2);
-          transform: scale(1.1);
-        }
-
-        body.has-banner nav {
-          top: 50px !important; 
-        }
-
-        @media (max-width: 768px) {
-          .tarja-banner {
-            flex-direction: column;
-            gap: 0.8rem;
-            padding: 0.8rem;
-            height: auto;
-          }
-          .tarja-left { justify-content: center; width: 100%; gap: 1.5rem; }
-          .tarja-right { justify-content: center; width: 100%; }
-          .tarja-tooltip { width: 220px; left: -50px; }
-          body.has-banner nav { top: 95px !important; }
-        }
-
-        button, a, input, textarea {
-          font-family: 'Regular', system-ui, -apple-system, sans-serif;
-          cursor: pointer;
-        }
-        
         @font-face {
           font-family: 'PosicaoFont';
           src: local('posicao'), url('/fonts/posicao.otf') format('opentype'), url('../fonts/posicao.otf') format('opentype');
@@ -958,266 +998,332 @@ export default function Home() {
           font-style: normal;
         }
 
-        p { font-weight: 400; line-height: 1.8; }
-
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #030712; }
-        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
-
-        h1, h2, h3, h4, h5, h6 { font-family: "Comum", sans-serif !important; color: #ffffff; font-weight: bold; }
-
-        .glass-panel { 
-          background: rgba(15, 23, 42, 0.85);
-          border-radius: 16px;
-          border: 1px solid rgba(255,255,255,0.05);
+        body, html {
+          background: #030712 !important;
+          font-family: 'Regular', system-ui, -apple-system, sans-serif !important;
+          font-weight: 400;
+          max-width: 100vw;
+          overflow-x: hidden;
+          scroll-behavior: smooth;
+          color: #e2e8f0;
+          -webkit-font-smoothing: antialiased;
         }
-        
-        .tatic-slot { z-index: 1; }
-        .tatic-slot:hover { z-index: 50; }
-        
-        .slot-info { 
-          opacity: 0; 
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+          from { opacity: 0; transform: scale(0.97); }
+          to { opacity: 1; transform: scale(1); }
+        }
+
+        button, a, input, textarea, span, div, p {
+          font-family: 'Regular', system-ui, -apple-system, sans-serif;
+          font-weight: 400;
+        }
+
+        button, a {
+          cursor: pointer;
+        }
+
+        button, button:focus, button:focus-visible, button:active {
+          border: none;
+          outline: none;
+          box-shadow: none;
+          backdrop-filter: none;
+          -webkit-backdrop-filter: none;
+        }
+
+        p { font-weight: 400; line-height: 1.75; }
+
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
+
+        h1, h3, h4, h5, h6 {
+          font-family: "Regular", sans-serif !important;
+          color: #ffffff;
+          font-weight: 400 !important;
+        }
+
+        h2.section-title-comum {
+          font-family: "Comum", Arial, sans-serif !important;
+          color: #ffffff;
+          font-weight: 400 !important;
+        }
+
+        .glass-panel {
+          background: #0d1526;
+          border: none !important;
+          outline: none !important;
+          border-radius: 10px;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        }
+
+        .nb-btn-primary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.65rem;
+          padding: 0.85rem 1.4rem;
+          background: #0ea5e9;
+          color: #ffffff !important;
+          text-decoration: none !important;
+          border: none;
+          border-radius: 8px;
+          font-family: "Regular", sans-serif;
+          font-size: 0.84rem;
+          font-weight: 400;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          white-space: nowrap;
+        }
+        .nb-btn-primary:disabled {
+          opacity: 0.35;
+          cursor: not-allowed;
+        }
+
+        .nb-btn-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.6rem;
+          padding: 0.85rem 1.4rem;
+          background: #1e293b;
+          color: #e2e8f0 !important;
+          text-decoration: none !important;
+          border: none;
+          border-radius: 8px;
+          font-family: "Regular", sans-serif;
+          font-size: 0.84rem;
+          font-weight: 400;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          white-space: nowrap;
+        }
+        .nb-btn-secondary:disabled {
+          opacity: 0.32;
+          cursor: not-allowed;
+        }
+
+        .about-actions-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0.85rem;
+          width: 100%;
+        }
+
+        .nb-tab-group {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          background: #0f172a;
+          padding: 0.35rem;
+          border-radius: 10px;
+          flex-wrap: wrap;
+        }
+        .nb-tab-pill {
+          background: transparent;
+          color: #94a3b8;
+          border: none;
+          padding: 0.58rem 1.2rem;
+          border-radius: 7px;
+          font-family: "Regular", sans-serif;
+          font-size: 0.84rem;
+          font-weight: 400;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+        .nb-tab-pill.active {
+          background: #1e293b;
+          color: #38bdf8;
+        }
+
+        .nb-choice-btn {
+          flex: 1;
+          padding: 0.78rem 0.9rem;
+          background: #1e293b;
+          border: none;
+          border-radius: 8px;
+          color: #94a3b8;
+          font-family: "Regular", sans-serif;
+          font-size: 0.8rem;
+          font-weight: 400;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .nb-choice-btn.active {
+          background: #0ea5e9;
+          color: #ffffff;
+        }
+
+        .nb-icon-btn {
+          background: rgba(15, 23, 42, 0.88);
+          border: none;
+          color: #e2e8f0;
+          width: 38px;
+          height: 38px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .nb-inline-btn {
+          background: #172554;
+          border: none;
+          padding: 0.48rem 0.95rem;
+          border-radius: 6px;
+          color: #38bdf8;
+          font-family: "Regular", sans-serif;
+          font-size: 0.74rem;
+          font-weight: 400;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+        }
+
+        .tatic-slot {
+          z-index: 1;
+          transition: z-index 0s;
+        }
+        .tatic-slot:hover {
+          z-index: 60;
+        }
+
+        .tatic-plane {
+          transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease;
+        }
+        .tatic-slot.occupied .tatic-plane {
+          filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.65));
+        }
+        .tatic-slot.vacant .tatic-plane {
+          filter: grayscale(100%) opacity(22%);
+        }
+
+        .tatic-slot.occupied:hover .tatic-plane {
+          transform: translateY(-6px) scale(1.04);
+          filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.8));
+        }
+        .tatic-slot.vacant:hover .tatic-plane {
+          transform: translateY(-3px) scale(1.02);
+          filter: grayscale(80%) opacity(38%);
+        }
+
+        .slot-number-badge {
+          filter: drop-shadow(0 4px 6px rgba(0,0,0,0.65));
+        }
+
+        .slot-info {
+          opacity: 0;
           visibility: hidden;
-          transform: translateY(10px);
-          transition: all 0.3s ease; 
+          transform: translateY(8px) scale(0.97);
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
           position: absolute;
           z-index: 100;
           pointer-events: none;
           display: flex;
           flex-direction: column;
-          gap: 0.5rem;
+          align-items: stretch;
+          gap: 0.55rem;
+          min-width: 265px;
+          width: max-content;
         }
-        
-        .tatic-slot:hover .slot-info { 
-          opacity: 1; 
+
+        .slot-info::before {
+          content: '';
+          position: absolute;
+          top: -12px;
+          bottom: -12px;
+          width: 44px;
+        }
+
+        .tatic-slot:hover .slot-info {
+          opacity: 1;
           visibility: visible;
-          transform: translateY(0);
+          transform: translateY(0) scale(1);
+          pointer-events: auto;
         }
-        
-        .slot-right { left: calc(50% + 100px); }
-        .slot-left { right: calc(50% + 100px); }
+
+        .slot-right { left: calc(50% + 128px); }
+        .slot-right::before { left: -44px; }
+
+        .slot-left { right: calc(50% + 128px); }
+        .slot-left::before { right: -44px; }
 
         .bio-card {
           display: flex;
           align-items: center;
-          background: rgba(15,23,42,0.95);
-          border: 1px solid rgba(255,255,255,0.05);
-          border-radius: 999px;
-          padding: 0.75rem 1.5rem;
+          justify-content: space-between;
+          gap: 1rem;
+          width: 100%;
+          min-width: 265px;
+          background: rgba(15, 23, 42, 0.88);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: none !important;
+          outline: none !important;
+          border-left: 3px solid #38bdf8 !important;
+          border-radius: 9px;
+          padding: 0.8rem 1rem 0.8rem 1.15rem;
           white-space: nowrap;
-          transition: all 0.3s ease;
           pointer-events: auto;
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
         }
-        
+
+        .bio-card.empty-card {
+          justify-content: center;
+          min-width: 210px;
+          border: none !important;
+          border-left: 3px solid #475569 !important;
+          background: rgba(15, 23, 42, 0.82);
+          padding: 0.7rem 1.1rem;
+        }
+
         .slot-right .bio-card { flex-direction: row; }
-        .slot-left .bio-card { flex-direction: row-reverse; }
-
-        .bio-text { display: flex; flex-direction: column; }
-        .slot-right .bio-text { text-align: left; }
-        .slot-left .bio-text { text-align: right; }
-
-        .bio-card:hover {
-          background: #09090b !important;
-          border-color: rgba(14,165,233,0.4);
-          transform: translateY(-3px);
-          box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        .slot-left .bio-card {
+          flex-direction: row-reverse;
+          padding: 0.8rem 1.15rem 0.8rem 1rem;
+          border: none !important;
+          border-right: 3px solid #38bdf8 !important;
         }
 
-        .zoom-wrapper {
-          position: relative;
-          z-index: 1;
-          border-radius: 16px;
-          overflow: hidden;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-        }
-        .zoom-image {
-          width: 100%;
-          display: block;
-          transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .zoom-wrapper:hover .zoom-image {
-          transform: scale(1.08);
-        }
-
-        .splash-screen {
-          position: fixed; inset: 0; z-index: 99999; background: #030712;
-          display: flex; flex-direction: column; align-items: center; justify-content: center;
-          transition: opacity 0.8s ease, visibility 0.8s ease;
-        }
-        .splash-screen.hidden { opacity: 0; visibility: hidden; }
-        .pulse-logo { animation: pulseLogo 2s infinite ease-in-out; }
-        @keyframes pulseLogo { 
-          0% { transform: scale(1); opacity: 0.7; } 
-          50% { transform: scale(1.05); opacity: 1; filter: none; } 
-          100% { transform: scale(1); opacity: 0.7; } 
-        }
-
-        .section-top-divider {
-          width: 100%;
-          height: 1px;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1) 50%, transparent);
-          margin-bottom: 4rem;
-        }
-
-        .modern-input {
-          width: 100%;
-          background: rgba(255, 255, 255, 0.03);
-          border: none;
-          border-bottom: 1px solid rgba(255,255,255,0.1);
-          outline: none;
-          padding: 0.85rem 1rem;
-          color: #ffffff;
-          border-radius: 12px 12px 0 0;
-          font-size: 0.95rem;
-          font-weight: 300;
-          transition: all 0.3s ease;
-          box-sizing: border-box;
-        }
-        .modern-input:focus {
-          background: rgba(255, 255, 255, 0.06);
-          border-bottom: 1px solid #0ea5e9;
-        }
-        .modern-input::placeholder { color: #64748b !important; opacity: 0.5 !important; font-weight: 300; }
-
-        .section-container { padding: 4rem 2rem; max-width: 1200px; margin: 0 auto; position: relative; z-index: 10; }
-        
-        .desktop-nav { display: flex; align-items: center; gap: 2rem; }
-
-        .nav-link {
-          color: #ffffff;
-          text-decoration: none;
-          font-weight: 500; 
-          font-style: normal;
-          font-size: 0.95rem; 
-          letter-spacing: 0.02em;
-          transition: color 0.3s ease;
-          cursor: pointer;
-        }
-        .nav-link:hover { color: #0ea5e9; }
-        .nav-link.active { color: #0ea5e9; font-weight: 500; }
-
-        .mobile-toggle { display: none; background: transparent; border: none; color: #f8fafc; cursor: pointer; }
-        
-        .mobile-menu { 
-          position: fixed; 
-          top: 0; 
-          left: 0; 
-          width: 100%; 
-          height: auto; 
-          max-height: 95vh;
-          padding: 6rem 2rem 2rem; 
-          background: rgba(15, 23, 42, 0.98); 
-          z-index: 99; 
-          display: flex; 
-          flex-direction: column; 
-          align-items: center; 
-          justify-content: flex-start; 
-          gap: 1.5rem; 
-          transform: translateY(-100%); 
-          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
-          border-bottom: 1px solid rgba(255,255,255,0.1); 
-          border-radius: 0 0 32px 32px; 
-          box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
-          overflow-y: auto; 
-        }
-        .mobile-menu.open { transform: translateY(0); }
-        .mobile-menu a, .mobile-menu span { color: #f8fafc; font-size: 1.25rem; text-decoration: none; font-weight: 500; letter-spacing: 0.02em; transition: color 0.3s ease; cursor: pointer; }
-        .mobile-menu a:hover, .mobile-menu span:hover, .mobile-menu .active { color: #0ea5e9; }
-
-        .reveal-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
-        .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); }
-
-        .platform-btn {
+        .bio-text {
+          display: flex;
+          flex-direction: column;
           flex: 1;
-          padding: 0.7rem;
-          background: rgba(255, 255, 255, 0.05);
+          min-width: 0;
+        }
+        .slot-right .bio-text { text-align: left; align-items: flex-start; }
+        .slot-left .bio-text { text-align: right; align-items: flex-end; }
+
+        .bio-plus-badge {
+          width: 32px;
+          height: 32px;
+          border-radius: 7px;
+          background: rgba(56, 189, 248, 0.16);
           border: none;
-          outline: none;
-          border-radius: 12px;
-          color: #94a3b8;
-          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 0.5rem;
-          transition: all 0.3s ease;
-          font-weight: 400;
-          font-size: 0.85rem;
-          text-transform: uppercase;
-        }
-        .platform-btn.active { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: #ffffff; }
-        .platform-btn.active-blue { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: #ffffff; }
-        .platform-btn:hover:not(.active):not(.active-blue) { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
-
-        .tab-btn {
-          background: rgba(255,255,255,0.02);
-          color: #94a3b8;
-          border: none;
-          padding: 0.6rem 1.5rem;
-          cursor: pointer;
-          font-weight: 400;
-          font-size: 1.1rem;
-          transition: all 0.2s ease;
-          letter-spacing: 0.05em;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-        }
-        .tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
-        .tab-btn.active { color: #0ea5e9; background: rgba(14, 165, 233, 0.05); }
-
-        .tb-button {
-          position: relative;
-          background: transparent;
-          color: #0ea5e9;
-          font-weight: 400;
-          font-size: 0.95rem;
-          padding: 0.6rem 1.4rem;
-          border: 1px solid #0ea5e9;
-          outline: none;
-          border-radius: 12px;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-          letter-spacing: 0.05em;
-          transition: background 0.3s ease, color 0.3s ease;
-        }
-
-        .tb-button:hover {
-          background: linear-gradient(90deg, #0ea5e9 0%, #0284c7 100%);
-          color: #ffffff;
-          border-color: transparent;
-        }
-
-        .btn-alistamento {
-          background: #0f172a !important;
-          color: #ffffff !important;
-          border: 1px solid #0ea5e9 !important;
-          border-radius: 30px !important;
-          font-weight: 400 !important;
-          letter-spacing: 0.1em !important;
-          text-transform: uppercase !important;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
-          cursor: pointer !important;
-        }
-        .btn-alistamento:hover {
-          background: #0ea5e9 !important;
-          color: #030712 !important;
-          border-color: #0ea5e9 !important;
-        }
-        
-        .agenda-card {
-          border-radius: 16px;
-          border: none;
+          color: #7dd3fc;
+          flex-shrink: 0;
         }
 
         .formacao-scroll-container {
           width: 100%;
-          padding-bottom: 6rem !important; 
+          padding-bottom: 5rem !important;
           display: flex;
           justify-content: center;
           overflow: visible !important;
@@ -1234,21 +1340,319 @@ export default function Home() {
           margin: 0 auto;
         }
 
-        .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.05); padding: 4rem 2rem 2rem; margin-top: 6rem; background: transparent; }
+        .splash-screen {
+          position: fixed;
+          inset: 0;
+          z-index: 99999;
+          background-color: #030712;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 1.75rem;
+          transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+        .splash-screen.hidden {
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+        }
+
+        .hero-below-dock {
+          max-width: 1120px;
+          width: 100%;
+          margin: 0 auto;
+          padding: 1.25rem 2rem 0.5rem;
+          position: relative;
+          z-index: 20;
+        }
+
+        .bf-action-card {
+          display: flex;
+          align-items: center;
+          background: #0d1526;
+          border: none;
+          border-left: 3px solid #38bdf8;
+          border-radius: 9px;
+          min-width: 270px;
+          height: 70px;
+          cursor: pointer;
+          flex: 1 1 280px;
+          position: relative;
+          overflow: hidden;
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+        }
+        .bf-action-card-icon {
+          width: 60px;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(14, 165, 233, 0.1);
+          color: #38bdf8;
+          flex-shrink: 0;
+        }
+        .bf-action-card-content {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding: 0 1rem;
+          flex-grow: 1;
+        }
+        .bf-action-card-title {
+          color: #f8fafc;
+          font-size: 0.86rem;
+          font-family: "Regular", sans-serif;
+          font-weight: 400;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          line-height: 1.2;
+        }
+        .bf-action-card-subtitle {
+          color: #94a3b8;
+          font-size: 0.68rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          margin-top: 3px;
+          font-weight: 400;
+        }
+        .bf-card-arrow {
+          color: #64748b;
+          margin-right: 1rem;
+        }
+
+        .agenda-month-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0.55rem 0.85rem;
+          background: rgba(15, 23, 42, 0.55);
+          border-radius: 7px;
+          margin-bottom: 0.45rem;
+          user-select: none;
+        }
+        .agenda-month-header.collapsible {
+          cursor: pointer;
+        }
+
+        .agenda-card {
+          border-radius: 7px;
+        }
+
+        .news-uniform-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 1.5rem;
+          max-width: 1120px;
+          margin: 0 auto;
+        }
+        .news-uniform-card {
+          display: flex;
+          flex-direction: column;
+          background: #0d1526;
+          border: none !important;
+          outline: none !important;
+          border-radius: 10px;
+          overflow: hidden;
+          cursor: pointer;
+          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+        }
+        .news-uniform-thumb {
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          overflow: hidden;
+          background: #090d16;
+          flex-shrink: 0;
+        }
+        .news-uniform-thumb img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+        }
+        .news-uniform-body {
+          padding: 1.4rem 1.5rem 1.5rem;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          flex: 1;
+          gap: 1.15rem;
+        }
+        .editorial-meta-row {
+          display: flex;
+          align-items: center;
+          gap: 0.6rem;
+          font-family: "Regular", sans-serif;
+          font-size: 0.72rem;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+        }
+
+        /* MODAL DE NOTÍCIA HORIZONTAL COM IMAGEM EM DEGRADÊ */
+        .news-reader-modal {
+          position: relative;
+          width: 94%;
+          max-width: 1020px;
+          min-height: 460px;
+          max-height: 86vh;
+          background: #0a101f;
+          border: none !important;
+          outline: none !important;
+          border-radius: 12px;
+          overflow: hidden;
+          display: grid;
+          grid-template-columns: 1.15fr 0.85fr;
+          box-shadow: 0 28px 65px rgba(0, 0, 0, 0.78);
+          animation: scaleIn 0.25s ease;
+        }
+        .news-reader-text-col {
+          position: relative;
+          z-index: 2;
+          padding: 2.75rem 2rem 2.75rem 2.75rem;
+          overflow-y: auto;
+          max-height: 86vh;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        }
+        .news-reader-media-col {
+          position: relative;
+          min-height: 100%;
+          overflow: hidden;
+          background: #0a101f;
+        }
+        .news-reader-media-col img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+        }
+        .news-reader-fade {
+          position: absolute;
+          inset: 0;
+          background:
+            linear-gradient(to right, #0a101f 0%, rgba(10, 16, 31, 0.72) 28%, rgba(10, 16, 31, 0.12) 72%, rgba(10, 16, 31, 0) 100%),
+            linear-gradient(to top, #0a101f 0%, rgba(10, 16, 31, 0) 35%);
+          pointer-events: none;
+        }
+
+        .about-bento-shell {
+          display: grid;
+          grid-template-columns: 1.05fr 1fr;
+          gap: 2.5rem;
+          align-items: stretch;
+          background: #0d1526;
+          border-radius: 10px;
+          padding: 2.25rem;
+          position: relative;
+          box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+        }
+
+        .about-image-frame {
+          position: relative;
+          border-radius: 8px;
+          overflow: hidden;
+          min-height: 360px;
+          display: flex;
+        }
+        .about-image-frame img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .about-specs-strip {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 0.75rem;
+          margin-top: 0.5rem;
+        }
+        .about-mini-stat {
+          background: rgba(3, 7, 18, 0.55);
+          border-left: 3px solid #38bdf8;
+          border-radius: 7px;
+          padding: 0.85rem 1rem;
+        }
+
+        .modern-input {
+          width: 100%;
+          background: rgba(255, 255, 255, 0.05);
+          border: none;
+          border-bottom: 2px solid rgba(255,255,255,0.14);
+          outline: none;
+          padding: 0.85rem 1rem;
+          color: #ffffff;
+          border-radius: 8px;
+          font-size: 0.95rem;
+          font-weight: 400;
+          box-sizing: border-box;
+        }
+        .modern-input:focus {
+          background: rgba(14, 165, 233, 0.08);
+          border-bottom-color: #38bdf8;
+        }
+        .modern-input::placeholder { color: #64748b !important; opacity: 0.6 !important; }
+
+        .section-container { padding: 4rem 2rem; max-width: 1200px; margin: 0 auto; position: relative; z-index: 10; }
+
+        .desktop-nav { display: flex; align-items: center; gap: 2rem; }
+        .nav-link {
+          color: #ffffff;
+          text-decoration: none;
+          font-weight: 400;
+          font-size: 0.95rem;
+          letter-spacing: 0.02em;
+          cursor: pointer;
+        }
+        .nav-link.active { color: #0ea5e9; }
+
+        .mobile-toggle { display: none; background: transparent; border: none; color: #f8fafc; cursor: pointer; }
+        .mobile-menu {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          max-height: 95vh;
+          padding: 6rem 2rem 2rem;
+          background: #0f172a;
+          z-index: 99;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1.5rem;
+          transform: translateY(-100%);
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+          border-radius: 0 0 10px 10px;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+          overflow-y: auto;
+        }
+        .mobile-menu.open { transform: translateY(0); }
+        .mobile-menu a, .mobile-menu span { color: #f8fafc; font-size: 1.25rem; text-decoration: none; font-weight: 400; cursor: pointer; }
+        .mobile-menu .active { color: #0ea5e9; }
+
+        .reveal-on-scroll { opacity: 0; transform: translateY(30px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+        .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); }
+
+        .gallery-card {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 16/9;
+          border-radius: 9px;
+          overflow: hidden;
+          cursor: pointer;
+          box-shadow: 0 12px 24px -6px rgba(0,0,0,0.45);
+        }
+
+        .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.06); padding: 4rem 2rem 2rem; margin-top: 5rem; background: transparent; }
         .footer-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr; gap: 3rem; max-width: 1200px; margin: 0 auto; }
-        .footer-heading { font-size: 1.1rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; }
-        
-        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; transition: color 0.2s; cursor: pointer; }
-        .footer-link:hover { color: #0ea5e9; }
-        
+        .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
+        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; }
         .footer-pills { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
-        .footer-pill { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.15); padding: 0.6rem 1.2rem; border-radius: 12px; font-weight: 500; font-size: 0.95rem; color: #f8fafc; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
-        .footer-pill:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); }
-        
+        .footer-pill { background: #1e293b; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
         .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 4rem; padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; max-width: 1200px; margin-left: auto; margin-right: auto; }
-        
-        .legal-footer-link { color: #94a3b8; cursor: pointer; transition: color 0.2s; display: flex; gap: 6px; align-items: center; user-select: none; }
-        .legal-footer-link:hover { color: #0ea5e9; }
+        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
 
         .pilot-bg-img {
           position: absolute;
@@ -1264,45 +1668,117 @@ export default function Home() {
           z-index: 0;
           pointer-events: none;
         }
-        
-        @media (min-width: 900px) {
-          .split-grid { grid-template-columns: 1fr 1fr; }
-          .split-grid.reverse { direction: rtl; }
-          .split-grid.reverse > * { direction: ltr; }
+
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(3,7,18,0.92);
+          z-index: 99999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1rem;
+          opacity: 0;
+          visibility: hidden;
+          transition: all 0.25s ease;
+        }
+        .modal-overlay.active {
+          opacity: 1;
+          visibility: visible;
+        }
+
+        .nav-lightbox-btn {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 46px;
+          height: 46px;
+          border-radius: 8px;
+          background: #1e293b;
+          border: none;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          z-index: 10;
+        }
+
+        .form-two-cols {
+          display: grid;
+          grid-template-columns: 1.6fr 0.8fr;
+          gap: 1rem;
+        }
+
+        @media (max-width: 980px) {
+          .news-uniform-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
         }
 
         @media (max-width: 900px) {
-           .slot-info {
-              left: 50% !important;
-              right: auto !important;
-              top: 85% !important;
-              transform: translateX(-50%) !important;
-              width: max-content !important;
-              min-width: 180px !important;
-           }
-           .tatic-slot:hover .slot-info {
-              transform: translate(-50%, 15px) !important;
-           }
-           .bio-card {
-              flex-direction: column !important;
-              align-items: center !important;
-              text-align: center !important;
-              padding: 0.75rem 1rem !important;
-              white-space: normal !important; 
-           }
-           .slot-left .bio-text, .slot-right .bio-text {
-              text-align: center !important;
-           }
+          .news-reader-modal {
+            grid-template-columns: 1fr;
+            display: flex;
+            flex-direction: column-reverse;
+            max-height: 90vh;
+            overflow-y: auto;
+          }
+          .news-reader-media-col {
+            position: relative;
+            width: 100%;
+            height: 240px;
+            flex-shrink: 0;
+          }
+          .news-reader-fade {
+            background: linear-gradient(to top, #0a101f 4%, rgba(10, 16, 31, 0.35) 55%, rgba(10, 16, 31, 0) 100%);
+          }
+          .news-reader-text-col {
+            padding: 1.5rem 1.75rem 2.25rem;
+            max-height: none;
+            overflow-y: visible;
+          }
+
+          .slot-info {
+            left: 50% !important;
+            right: auto !important;
+            top: 94% !important;
+            transform: translateX(-50%) !important;
+            width: max-content !important;
+            min-width: 240px !important;
+          }
+          .slot-info::before {
+            display: none !important;
+          }
+          .tatic-slot:hover .slot-info {
+            transform: translate(-50%, 16px) !important;
+          }
+          .bio-card, .slot-left .bio-card, .slot-right .bio-card {
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            padding: 0.75rem 1rem !important;
+            white-space: nowrap !important;
+            border: none !important;
+            border-left: 3px solid #38bdf8 !important;
+          }
+          .slot-left .bio-text, .slot-right .bio-text {
+            text-align: left !important;
+            align-items: flex-start !important;
+          }
 
           .desktop-nav { display: none !important; }
           .mobile-toggle { display: block !important; }
-          .section-container { padding: 4rem 1.5rem 0 !important; }
-          .footer-grid { grid-template-columns: 1fr; } 
+          .section-container { padding: 3rem 1.5rem !important; }
+          .hero-below-dock { padding: 1.25rem 1.5rem 0.5rem; }
+          .about-bento-shell { grid-template-columns: 1fr; padding: 1.5rem; gap: 2rem; }
+          .about-image-frame { min-height: 260px; }
+          .footer-grid { grid-template-columns: 1fr; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
-          
+
           .formacao-wrapper {
-             transform: scale(0.65) !important;
-             margin-bottom: -150px !important;
+            transform: scale(0.65) !important;
+            margin-bottom: -150px !important;
           }
 
           .pilot-bg-img {
@@ -1312,15 +1788,13 @@ export default function Home() {
             mask-image: none !important;
             -webkit-mask-image: none !important;
           }
-          .modal-content-pilot {
-             padding: 0 !important; 
-          }
+          .modal-content-pilot { padding: 0 !important; }
           .bio-container-content {
-             padding: 2.5rem 1.5rem !important;
-             margin-left: 0 !important;
-             width: 100% !important;
-             align-items: flex-start !important;
-             text-align: left !important;
+            padding: 2.5rem 1.5rem !important;
+            margin-left: 0 !important;
+            width: 100% !important;
+            align-items: flex-start !important;
+            text-align: left !important;
           }
           .bio-header {
             flex-direction: column !important;
@@ -1328,241 +1802,168 @@ export default function Home() {
             text-align: left !important;
             gap: 0.5rem !important;
           }
-          .bio-header > div {
-            align-items: flex-start !important;
-            text-align: left !important;
-          }
-        }
-        
-        @media (max-width: 600px) {
-           .formacao-wrapper {
-             transform: scale(0.45) !important;
-             margin-bottom: -220px !important;
-           }
-        }
-        
-        @media (max-width: 400px) {
-           .formacao-wrapper {
-             transform: scale(0.38) !important;
-             margin-bottom: -250px !important;
-           }
         }
 
-        .legal-tab { 
-          background: transparent; 
-          border: none; 
-          color: #94a3b8; 
-          padding: 0.75rem 1.5rem; 
-          border-radius: 12px; 
-          cursor: pointer !important; 
-          display: flex; 
-          align-items: center; 
-          gap: 0.5rem; 
-          font-weight: 500; 
-          transition: all 0.3s ease; 
-          font-size: 0.9rem; 
-          text-transform: uppercase; 
+        @media (max-width: 640px) {
+          .news-uniform-grid {
+            grid-template-columns: 1fr;
+          }
+          .form-two-cols { grid-template-columns: 1fr; }
+          .bf-action-card { max-width: 100%; }
+          .about-actions-row .nb-btn-primary,
+          .about-actions-row .nb-btn-secondary {
+            padding: 0.78rem 0.75rem;
+            font-size: 0.74rem;
+            gap: 0.4rem;
+          }
+          .formacao-wrapper {
+            transform: scale(0.45) !important;
+            margin-bottom: -220px !important;
+          }
         }
-        .legal-tab:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
-        .legal-tab.active { background: linear-gradient(90deg, #0ea5e9 0%, #0284c7 100%); color: #ffffff; }
-        
-        .modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(3,7,18,0.95);
-          z-index: 99999;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 1rem;
-          opacity: 0;
-          visibility: hidden;
-          transition: all 0.3s ease;
-        }
-        .modal-overlay.active {
-          opacity: 1;
-          visibility: visible;
-        }
-        
-        .bf-action-card {
-          display: flex;
-          align-items: center;
-          background: rgba(15, 23, 42, 0.6);
-          backdrop-filter: blur(12px);
-          border: 1px solid rgba(14, 165, 233, 0.3);
-          border-radius: 16px; 
-          min-width: 280px;
-          height: 70px;
-          cursor: pointer;
-          flex: 0 0 auto;
-          position: relative;
-          overflow: hidden;
-          transition: box-shadow 0.2s ease, border-color 0.2s ease;
-        }
-        .bf-action-card:hover {
-          box-shadow: 0 10px 20px rgba(0,0,0,0.4);
-          border-color: #0ea5e9;
-        }
-        .bf-action-card-icon {
-          width: 70px;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(14, 165, 233, 0.1);
-          color: #0ea5e9;
-          flex-shrink: 0;
-        }
-        .bf-action-card-content {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          padding: 0 1rem;
-          flex-grow: 1;
-        }
-        .bf-action-card-title {
-          color: #ffffff;
-          font-size: 0.85rem;
-          font-weight: bold;
-          text-transform: uppercase;
-          line-height: 1.2;
-        }
-        .bf-action-card-subtitle {
-          color: rgba(255,255,255,0.85);
-          font-size: 0.65rem;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-top: 2px;
-          font-weight: 500;
+
+        @media (max-width: 400px) {
+          .formacao-wrapper {
+            transform: scale(0.38) !important;
+            margin-bottom: -250px !important;
+          }
         }
       `}</style>
 
-      {showTopBanner && (
-        <div className="tarja-banner">
-          <div className="tarja-left">
-            <div className="tarja-item">
-              EDAFS
-              <div className="tarja-tooltip">
-                Esquadrão virtual focado no Microsoft Flight Simulator. Nascidos da paixão pela aviação, buscamos replicar com extrema fidelidade e profissionalismo a doutrina da Esquadrilha da Fumaça.
-              </div>
-            </div>
-            
-            <div style={{ width: '1px', height: '16px', background: 'rgba(255,255,255,0.4)' }}></div>
-
-            <div className="tarja-item">
-              EDAV
-              <div className="tarja-tooltip">
-                O mais antigo time de demonstração aérea virtual do mundo (1998). Representante do Brasil no VFAT, recria com precisão as operações oficiais da verdadeira Esquadrilha da Fumaça.
-              </div>
-            </div>
-          </div>
-
-          <div className="tarja-right">
-            <button className="tarja-btn primary" onClick={() => window.open('https://edav.com.br', '_blank')}>IR PARA O EDAV</button>
-            <button className="tarja-close" onClick={handleCloseBanner} aria-label="Fechar banner">
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-      )}
-
       {!cookiesAccepted && (
-        <div style={{ position: 'fixed', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)', zIndex: 99999, background: 'rgba(15, 23, 42, 0.95)', border: '1px solid rgba(14, 165, 233, 0.4)', borderRadius: '16px', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '2rem', boxShadow: '0 10px 40px rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', width: '90%', maxWidth: '800px', flexDirection: window.innerWidth < 768 ? 'column' : 'row', textAlign: window.innerWidth < 768 ? 'center' : 'left' }}>
-          <div style={{ flex: 1 }}>
-            <h4 style={{ margin: '0 0 0.5rem 0', color: '#f8fafc', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: window.innerWidth < 768 ? 'center' : 'flex-start' }}>
-              <Cookie size={18} color="#0ea5e9" /> Uso de Cookies
+        <div style={{ position: 'fixed', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)', zIndex: 99999, background: '#0f172a', borderLeft: '3px solid #38bdf8', borderRadius: '10px', padding: '1.35rem 1.5rem', display: 'flex', alignItems: 'center', gap: '2rem', boxShadow: '0 18px 45px rgba(0,0,0,0.65)', width: '92%', maxWidth: '820px', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 320px' }}>
+            <h4 style={{ margin: '0 0 0.4rem 0', color: '#f8fafc', fontSize: '0.95rem', letterSpacing: '0.06em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Cookie size={16} color="#38bdf8" /> Preferências de Cookies
             </h4>
-            <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              Utilizamos cookies essenciais para garantir o funcionamento do nosso portal. Não usamos trackers ou publicidade.
+            <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.84rem', lineHeight: 1.5 }}>
+              Utilizamos apenas cookies essenciais para o funcionamento da página, sem anúncios ou rastreamento externo.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '1rem', width: window.innerWidth < 768 ? '100%' : 'auto' }}>
-            <button onClick={recusarCookies} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', padding: '0.6rem 1.25rem', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500, flex: window.innerWidth < 768 ? 1 : 'none' }}>Recusar</button>
-            <button onClick={aceitarCookies} style={{ background: '#0ea5e9', border: 'none', color: '#030712', padding: '0.6rem 1.25rem', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 'bold', flex: window.innerWidth < 768 ? 1 : 'none' }}>Aceitar</button>
+          <div style={{ display: 'flex', gap: '0.75rem', flex: '0 0 auto' }}>
+            <button onClick={recusarCookies} className="nb-btn-secondary" style={{ padding: '0.62rem 1.2rem', fontSize: '0.76rem' }}>Recusar</button>
+            <button onClick={aceitarCookies} className="nb-btn-primary" style={{ padding: '0.62rem 1.25rem', fontSize: '0.76rem' }}>Aceitar</button>
           </div>
         </div>
       )}
 
-      <Header 
+      <Header
         activeSection={activeSection}
         alistamentoAberto={alistamentoAberto}
         solicitacaoAberta={solicitacaoAberta}
         onOpenAlistamento={() => setIsFormModalOpen(true)}
         onOpenDemo={() => navigate('/solicitacao')}
         hasLive={true}
-        hasNoticias={false}
+        hasNoticias={hasNoticias}
       />
 
       <div className={`splash-screen ${!isAppLoading ? 'hidden' : ''}`}>
-        <img src={logoImage} alt="EDAFS Logo Loading" className="pulse-logo" style={{ width: '120px', height: 'auto', marginBottom: '2rem' }} />
-        <div style={{ width: '220px', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden', marginTop: '1rem' }}>
-          <div style={{ width: `${loadingProgress}%`, height: '100%', background: '#0ea5e9', transition: 'width 0.1s linear' }} />
+        <img
+          src={logoImage}
+          alt="EDAFS"
+          style={{
+            width: '108px',
+            height: 'auto',
+            filter: 'drop-shadow(0 8px 24px rgba(0, 0, 0, 0.7))'
+          }}
+        />
+        <div style={{ width: '190px', height: '3px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '3px', overflow: 'hidden' }}>
+          <div
+            style={{
+              width: `${loadingProgress}%`,
+              height: '100%',
+              background: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 100%)',
+              transition: 'width 0.08s linear'
+            }}
+          />
         </div>
-        <span style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: '#94a3b8', fontFamily: '"Regular", sans-serif', letterSpacing: '0.1em' }}>
-          {Math.round(loadingProgress)}%
-        </span>
       </div>
 
-      <section className="hero" style={{ minHeight: '80vh', height: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', position: 'relative', paddingTop: '8rem', paddingBottom: '2rem' }}>
-        <div className="hero-bg" style={{ position: 'absolute', inset: 0, backgroundImage: `url(${customHeader || img5})`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 1 }} />
-        <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(3,7,18,0.3)', pointerEvents: 'none' }} />
-        
-        <div className="hero-notification-bar reveal-on-scroll" style={{ position: 'relative', zIndex: 20, padding: '0 2rem', maxWidth: '1400px', width: '100%', margin: '0 auto', display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+      <section className="hero" style={{ minHeight: '88vh', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', position: 'relative', paddingTop: '8rem', paddingBottom: '2rem', overflow: 'hidden' }}>
+        <div
+          className="hero-bg"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: `url(${customHeader || heroA291})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 1,
+            filter: 'brightness(1) contrast(1.02)',
+            zIndex: 0,
+          }}
+        />
+
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(180deg, rgba(3, 7, 18, 0) 0%, rgba(3, 7, 18, 0) 76%, rgba(3, 7, 18, 0.82) 93%, #030712 100%)',
+            pointerEvents: 'none',
+            zIndex: 1,
+          }}
+        />
+      </section>
+
+      <div className="hero-below-dock reveal-on-scroll">
+        <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', justifyContent: 'center', paddingBottom: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           {alistamentoAberto && (
             <div className="bf-action-card" onClick={() => setIsFormModalOpen(true)}>
-              <div className="bf-action-card-icon"><Users size={28} /></div>
+              <div className="bf-action-card-icon"><Users size={22} /></div>
               <div className="bf-action-card-content">
-                <span className="bf-action-card-title">Alistamento EDAFS</span>
-                <span className="bf-action-card-subtitle">Inscrições Abertas</span>
+                <span className="bf-action-card-title">Processo Seletivo</span>
+                <span className="bf-action-card-subtitle">Inscrições abertas para pilotos</span>
               </div>
+              <ArrowUpRight size={17} className="bf-card-arrow" />
             </div>
           )}
 
           {solicitacaoAberta && (
             <div className="bf-action-card" onClick={() => navigate('/solicitacao')}>
-              <div className="bf-action-card-icon"><PlaneTakeoff size={28} /></div>
+              <div className="bf-action-card-icon"><PlaneTakeoff size={22} /></div>
               <div className="bf-action-card-content">
                 <span className="bf-action-card-title">Solicitar Demonstração</span>
-                <span className="bf-action-card-subtitle">No Flight Simulator</span>
+                <span className="bf-action-card-subtitle">Convide o esquadrão para seu evento</span>
+              </div>
+              <ArrowUpRight size={17} className="bf-card-arrow" />
+            </div>
+          )}
+
+          <div className="bf-action-card" onClick={() => scrollToSection('agenda')}>
+            <div className="bf-action-card-icon"><Calendar size={22} /></div>
+            <div className="bf-action-card-content">
+              <span className="bf-action-card-title">Agenda Oficial</span>
+              <span className="bf-action-card-subtitle">
+                {upcomingCount > 0 ? `${upcomingCount} demonstrações na agenda` : 'Consulte as próximas datas'}
+              </span>
+            </div>
+            <ArrowUpRight size={17} className="bf-card-arrow" />
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position: 'relative', background: 'transparent' }}>
+        <section id="pilotos" className="section-container">
+          <SectionHeaderEditorial
+            overline="Esquadrão"
+            title="Fumaceiros."
+            subtitle="Passe o cursor sobre cada aeronave para ver quem ocupa a posição e clique para abrir o perfil do piloto."
+          />
+
+          {hasPiloto2024 && hasPiloto2020 && (
+            <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'center', marginBottom: '2.5rem' }}>
+              <div className="nb-tab-group">
+                <button className={`nb-tab-pill ${pilotoTab === '2024' ? 'active' : ''}`} onClick={() => setPilotoTab('2024')}>
+                  <img src={mfLogo24} alt="MSFS 2024" style={{ height: '22px', filter: pilotoTab === '2024' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
+                </button>
+                <button className={`nb-tab-pill ${pilotoTab === '2020' ? 'active' : ''}`} onClick={() => setPilotoTab('2020')}>
+                  <img src={mfLogo} alt="MSFS 2020" style={{ height: '14px', filter: pilotoTab === '2020' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
+                </button>
               </div>
             </div>
           )}
 
-          {hasAgenda2020 || hasAgenda2024 ? (
-            <div className="bf-action-card" onClick={() => scrollToSection('agenda')}>
-              <div className="bf-action-card-icon"><Calendar size={28} /></div>
-              <div className="bf-action-card-content">
-                <span className="bf-action-card-title">Agenda Oficial</span>
-                <span className="bf-action-card-subtitle">Ver próximos eventos</span>
-              </div>
-              {dbDemonstracoes.length > 0 && (
-                <div style={{ position: 'absolute', top: '8px', right: '8px', background: '#0ea5e9', color: '#fff', fontSize: '0.7rem', fontWeight: 'bold', minWidth: '22px', height: '22px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.5)' }}>
-                  {dbDemonstracoes.length}
-                </div>
-              )}
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      <div style={{ position: 'relative', background: 'transparent' }}>
-        <section id="pilotos" className="section-container" style={{ paddingTop: '4rem' }}>
-          <SectionHeaderApple overline="Equipe" title="Os Nossos Pilotos." subtitle="Conheça os aviadores virtuais que compõem a Esquadrilha da Fumaça Virtual, separados por plataforma." />
-
-          <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '3rem', flexWrap: 'wrap' }}>
-            {hasPiloto2024 && (
-              <button className={`tab-btn ${pilotoTab === '2024' ? 'active' : ''}`} onClick={() => setPilotoTab('2024')}>
-                <img src={mfLogo24} alt="MSFS 2024" style={{ height: '26px', filter: pilotoTab === '2024' ? 'none' : 'grayscale(100%) opacity(70%)', transition: 'all 0.3s ease' }} />
-              </button>
-            )}
-            {hasPiloto2020 && (
-              <button className={`tab-btn ${pilotoTab === '2020' ? 'active' : ''}`} onClick={() => setPilotoTab('2020')}>
-                <img src={mfLogo} alt="MSFS 2020" style={{ height: '16px', filter: pilotoTab === '2020' ? 'none' : 'grayscale(100%) opacity(70%)', transition: 'all 0.3s ease' }} />
-              </button>
-            )}
-          </div>
-
-          <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '2rem', transition: 'all 0.3s ease' }}>
+          <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '1.5rem', transition: 'all 0.3s ease' }}>
             <div className="formacao-wrapper">
               <div style={{ display: 'flex', justifyContent: 'center' }}>{renderFormationSlot('1')}</div>
               <div style={{ display: 'flex', justifyContent: 'center', gap: '7rem', marginTop: '-15px' }}>
@@ -1580,156 +1981,318 @@ export default function Home() {
         </section>
       </div>
 
-      {(hasAgenda2020 || hasAgenda2024) && (
-        <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
-          <section id="agenda" className="section-container" style={{ position: 'relative', zIndex: 1, paddingTop: '4rem' }}>
-            <SectionHeaderApple overline="Programação" title="Agenda Oficial." subtitle="Acompanhe nossa agenda de demonstrações. As demonstrações são feitas com meteorologia e tempo atualizados em tempo real." />
-            
-            <div className="reveal-on-scroll" style={{ maxWidth: '800px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-                {hasAgenda2024 && (
-                  <button className={`tab-btn ${agendaTab === '2024' ? 'active' : ''}`} onClick={() => setAgendaTab('2024')}>
-                    <img src={mfLogo24} alt="MSFS 2024" style={{ height: '28px', filter: agendaTab === '2024' ? 'none' : 'grayscale(100%) opacity(70%)', transition: 'all 0.3s ease' }} />
+      <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
+        <section id="agenda" className="section-container" style={{ paddingTop: '2.5rem', paddingBottom: '3rem' }}>
+          <SectionHeaderEditorial
+            overline="Calendário"
+            title="Agenda de Demonstrações."
+            subtitle="Confira as datas e cidades das nossas próximas apresentações no Flight Simulator."
+          />
+
+          <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '0.75rem' }}>
+              <div className="nb-tab-group">
+                {hasAgenda2024 && hasAgenda2020 ? (
+                  <>
+                    <button className={`nb-tab-pill ${agendaTab === '2024' ? 'active' : ''}`} onClick={() => { setAgendaTab('2024'); setAgendaPage(1); }}>
+                      <img src={mfLogo24} alt="MSFS 2024" style={{ height: '22px', filter: agendaTab === '2024' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
+                    </button>
+                    <button className={`nb-tab-pill ${agendaTab === '2020' ? 'active' : ''}`} onClick={() => { setAgendaTab('2020'); setAgendaPage(1); }}>
+                      <img src={mfLogo} alt="MSFS 2020" style={{ height: '14px', filter: agendaTab === '2020' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className={`nb-tab-pill ${agendaTab !== 'historico' ? 'active' : ''}`}
+                    onClick={() => { setAgendaTab(mostrarFS24 ? '2024' : '2020'); setAgendaPage(1); }}
+                  >
+                    <Calendar size={15} /> Próximas datas
                   </button>
                 )}
-                {hasAgenda2020 && (
-                  <button className={`tab-btn ${agendaTab === '2020' ? 'active' : ''}`} onClick={() => setAgendaTab('2020')}>
-                    <img src={mfLogo} alt="MSFS 2020" style={{ height: '16px', filter: agendaTab === '2020' ? 'none' : 'grayscale(100%) opacity(70%)', transition: 'all 0.3s ease' }} /> 
-                  </button>
-                )}
-                <button className={`tab-btn ${agendaTab === 'historico' ? 'active' : ''}`} onClick={() => setAgendaTab('historico')} style={{ fontSize: '0.9rem', fontWeight: 600 }}>
-                  <History size={16} /> Histórico
+                <button className={`nb-tab-pill ${agendaTab === 'historico' ? 'active' : ''}`} onClick={() => { setAgendaTab('historico'); setAgendaPage(1); }}>
+                  <History size={15} /> Histórico
                 </button>
               </div>
+            </div>
 
-              <div style={{ height: '1px', width: '100%', background: '#334155', marginBottom: '2.5rem' }} />
-              
-              {Object.keys(groupedAgenda).length > 0 ? (
-                Object.keys(groupedAgenda).map(month => (
-                  <div key={month} style={{ marginBottom: '2.5rem' }}>
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 400, color: '#f8fafc', textTransform: 'uppercase', marginBottom: '1.5rem', letterSpacing: '0.05em' }}>
-                      {month}
-                    </h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                      {groupedAgenda[month].map((dem: Demonstracao, idx: number) => {
-                        let statusColor = '#0ea5e9'; 
-                        if (dem.status === 'Confirmado') statusColor = '#10b981';
-                        if (dem.status === 'Cancelado') statusColor = '#ef4444';
-                        if (agendaTab === 'historico') statusColor = '#64748b';
+            {Object.keys(groupedAgenda).length > 0 ? (
+              Object.keys(groupedAgenda).map(month => {
+                const itemsInMonth = groupedAgenda[month];
+                const canCollapse = itemsInMonth.length > 4;
+                const isCollapsed = canCollapse
+                  ? (collapsedMonths[month] !== undefined ? collapsedMonths[month] : true)
+                  : false;
 
-                        const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
-                        const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
+                const totalMonthPages = Math.ceil(itemsInMonth.length / AGENDA_MONTH_PER_PAGE) || 1;
+                const currentMonthSubPage = Math.min(monthPages[month] || 1, totalMonthPages);
+                const visibleMonthItems = isCollapsed
+                  ? []
+                  : itemsInMonth.slice(
+                      (currentMonthSubPage - 1) * AGENDA_MONTH_PER_PAGE,
+                      currentMonthSubPage * AGENDA_MONTH_PER_PAGE
+                    );
 
-                        return (
-                          <div
-                            key={dem.id || idx}
-                            className="agenda-card"
-                            style={{ 
-                              display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
-                              background: `linear-gradient(90deg, ${statusColor}33 0%, rgba(3,7,18,0) 100%)`,
-                              borderLeft: `4px solid ${statusColor}`,
-                              padding: '1rem 1.5rem',
-                              opacity: agendaTab === 'historico' ? 0.7 : 1
+                return (
+                  <div key={month} style={{ marginBottom: '0.85rem' }}>
+                    <div
+                      className={`agenda-month-header ${canCollapse ? 'collapsible' : ''}`}
+                      onClick={() => { if (canCollapse) toggleMonthCollapse(month, true); }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <h3 style={{ fontSize: '0.86rem', color: '#cbd5e1', textTransform: 'uppercase', margin: 0, letterSpacing: '0.14em' }}>
+                          {month}
+                        </h3>
+                        <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                          ({itemsInMonth.length} {itemsInMonth.length === 1 ? 'evento' : 'eventos'})
+                        </span>
+                      </div>
+
+                      {canCollapse && (
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#38bdf8', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                          <span>{isCollapsed ? 'Expandir' : 'Recolher'}</span>
+                          <ChevronDown
+                            size={16}
+                            style={{
+                              transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+                              transition: 'transform 0.25s ease'
                             }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                              <span style={{ fontSize: '1.05rem', color: '#f8fafc', fontWeight: 300 }}>
-                                {datePart}{timePart}
-                              </span>
-                              <span style={{ color: '#cbd5e1', fontWeight: 300, marginLeft: '0.5rem', fontSize: '1.05rem' }}>
-                                {dem.cidade}
-                              </span>
-                            </div>
-                            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                              {!dem.ocultarSimulador && (dem.plataforma === '2024' || dem.plataforma === 'Ambos') && agendaTab !== 'historico' ? (
-                                <span style={{fontSize:'0.6rem', color:'#f59e0b', border:'1px solid #f59e0b', padding:'1px 4px', borderRadius:'4px'}}>2024</span>
-                              ) : null}
-                              <span style={{ color: statusColor, fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                                {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISÃO' : dem.status)}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
+                          />
+                        </div>
+                      )}
                     </div>
+
+                    {!isCollapsed && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.38rem' }}>
+                        {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
+                          let statusColor = '#eab308';
+                          if (dem.status === 'Confirmado') statusColor = '#10b981';
+                          if (dem.status === 'Cancelado') statusColor = '#ef4444';
+                          if (agendaTab === 'historico') statusColor = '#64748b';
+
+                          const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
+                          const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
+
+                          return (
+                            <div
+                              key={dem.id || idx}
+                              className="agenda-card"
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                background: `linear-gradient(90deg, ${statusColor}16 0%, rgba(15,23,42,0.48) 100%)`,
+                                borderLeft: `3px solid ${statusColor}`,
+                                padding: '0.68rem 1.15rem',
+                                opacity: agendaTab === 'historico' ? 0.75 : 1
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
+                                <span style={{ fontSize: '0.88rem', color: '#ffffff' }}>
+                                  {datePart}{timePart}
+                                </span>
+                                <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.8rem' }}>•</span>
+                                <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>
+                                  {dem.cidade}
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                                <span style={{ color: statusColor, fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                                  {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISTO' : dem.status)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {totalMonthPages > 1 && (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
+                            <button
+                              type="button"
+                              className="nb-btn-secondary"
+                              style={{ padding: '0.35rem 0.75rem', fontSize: '0.7rem' }}
+                              disabled={currentMonthSubPage === 1}
+                              onClick={() => changeMonthSubPage(month, Math.max(1, currentMonthSubPage - 1))}
+                            >
+                              <ChevronLeft size={13} />
+                            </button>
+                            <span style={{ fontSize: '0.72rem', color: '#94a3b8', letterSpacing: '0.08em' }}>
+                              {currentMonthSubPage} / {totalMonthPages}
+                            </span>
+                            <button
+                              type="button"
+                              className="nb-btn-secondary"
+                              style={{ padding: '0.35rem 0.75rem', fontSize: '0.7rem' }}
+                              disabled={currentMonthSubPage === totalMonthPages}
+                              onClick={() => changeMonthSubPage(month, Math.min(totalMonthPages, currentMonthSubPage + 1))}
+                            >
+                              <ChevronRight size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                ))
-              ) : (
-                <div style={{ padding: '3rem 2rem', textAlign: 'center' }}>
-                  <Calendar size={32} color={agendaTab === 'historico' ? "#64748b" : "#0ea5e9"} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-                  <p style={{ fontWeight: 300, color: '#64748b' }}>
-                    {agendaTab === 'historico' ? 'Nenhum evento passado encontrado no histórico.' : 'Nenhum evento agendado para esta plataforma.'}
+                );
+              })
+            ) : (
+              <div className="glass-panel" style={{ padding: '2.75rem 2rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.9rem' }}>
+                <Calendar size={32} color={agendaTab === 'historico' ? "#64748b" : "#38bdf8"} style={{ opacity: 0.6 }} />
+                <div>
+                  <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.12rem', color: '#f8fafc' }}>
+                    {agendaTab === 'historico' ? 'Nenhuma apresentação anterior registrada' : 'Sem demonstrações agendadas no momento'}
+                  </h4>
+                  <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.92rem', maxWidth: '520px' }}>
+                    {agendaTab === 'historico'
+                      ? 'As apresentações já realizadas aparecerão listadas neste histórico.'
+                      : 'Nosso calendário está aberto para novos eventos no Flight Simulator. Convide o EDAFS para participar do seu evento.'}
                   </p>
                 </div>
-              )}
+                {agendaTab !== 'historico' && solicitacaoAberta && (
+                  <button type="button" className="nb-btn-primary" style={{ marginTop: '0.4rem' }} onClick={() => navigate('/solicitacao')}>
+                    Solicitar Demonstração <PlaneTakeoff size={16} />
+                  </button>
+                )}
+              </div>
+            )}
 
-              {totalAgendaPages > 1 && (
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '2.5rem' }}>
-                  <button onClick={() => setAgendaPage(p => Math.max(1, p - 1))} disabled={agendaPage === 1} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '0.4rem 1rem', borderRadius: '12px', cursor: agendaPage === 1 ? 'not-allowed' : 'pointer' }}>&lt; ANTERIOR</button>
-                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>PÁG {agendaPage} / {totalAgendaPages}</span>
-                  <button onClick={() => setAgendaPage(p => Math.min(totalAgendaPages, p + 1))} disabled={agendaPage === totalAgendaPages} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '0.4rem 1rem', borderRadius: '12px', cursor: agendaPage === totalAgendaPages ? 'not-allowed' : 'pointer' }}>PRÓXIMA &gt;</button>
-                </div>
-              )}
+            {totalAgendaPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <button className="nb-btn-secondary" style={{ padding: '0.52rem 1.1rem', fontSize: '0.74rem' }} onClick={() => setAgendaPage(p => Math.max(1, p - 1))} disabled={safeAgendaPage === 1}>
+                  <ChevronLeft size={14} /> Anterior
+                </button>
+                <span style={{ color: '#94a3b8', fontSize: '0.75rem', letterSpacing: '0.12em' }}>PÁGINA {safeAgendaPage} DE {totalAgendaPages}</span>
+                <button className="nb-btn-secondary" style={{ padding: '0.52rem 1.1rem', fontSize: '0.74rem' }} onClick={() => setAgendaPage(p => Math.min(totalAgendaPages, p + 1))} disabled={safeAgendaPage === totalAgendaPages}>
+                  Próxima <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {hasNoticias && (
+        <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
+          <section id="noticias" className="section-container">
+            <SectionHeaderEditorial
+              overline="Notícias"
+              title="Aconteceu no EDAFS."
+              subtitle="Confira as novidades, eventos recentes e últimas apresentações da equipe."
+            />
+
+            <div className="reveal-on-scroll news-uniform-grid">
+              {currentNoticias.map((item, idx) => (
+                <article key={item.id || idx} className="news-uniform-card" onClick={() => setSelectedNoticia(item)}>
+                  <div className="news-uniform-thumb">
+                    <img
+                      src={item.imagem || (idx % 3 === 0 ? img5 : idx % 3 === 1 ? tucano10png : img6)}
+                      alt={item.titulo}
+                    />
+                  </div>
+                  <div className="news-uniform-body">
+                    <div>
+                      <div className="editorial-meta-row" style={{ marginBottom: '0.65rem' }}>
+                        <span style={{ color: '#38bdf8' }}>{item.categoria}</span>
+                        <span style={{ color: '#64748b' }}>• {item.data}</span>
+                      </div>
+                      <h3 style={{ margin: '0 0 0.65rem 0', fontSize: '1.14rem', lineHeight: 1.3, color: '#f8fafc' }}>
+                        {item.titulo}
+                      </h3>
+                      <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {item.resumo}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="nb-inline-btn">
+                        Ler matéria <ArrowUpRight size={14} />
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
+
+            {totalNoticiaPages > 1 && (
+              <div style={{ maxWidth: '1120px', margin: '2rem auto 0 auto', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+                <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setNoticiaPage(p => Math.max(1, p - 1))} disabled={noticiaPage === 1}>
+                  <ChevronLeft size={14} /> Anterior
+                </button>
+                <span style={{ color: '#94a3b8', fontSize: '0.76rem', letterSpacing: '0.12em' }}>PÁGINA {noticiaPage} DE {totalNoticiaPages}</span>
+                <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setNoticiaPage(p => Math.min(totalNoticiaPages, p + 1))} disabled={noticiaPage === totalNoticiaPages}>
+                  Próxima <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}
 
       {(hasVideos || hasGaleria) && (
         <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
-          <section id="midias" className="section-container" style={{ position: 'relative', zIndex: 1, paddingTop: '4rem' }}>
-            <SectionHeaderApple overline="Mídias" title="Vídeos e Galeria." subtitle="Acompanhe os nossos melhores momentos em vídeo e fotografia." />
+          <section id="midias" className="section-container">
+            <SectionHeaderEditorial
+              overline="Mídias"
+              title="Galeria e Vídeos."
+              subtitle="Fotos e vídeos dos nossos treinos, viagens e apresentações no simulador."
+            />
 
-            <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '3rem', flexWrap: 'wrap' }}>
-              {hasGaleria && (
-                <button className={`tab-btn ${midiaTab === 'galeria' ? 'active' : ''}`} onClick={() => setMidiaTab('galeria')}>
-                  <Camera size={18} style={{ marginRight: '6px' }} /> Galeria
-                </button>
-              )}
-              {hasVideos && (
-                <button className={`tab-btn ${midiaTab === 'videos' ? 'active' : ''}`} onClick={() => setMidiaTab('videos')}>
-                  <Play size={18} style={{ marginRight: '6px' }} /> Vídeos
-                </button>
-              )}
-            </div>
+            {hasGaleria && hasVideos && (
+              <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'flex-start', maxWidth: '1120px', margin: '0 auto 2.25rem auto' }}>
+                <div className="nb-tab-group">
+                  <button className={`nb-tab-pill ${midiaTab === 'galeria' ? 'active' : ''}`} onClick={() => setMidiaTab('galeria')}>
+                    <Camera size={16} /> Fotografias
+                  </button>
+                  <button className={`nb-tab-pill ${midiaTab === 'videos' ? 'active' : ''}`} onClick={() => setMidiaTab('videos')}>
+                    <Play size={16} /> Vídeos
+                  </button>
+                </div>
+              </div>
+            )}
 
             {midiaTab === 'videos' && hasVideos && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '2rem', animation: 'fadeIn 0.5s ease' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '1.75rem', animation: 'fadeIn 0.5s ease' }}>
                   {currentVideos.length > 0 ? (
                     currentVideos.map((vid, idx) => (
-                      <div key={vid.id || idx} style={{ position: 'relative', width: '100%', maxWidth: '420px', aspectRatio: '16/9', background: '#000', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}>
-                        <iframe width="100%" height="100%" src={vid.url} title={`Video ${idx}`} frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+                      <div key={vid.id || idx} style={{ position: 'relative', width: '100%', maxWidth: '420px', aspectRatio: '16/9', background: '#000', borderRadius: '9px', overflow: 'hidden', boxShadow: '0 20px 45px -12px rgba(0,0,0,0.6)' }}>
+                        <iframe width="100%" height="100%" src={vid.url} title={`Vídeo EDAFS ${idx + 1}`} frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
                       </div>
                     ))
                   ) : (
-                    <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', width: '100%' }}>Nenhum vídeo publicado.</div>
+                    <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', width: '100%' }}>Nenhum vídeo publicado até o momento.</div>
                   )}
                 </div>
                 {totalVideoPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
-                    <button onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={videoPage === 1} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '0.4rem 1rem', borderRadius: '12px', cursor: videoPage === 1 ? 'not-allowed' : 'pointer' }}>&lt; ANTERIOR</button>
-                    <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>PÁG {videoPage} / {totalVideoPages}</span>
-                    <button onClick={() => setVideoPage(p => Math.min(totalVideoPages, p + 1))} disabled={videoPage === totalVideoPages} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '0.4rem 1rem', borderRadius: '12px', cursor: videoPage === totalVideoPages ? 'not-allowed' : 'pointer' }}>PRÓXIMA &gt;</button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={videoPage === 1}>
+                      <ChevronLeft size={14} /> Anterior
+                    </button>
+                    <span style={{ color: '#94a3b8', fontSize: '0.76rem', letterSpacing: '0.12em' }}>PÁGINA {videoPage} DE {totalVideoPages}</span>
+                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.min(totalVideoPages, p + 1))} disabled={videoPage === totalVideoPages}>
+                      Próxima <ChevronRight size={14} />
+                    </button>
                   </div>
                 )}
               </div>
             )}
 
             {midiaTab === 'galeria' && hasGaleria && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem', animation: 'fadeIn 0.5s ease' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: '1.35rem', animation: 'fadeIn 0.5s ease' }}>
                   {currentGaleria.map((img, idx) => (
-                    <div key={idx} onClick={() => setLightboxIndex(startGaleriaIndex + idx)} style={{ position: 'relative', width: '100%', aspectRatio: '16/9', borderRadius: '16px', overflow: 'hidden', cursor: 'pointer', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.3)' }}>
-                      <img src={img} alt={`Galeria ${startGaleriaIndex + idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s ease' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'} />
+                    <div key={idx} className="gallery-card" onClick={() => setLightboxIndex(startGaleriaIndex + idx)}>
+                      <img src={img} alt={`EDAFS ${startGaleriaIndex + idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                   ))}
                 </div>
                 {totalGaleriaPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
-                    <button onClick={() => setGaleriaPage(p => Math.max(1, p - 1))} disabled={galeriaPage === 1} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '0.4rem 1rem', borderRadius: '12px', cursor: galeriaPage === 1 ? 'not-allowed' : 'pointer' }}>&lt; ANTERIOR</button>
-                    <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>PÁG {galeriaPage} / {totalGaleriaPages}</span>
-                    <button onClick={() => setGaleriaPage(p => Math.min(totalGaleriaPages, p + 1))} disabled={galeriaPage === totalGaleriaPages} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '0.4rem 1rem', borderRadius: '12px', cursor: galeriaPage === totalGaleriaPages ? 'not-allowed' : 'pointer' }}>PRÓXIMA &gt;</button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.max(1, p - 1))} disabled={galeriaPage === 1}>
+                      <ChevronLeft size={14} /> Anterior
+                    </button>
+                    <span style={{ color: '#94a3b8', fontSize: '0.76rem', letterSpacing: '0.12em' }}>PÁGINA {galeriaPage} DE {totalGaleriaPages}</span>
+                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.min(totalGaleriaPages, p + 1))} disabled={galeriaPage === totalGaleriaPages}>
+                      Próxima <ChevronRight size={14} />
+                    </button>
                   </div>
                 )}
               </div>
@@ -1739,226 +2302,311 @@ export default function Home() {
       )}
 
       <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
-        <section id="sobre" className="section-container" style={{ position: 'relative', zIndex: 1, paddingTop: '4rem' }}>
-          <SectionHeaderApple overline="Nossa História" title="O Esquadrão e a Jornada." subtitle="Descubra a história e os valores que guiam o nosso esquadrão." />
+        <section id="sobre" className="section-container">
+          <SectionHeaderEditorial
+            overline="Sobre nós"
+            title="Esquadrilha da Fumaça no Flight Simulator."
+            subtitle="Conheça a história do EDAFS, nossos treinos e a paixão pela acrobacia aérea no simulador."
+          />
 
-          <div className="reveal-on-scroll" style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 900 ? '1fr 1fr' : '1fr', gap: '4rem', alignItems: 'center' }}>
-            <div style={{ position: 'relative', zIndex: 1 }}>
-              <div style={{ position: 'absolute', inset: '-15px', border: '1px solid #0ea5e9', borderRadius: '16px', zIndex: 0, opacity: 0.5, transform: 'translate(20px, 20px)' }} />
-              <div className="zoom-wrapper">
-                <img src={img2} alt="Formação EDAFS" className="zoom-image" style={{ filter: 'contrast(110%)' }} />
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,7,18,0.8) 0%, transparent 100%)', pointerEvents: 'none' }}></div>
+          <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
+            <div className="about-image-frame">
+              <img src={img2} alt="Esquadrão EDAFS em formação" />
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 45%, rgba(3,7,18,0.92) 100%)', pointerEvents: 'none' }} />
+              <div style={{ position: 'absolute', bottom: '1.25rem', left: '1.25rem', right: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                  <img src={logoImage} alt="Brasão EDAFS" style={{ height: '48px', width: 'auto' }} />
+                  <div>
+                    <span style={{ display: 'block', fontSize: '1rem', color: '#ffffff', letterSpacing: '0.04em' }}>ESQUADRÃO EDAFS</span>
+                    <span style={{ display: 'block', fontSize: '0.75rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Esquadrilha da Fumaça FS</span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', zIndex: 2 }}>
-              <img src={logoImage} alt="EDAFS" style={{ height: '60px', width: 'auto', alignSelf: 'flex-start', marginBottom: '0.5rem' }} />
-              <h2 style={{ fontSize: 'clamp(2rem, 4vw, 2.5rem)', lineHeight: 1.1, margin: 0, textShadow: '0 1px 3px rgba(0,0,0,0.5)', color: '#ffffff' }}>
-                A Excelência como Doutrina
-              </h2>
-              <p style={{ textAlign: 'justify', fontWeight: 300, fontSize: '1.05rem', lineHeight: '1.8', color: '#cbd5e1', margin: 0 }}>
-                A Esquadrilha da Fumaça Virtual (EDAFS) nasce da paixão pela aviação e pelo voo em formação de alta performance. O nosso esquadrão busca replicar com extrema fidelidade, precisão e profissionalismo a doutrina da verdadeira Esquadrilha da Fumaça.
-                <br /><br />
-                Operamos ativamente nas plataformas <strong>Microsoft Flight Simulator 2020 e 2024</strong>. O nosso vetor oficial é o <strong>Embraer A-29 Super Tucano</strong> (desenvolvido pela RPSim), uma aeronave turboélice de ataque leve e treinamento avançado que nos garante a robustez e o realismo necessários para as manobras acrobáticas mais exigentes.
-              </p>
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <h3 style={{ fontSize: 'clamp(1.55rem, 2.8vw, 2rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
+                  Precisão, dedicação e espírito de equipe.
+                </h3>
+                <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.96rem', lineHeight: 1.75 }}>
+                  O EDAFS é a Esquadrilha da Fumaça no Flight Simulator. Reunimos amigos e entusiastas da aviação que gostam de voar em grupo, unindo treinos semanais, organização e sincronia em cada apresentação.
+                </p>
+                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.94rem', lineHeight: 1.75 }}>
+                  Voamos no Microsoft Flight Simulator 2024 com o Embraer A-29 Super Tucano da RPSIMULATIONS, marcando presença em eventos virtuais, transmissões ao vivo e encontros da comunidade.
+                </p>
+              </div>
+
+              <div className="about-specs-strip">
+                <div className="about-mini-stat">
+                  <span style={{ display: 'block', fontSize: '0.95rem', color: '#f8fafc' }}>7 AERONAVES</span>
+                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Formação completa</span>
+                </div>
+                <div className="about-mini-stat">
+                  <span style={{ display: 'block', fontSize: '0.95rem', color: '#f8fafc' }}>MSFS 2024</span>
+                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Plataforma oficial</span>
+                </div>
+              </div>
+
+              <div className="about-actions-row">
+                <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
+                  Alistamento EDAFS <ArrowUpRight size={16} />
+                </button>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Contato - Site EDAFS')}`}
+                  className="nb-btn-secondary"
+                >
+                  <Mail size={16} /> Entrar em Contato
+                </a>
+              </div>
             </div>
           </div>
         </section>
       </div>
 
-      <Footer hasNoticias={false} onOpenLegal={openLegalModal} />
+      <Footer hasNoticias={hasNoticias} onOpenLegal={openLegalModal} />
 
       <PilotBioModal piloto={selectedPiloto} onClose={() => setSelectedPiloto(null)} />
 
-      <div className={`modal-overlay ${isFormModalOpen ? 'active' : ''}`} style={{ zIndex: 9999 }}>
-        <div className="modal-content glass-panel modal-body-scroll" style={{ padding: '2.5rem', background: '#0b1121', border: '1px solid var(--border-light)', borderRadius: '24px', maxWidth: '600px', width: '90%', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
-          <button onClick={() => setIsFormModalOpen(false)} style={{ position: 'absolute', top: '20px', right: '20px', background: 'var(--glass-bg)', borderRadius: '50%', padding: '0.5rem', border: 'none', color: 'var(--text-main)', cursor: 'pointer', transition: 'background 0.2s ease' }} onMouseEnter={e => e.currentTarget.style.background = 'var(--border-strong)'} onMouseLeave={e => e.currentTarget.style.background = 'var(--glass-bg)'}>
-            <X size={18} />
-          </button>
-          
-          {alistamentoAberto ? (
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ marginBottom: '2rem' }}>
-                <h3 style={{ color: 'var(--text-main)', fontSize: '1.5rem', margin: '0 0 1rem 0', fontWeight: 'bold', letterSpacing: '-0.02em' }}>Alistamento EDAFS</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: '1.6', margin: '0 0 1.25rem 0', fontWeight: 400 }}>
-                  Para participar no processo seletivo, é <strong>obrigatório</strong> possuir todos os requisitos listados abaixo.
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <span style={{ background: 'var(--glass-bg)', color: 'var(--text-main)', padding: '0.4rem 0.8rem', borderRadius: '999px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 500 }}><CheckCircle2 size={14} color="#10b981" /> +17 Anos</span>
-                  <span style={{ background: 'var(--glass-bg)', color: 'var(--text-main)', padding: '0.4rem 0.8rem', borderRadius: '999px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 500 }}><CheckCircle2 size={14} color="#10b981" /> MSFS Original</span>
-                  <span style={{ background: 'var(--glass-bg)', color: 'var(--text-main)', padding: '0.4rem 0.8rem', borderRadius: '999px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 500 }}><CheckCircle2 size={14} color="#10b981" /> HOTAS/Yoke</span>
-                </div>
+      {/* MODAL HORIZONTAL DE NOTÍCIA COM IMAGEM EM DEGRADÊ */}
+      <div className={`modal-overlay ${selectedNoticia !== null ? 'active' : ''}`} style={{ zIndex: 99999 }} onClick={() => setSelectedNoticia(null)}>
+        {selectedNoticia && (
+          <div className="news-reader-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setSelectedNoticia(null)}
+              className="nb-icon-btn"
+              style={{ position: 'absolute', top: '18px', right: '18px', zIndex: 15 }}
+              aria-label="Fechar"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="news-reader-text-col">
+              <div className="editorial-meta-row" style={{ marginBottom: '0.9rem' }}>
+                <span style={{ color: '#38bdf8' }}>{selectedNoticia.categoria}</span>
+                <span style={{ color: '#64748b' }}>• {selectedNoticia.data}</span>
               </div>
 
-              <form onSubmit={submitAlistamento} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 600 ? '1fr 1fr' : '1fr', gap: '1rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Nome Completo</label>
-                    <input required type="text" className="modern-input" value={nome} onChange={e => setNome(e.target.value)} />
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Nickname (Discord)</label>
-                    <input required type="text" className="modern-input" value={nickname} onChange={e => setNickname(e.target.value)} />
-                  </div>
+              <h3 style={{ margin: '0 0 1.25rem 0', fontSize: 'clamp(1.5rem, 2.6vw, 2.05rem)', lineHeight: 1.22, color: '#f8fafc' }}>
+                {selectedNoticia.titulo}
+              </h3>
+
+              <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.98rem', lineHeight: 1.8, whiteSpace: 'pre-line' }}>
+                {selectedNoticia.conteudo}
+              </p>
+
+              {selectedNoticia.linkExterno && (
+                <div style={{ marginTop: '1.75rem' }}>
+                  <button
+                    type="button"
+                    className="nb-btn-primary"
+                    style={{ padding: '0.68rem 1.35rem', fontSize: '0.78rem' }}
+                    onClick={() => window.open(selectedNoticia.linkExterno, '_blank', 'noopener,noreferrer')}
+                  >
+                    Acessar Link <ArrowUpRight size={14} />
+                  </button>
                 </div>
+              )}
+            </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 600 ? '1fr 1fr' : '1fr', gap: '1rem' }}>
+            <div className="news-reader-media-col">
+              <img src={selectedNoticia.imagem || img5} alt={selectedNoticia.titulo} />
+              <div className="news-reader-fade" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className={`modal-overlay ${isFormModalOpen ? 'active' : ''}`} style={{ zIndex: 9999 }}>
+        <div className="modal-content glass-panel modal-body-scroll" style={{ padding: '2.5rem', maxWidth: '580px', width: '92%', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+          <button onClick={() => setIsFormModalOpen(false)} className="nb-icon-btn" style={{ position: 'absolute', top: '18px', right: '18px' }} aria-label="Fechar">
+            <X size={18} />
+          </button>
+
+          {alistamentoAberto ? (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ marginBottom: '1.75rem' }}>
+                <span style={{ fontSize: '0.72rem', letterSpacing: '0.18em', color: '#38bdf8', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
+                  INSCRIÇÃO
+                </span>
+                <h3 style={{ color: '#f8fafc', fontSize: '1.55rem', margin: '0 0 0.5rem 0' }}>Alistamento EDAFS</h3>
+                <p style={{ color: '#94a3b8', fontSize: '0.92rem', lineHeight: '1.6', margin: 0 }}>
+                  Preencha os campos abaixo para participar do nosso processo seletivo.
+                </p>
+              </div>
+
+              <form onSubmit={submitAlistamento} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                <div className="form-two-cols">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Data Nasc. (+17)</label>
-                    <input required type="text" maxLength={10} className="modern-input" value={dataNascimento} onChange={handleDateChange} placeholder="DD/MM/AAAA" />
+                    <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Nome e Sobrenome *</label>
+                    <input
+                      required
+                      type="text"
+                      className="modern-input"
+                      placeholder="Ex: João Silva"
+                      value={nomeSobrenome}
+                      onChange={e => setNomeSobrenome(e.target.value)}
+                    />
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>WhatsApp</label>
-                    <input required type="text" className="modern-input" value={whatsapp} onChange={handlePhoneChange} />
+                    <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Idade *</label>
+                    <input
+                      required
+                      type="text"
+                      inputMode="numeric"
+                      className="modern-input"
+                      placeholder="Ex: 22"
+                      value={idadeCandidato}
+                      onChange={handleIdadeChange}
+                    />
                   </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 600 ? '1fr 1fr' : '1fr', gap: '1rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>ID Discord</label>
-                    <input required type="text" className="modern-input" value={discord} onChange={e => setDiscord(e.target.value)} />
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Horas Totais</label>
-                    <input required type="text" className="modern-input" value={experiencia} onChange={e => setExperiencia(e.target.value)} />
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Qual simulador possui? *</label>
-                    <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
-                      <button type="button" onClick={() => setSimuladorPossui('2020')} className={`platform-btn ${simuladorPossui === '2020' ? 'active-blue' : ''}`}>MSFS 2020</button>
-                      <button type="button" onClick={() => setSimuladorPossui('2024')} className={`platform-btn ${simuladorPossui === '2024' ? 'active-blue' : ''}`}>MSFS 2024</button>
-                      <button type="button" onClick={() => setSimuladorPossui('Ambos')} className={`platform-btn ${simuladorPossui === 'Ambos' ? 'active-blue' : ''}`}>Ambos</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Possui A-29 RP Simulations? *</label>
-                    <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
-                      <button type="button" onClick={() => setPossuiA29('sim')} className={`platform-btn ${possuiA29 === 'sim' ? 'active-blue' : ''}`}>Sim</button>
-                      <button type="button" onClick={() => setPossuiA29('nao')} className={`platform-btn ${possuiA29 === 'nao' ? 'active-blue' : ''}`}>Não</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Experiência Acrobática?</label>
-                  <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
-                    <button type="button" onClick={() => setVooAcrobatico('sim')} className={`platform-btn ${vooAcrobatico === 'sim' ? 'active' : ''}`}>Sim</button>
-                    <button type="button" onClick={() => { setVooAcrobatico('nao'); setDetalhesVooAcrobatico(''); }} className={`platform-btn ${vooAcrobatico === 'nao' ? 'active' : ''}`}>Não</button>
-                  </div>
-                </div>
-
-                {vooAcrobatico === 'sim' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', animation: 'fadeIn 0.3s ease' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Quais aeronaves e horas?</label>
-                    <input required type="text" className="modern-input" value={detalhesVooAcrobatico} onChange={e => setDetalhesVooAcrobatico(e.target.value)} />
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)' }}>Disponibilidade (Dias/Horários)</label>
-                  <input required type="text" className="modern-input" value={disponibilidade} onChange={e => setDisponibilidade(e.target.value)} />
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Por que ingressar?</span>
-                    <span style={{ color: motivoIngresso.length > 950 ? '#ef4444' : 'var(--text-muted)' }}>{motivoIngresso.length}/600</span>
-                  </label>
-                  <textarea required className="modern-input" rows={3} maxLength={1000} value={motivoIngresso} onChange={e => setMotivoIngresso(e.target.value)} style={{ resize: 'vertical', minHeight: '80px' }} />
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>ID no Discord *</label>
+                  <input
+                    required
+                    type="text"
+                    className="modern-input"
+                    placeholder="Seu usuário ou ID no Discord"
+                    value={discord}
+                    onChange={e => setDiscord(e.target.value)}
+                  />
                 </div>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
-                  <label style={{ fontSize: '0.7rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'center' }}>Sua Plataforma *</label>
-                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', width: '100%', maxWidth: '300px', margin: '0 auto' }}>
-                    {['PC', 'Console'].map(plat => (
-                      <button key={plat} type="button" onClick={() => setPlataforma(plat)} className={`platform-btn ${plataforma === plat ? 'active-blue' : ''}`} style={{ borderRadius: '12px' }}>
-                        {plat}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Tem o Flight Simulator 2024? *</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+                    <button type="button" onClick={() => setPossuiFS24('sim')} className={`nb-choice-btn ${possuiFS24 === 'sim' ? 'active' : ''}`}>Sim</button>
+                    <button type="button" onClick={() => setPossuiFS24('nao')} className={`nb-choice-btn ${possuiFS24 === 'nao' ? 'active' : ''}`}>Não</button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Possui o A-29 RPSIMULATIONS? *</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+                    <button type="button" onClick={() => setPossuiA29('sim')} className={`nb-choice-btn ${possuiA29 === 'sim' ? 'active' : ''}`}>Sim</button>
+                    <button type="button" onClick={() => setPossuiA29('nao')} className={`nb-choice-btn ${possuiA29 === 'nao' ? 'active' : ''}`}>Não</button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+                    Experiência em voo acrobático <span style={{ color: '#64748b', fontSize: '0.72rem' }}>(será avaliado durante o processo seletivo)</span> *
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    maxLength={600}
+                    className="modern-input"
+                    placeholder="Conte brevemente sua experiência com acrobacia aérea..."
+                    value={experienciaAcrobatica}
+                    onChange={e => setExperienciaAcrobatica(e.target.value)}
+                    style={{ resize: 'vertical', minHeight: '78px' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Possui disponibilidade às terças, quintas e finais de semana? *</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+                    <button type="button" onClick={() => setDisponibilidadeHorarios('sim')} className={`nb-choice-btn ${disponibilidadeHorarios === 'sim' ? 'active' : ''}`}>Sim</button>
+                    <button type="button" onClick={() => setDisponibilidadeHorarios('nao')} className={`nb-choice-btn ${disponibilidadeHorarios === 'nao' ? 'active' : ''}`}>Não</button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Como conheceu o EDAFS? *</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', width: '100%' }}>
+                    {['Instagram', 'Site', 'Youtube', 'Outro'].map(opcao => (
+                      <button
+                        key={opcao}
+                        type="button"
+                        onClick={() => setComoConheceu(opcao)}
+                        className={`nb-choice-btn ${comoConheceu === opcao ? 'active' : ''}`}
+                      >
+                        {opcao}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <button 
-                  type="submit" 
-                  className="tb-button btn-alistamento"
-                  disabled={isSubmitting || !isFormReady} 
-                  style={{ width: '100%', marginTop: '1.5rem', padding: '1rem', fontSize: '1rem', background: 'var(--text-main)', color: 'var(--bg-base)', border: 'none', borderRadius: '999px' }}
+                <button
+                  type="submit"
+                  className="nb-btn-primary"
+                  disabled={isSubmitting || !isFormReady}
+                  style={{ width: '100%', marginTop: '1rem', padding: '1rem' }}
                 >
-                  {isSubmitting ? 'A PROCESSAR...' : 'Enviar aplicação'}
+                  {isSubmitting ? 'ENVIANDO...' : 'Enviar Inscrição'}
                 </button>
               </form>
             </div>
           ) : (
             <div style={{ textAlign: 'center', padding: '3rem 0' }}>
-               <Shield size={48} color="var(--text-muted)" style={{ margin: '0 auto 1.5rem', opacity: 0.5 }} />
-               <h3 style={{ color: 'var(--text-main)', fontWeight: 600, fontSize: '1.25rem' }}>Recrutamento Fechado</h3>
-               <p style={{ color: 'var(--text-muted)', fontWeight: 400, marginTop: '0.5rem' }}>Fique atento aos nossos canais oficiais.</p>
+              <Shield size={48} color="#64748b" style={{ margin: '0 auto 1.5rem', opacity: 0.6 }} />
+              <h3 style={{ color: '#f8fafc', fontSize: '1.25rem' }}>Processo Seletivo Encerrado</h3>
+              <p style={{ color: '#94a3b8', marginTop: '0.5rem' }}>Acompanhe nossas redes sociais para saber quando abrirem novas vagas.</p>
             </div>
           )}
         </div>
       </div>
 
       <div className={`modal-overlay ${modalAlistamento ? 'active' : ''}`} style={{ zIndex: 9999 }}>
-        <div className="modal-content glass-panel" style={{ padding: '3rem 2.5rem', background: 'var(--bg-base)', border: '1px solid #10b981', borderRadius: '24px', maxWidth: '400px', textAlign: 'center' }}>
-          <CheckCircle2 size={48} color="#10b981" style={{ margin: '0 auto 1.5rem', opacity: 0.8 }} />
-          <h3 style={{ color: 'var(--text-main)', fontSize: '1.5rem', margin: '1.5rem 0 1rem', fontWeight: 'bold' }}>Aplicação Enviada!</h3>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '2.5rem', lineHeight: '1.6', fontWeight: 400, fontSize: '0.9rem' }}>Recebemos os seus dados com sucesso. Nossa equipa entrará em contato em breve.</p>
-          <button type="button" className="tb-button" style={{ letterSpacing: '0.1em', padding: '1rem 2rem', width: '100%', borderRadius: '999px', fontWeight: 'bold' }} onClick={() => setModalAlistamento(false)}>CONFIRMAR</button>
+        <div className="modal-content glass-panel" style={{ padding: '2.75rem 2.25rem', maxWidth: '400px', textAlign: 'center' }}>
+          <CheckCircle2 size={46} color="#10b981" style={{ margin: '0 auto 1.25rem' }} />
+          <h3 style={{ color: '#f8fafc', fontSize: '1.45rem', margin: '0 0 0.85rem' }}>Inscrição Recebida</h3>
+          <p style={{ color: '#94a3b8', marginBottom: '2rem', lineHeight: '1.6', fontSize: '0.9rem' }}>Recebemos sua inscrição. Entraremos em contato pelo Discord após a avaliação.</p>
+          <button type="button" className="nb-btn-primary" style={{ width: '100%' }} onClick={() => setModalAlistamento(false)}>Confirmar</button>
         </div>
       </div>
 
       <div className={`modal-overlay ${modalIdadeOpen ? 'active' : ''}`} style={{ zIndex: 9999 }}>
-        <div className="modal-content glass-panel" style={{ padding: '3rem 2.5rem', background: 'var(--bg-base)', border: '1px solid #ef4444', borderRadius: '24px', maxWidth: '400px', textAlign: 'center' }}>
-          <AlertTriangle size={48} color="#ef4444" style={{ margin: '0 auto 1.5rem', opacity: 0.9 }} />
-          <h3 style={{ color: 'var(--text-main)', fontSize: '1.35rem', margin: '1.5rem 0 1rem', fontWeight: 700, textTransform: 'uppercase' }}>Idade Não Atingida</h3>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '2.5rem', lineHeight: '1.6', fontWeight: 400, fontSize: '0.9rem' }}>
-            A doutrina da AFA FS exige a idade mínima de <strong>17 anos completos</strong> para ingresso. Agradecemos o interesse!
+        <div className="modal-content glass-panel" style={{ padding: '2.75rem 2.25rem', maxWidth: '400px', textAlign: 'center' }}>
+          <AlertTriangle size={46} color="#ef4444" style={{ margin: '0 auto 1.25rem' }} />
+          <h3 style={{ color: '#f8fafc', fontSize: '1.35rem', margin: '0 0 0.85rem', textTransform: 'uppercase' }}>Requisito de Idade</h3>
+          <p style={{ color: '#94a3b8', marginBottom: '2rem', lineHeight: '1.6', fontSize: '0.9rem' }}>
+            Para ingressar no EDAFS é necessário ter no mínimo 17 anos completos. Agradecemos o seu interesse.
           </p>
-          <button type="button" style={{ background: 'transparent', border: '1px solid var(--border-strong)', color: 'var(--text-muted)', letterSpacing: '0.1em', padding: '0.8rem 2rem', width: '100%', borderRadius: '999px', fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s' }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.borderColor = '#ef4444'; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border-strong)'; }} onClick={() => setModalIdadeOpen(false)}>FECHAR</button>
+          <button type="button" className="nb-btn-secondary" style={{ width: '100%' }} onClick={() => setModalIdadeOpen(false)}>Fechar</button>
         </div>
       </div>
 
       <div className={`modal-overlay ${legalModalOpen ? 'active' : ''}`} onClick={fecharModalClicandoFora} style={{ zIndex: 9999 }}>
-        <div ref={modalContentRef} className="modal-content" style={{ padding: 0, background: 'linear-gradient(145deg, #1e293b 0%, #0f172a 100%)', border: '1px solid rgba(255,255,255,0.1)', width: '100%', maxWidth: '700px', borderRadius: '24px', overflow: 'hidden', display: 'flex', flexDirection: 'column', textAlign: 'left', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
-          <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div ref={modalContentRef} className="modal-content glass-panel" style={{ padding: 0, width: '100%', maxWidth: '700px', overflow: 'hidden', display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
+          <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '1.25rem', fontWeight: 600 }}>{legalContent[activeLegalTab].title}</h2>
+              <h2 className="section-title-comum" style={{ margin: 0, color: '#f8fafc', fontSize: '1.25rem' }}>{legalContent[activeLegalTab].title}</h2>
               <p style={{ margin: '0.25rem 0 0 0', color: '#94a3b8', fontSize: '0.85rem' }}>{legalContent[activeLegalTab].subtitle}</p>
             </div>
-            <button onClick={() => setLegalModalOpen(false)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', cursor: 'pointer', transition: 'all 0.2s' }} onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'; e.currentTarget.style.borderColor = '#ef4444'; }} onMouseLeave={e => { e.currentTarget.style.color = '#cbd5e1'; e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}>
+            <button onClick={() => setLegalModalOpen(false)} className="nb-icon-btn" aria-label="Fechar">
               <X size={18} />
             </button>
           </div>
 
-          <div className="modal-body-scroll" style={{ padding: '1.5rem', maxHeight: '60vh', overflowY: 'auto', color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.6, paddingRight: '1rem' }}>
+          <div className="modal-body-scroll" style={{ padding: '1.5rem', maxHeight: '60vh', overflowY: 'auto', color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.6 }}>
             {legalContent[activeLegalTab].body}
           </div>
 
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', padding: '1.25rem 1.5rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
-            <button onClick={() => setActiveLegalTab('cookies')} className={`legal-tab ${activeLegalTab === 'cookies' ? 'active' : ''}`}>
-              <Cookie size={16} /> Cookies
-            </button>
-            <button onClick={() => setActiveLegalTab('privacidade')} className={`legal-tab ${activeLegalTab === 'privacidade' ? 'active' : ''}`}>
-              <ShieldCheck size={16} /> Privacidade
-            </button>
-            <button onClick={() => setActiveLegalTab('termos')} className={`legal-tab ${activeLegalTab === 'termos' ? 'active' : ''}`}>
-              <FileText size={16} /> Termos
-            </button>
-            <button onClick={() => setActiveLegalTab('disclaimer')} className={`legal-tab ${activeLegalTab === 'disclaimer' ? 'active' : ''}`}>
-              <FileText size={16} /> Aviso Legal
-            </button>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', padding: '0.9rem 1.5rem', display: 'flex', justifyContent: 'center', background: 'rgba(0,0,0,0.25)' }}>
+            <div className="nb-tab-group">
+              <button onClick={() => setActiveLegalTab('cookies')} className={`nb-tab-pill ${activeLegalTab === 'cookies' ? 'active' : ''}`}>
+                <Cookie size={14} /> Cookies
+              </button>
+              <button onClick={() => setActiveLegalTab('privacidade')} className={`nb-tab-pill ${activeLegalTab === 'privacidade' ? 'active' : ''}`}>
+                <ShieldCheck size={14} /> Privacidade
+              </button>
+              <button onClick={() => setActiveLegalTab('termos')} className={`nb-tab-pill ${activeLegalTab === 'termos' ? 'active' : ''}`}>
+                <FileText size={14} /> Termos
+              </button>
+              <button onClick={() => setActiveLegalTab('disclaimer')} className={`nb-tab-pill ${activeLegalTab === 'disclaimer' ? 'active' : ''}`}>
+                <FileText size={14} /> Aviso Legal
+              </button>
+            </div>
           </div>
 
           {!cookiesAccepted && activeLegalTab === 'cookies' && (
-            <div style={{ display: 'flex', gap: '1rem', padding: '1.5rem', background: 'rgba(0,0,0,0.4)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-              <button onClick={recusarCookies} style={{ flex: 1, background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#cbd5e1', padding: '0.8rem', borderRadius: '12px', cursor: 'pointer', fontWeight: 500 }}>Recusar</button>
-              <button onClick={aceitarCookies} style={{ flex: 1, background: '#0ea5e9', border: 'none', color: '#030712', padding: '0.8rem', borderRadius: '12px', cursor: 'pointer', fontWeight: 'bold' }}>Aceitar e Fechar</button>
+            <div style={{ display: 'flex', gap: '0.85rem', padding: '1.25rem 1.5rem', background: 'rgba(0,0,0,0.4)', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+              <button onClick={recusarCookies} className="nb-btn-secondary" style={{ flex: 1 }}>Recusar</button>
+              <button onClick={aceitarCookies} className="nb-btn-primary" style={{ flex: 1 }}>Aceitar e Fechar</button>
             </div>
           )}
         </div>
@@ -1966,30 +2614,30 @@ export default function Home() {
 
       <div className={`modal-overlay ${lightboxIndex !== null ? 'active' : ''}`} style={{ zIndex: 100000, padding: 0 }} onClick={() => setLightboxIndex(null)}>
         {lightboxIndex !== null && (
-          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(3,7,18,0.95)' }}>
-            <button onClick={() => setLightboxIndex(null)} style={{ position: 'absolute', top: '20px', right: '20px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', cursor: 'pointer', zIndex: 10, transition: 'all 0.2s', backdropFilter: 'blur(10px)' }} onMouseEnter={e => e.currentTarget.style.background = '#ef4444'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>
-              <X size={24} />
+          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(3,7,18,0.96)' }}>
+            <button onClick={() => setLightboxIndex(null)} className="nb-icon-btn" style={{ position: 'absolute', top: '20px', right: '20px', width: '44px', height: '44px', zIndex: 10 }} aria-label="Fechar">
+              <X size={22} />
             </button>
 
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: '90%', maxHeight: '90vh' }}>
-              <button 
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex(prev => prev === 0 ? galeriaImagens.length - 1 : prev! - 1); }} 
-                style={{ position: 'absolute', left: '-25px', top: '50%', transform: 'translateY(-50%)', width: '50px', height: '50px', borderRadius: '50%', background: '#0ea5e9', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10, boxShadow: '0 4px 12px rgba(0,0,0,0.4)', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#0284c7'; e.currentTarget.style.transform = 'translateY(-50%) scale(1.05)'; }} 
-                onMouseLeave={e => { e.currentTarget.style.background = '#0ea5e9'; e.currentTarget.style.transform = 'translateY(-50%) scale(1)'; }}
+              <button
+                className="nav-lightbox-btn"
+                style={{ left: '-23px' }}
+                onClick={(e) => { e.stopPropagation(); setLightboxIndex(prev => prev === 0 ? galeriaImagens.length - 1 : prev! - 1); }}
+                aria-label="Foto anterior"
               >
-                <ChevronLeft size={28} strokeWidth={3} />
+                <ChevronLeft size={24} strokeWidth={2} />
               </button>
 
-              <img src={galeriaImagens[lightboxIndex]} alt={`Galeria ${lightboxIndex}`} style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain', borderRadius: '8px', filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.8))' }} />
+              <img src={galeriaImagens[lightboxIndex]} alt={`EDAFS ${lightboxIndex + 1}`} style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain', borderRadius: '9px', filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.85))' }} />
 
-              <button 
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex(prev => prev === galeriaImagens.length - 1 ? 0 : prev! + 1); }} 
-                style={{ position: 'absolute', right: '-25px', top: '50%', transform: 'translateY(-50%)', width: '50px', height: '50px', borderRadius: '50%', background: '#0ea5e9', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10, boxShadow: '0 4px 12px rgba(0,0,0,0.4)', transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#0284c7'; e.currentTarget.style.transform = 'translateY(-50%) scale(1.05)'; }} 
-                onMouseLeave={e => { e.currentTarget.style.background = '#0ea5e9'; e.currentTarget.style.transform = 'translateY(-50%) scale(1)'; }}
+              <button
+                className="nav-lightbox-btn"
+                style={{ right: '-23px' }}
+                onClick={(e) => { e.stopPropagation(); setLightboxIndex(prev => prev === galeriaImagens.length - 1 ? 0 : prev! + 1); }}
+                aria-label="Próxima foto"
               >
-                <ChevronRight size={28} strokeWidth={3} />
+                <ChevronRight size={24} strokeWidth={2} />
               </button>
             </div>
           </div>
