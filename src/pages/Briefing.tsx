@@ -56,18 +56,11 @@ interface PresenceMember {
   lastSeen: number;
 }
 
-const FALLBACK_MAPBOX_TOKEN = "pk.eyJ1IjoiZnVtYWNhdmlydHVhbG1mcyIsImEiOiJjbXg4emM5eGIwMWpkMnlweWF0bWxoN2p3In0.E70jcy8g0RyopIJ_6cLW4w";
+const FALLBACK_MAPBOX_TOKEN = "";
 
 const getMapboxToken = (): string => {
-  try {
-    const viteToken = (import.meta as any)?.env?.VITE_MAPBOX_TOKEN;
-    if (viteToken) return viteToken;
-  } catch {}
-  try {
-    const craToken = (process as any)?.env?.REACT_APP_MAPBOX_TOKEN;
-    if (craToken) return craToken;
-  } catch {}
-  return FALLBACK_MAPBOX_TOKEN;
+  const token = process.env.REACT_APP_MAPBOX_TOKEN || FALLBACK_MAPBOX_TOKEN;
+  return token.trim();
 };
 
 const buildMapStyle = (mode: 'sat' | 'dark', token: string) => {
@@ -1128,7 +1121,7 @@ export default function Briefing() {
                 Token do Mapbox Pendente
               </h3>
               <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.65 }}>
-                Adicione sua chave pública do Mapbox na constante <code style={{ color: '#eab308' }}>FALLBACK_MAPBOX_TOKEN</code> em <code style={{ color: '#cbd5e1' }}>src/pages/Briefing.tsx</code>.
+                Adicione sua chave pública do Mapbox na variável <code style={{ color: '#eab308' }}>VITE_MAPBOX_TOKEN</code> do arquivo <code style={{ color: '#cbd5e1' }}>.env</code> e reinicie o servidor.
               </p>
             </div>
           </div>
