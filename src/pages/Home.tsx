@@ -106,20 +106,20 @@ interface NoticiaItem {
 }
 
 const WhatsAppSvg = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
     <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
     <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
   </svg>
 );
 
 const FacebookSvg = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
   </svg>
 );
 
 const InstagramSvg = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
     <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
     <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
@@ -433,6 +433,7 @@ export default function Home() {
   const [agendaPage, setAgendaPage] = useState(1);
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
   const [monthPages, setMonthPages] = useState<Record<string, number>>({});
+  const [expandedAgendaDetails, setExpandedAgendaDetails] = useState<Record<string, boolean>>({});
 
   const [noticiaPage, setNoticiaPage] = useState(1);
   const [videoPage, setVideoPage] = useState(1);
@@ -554,6 +555,10 @@ export default function Home() {
       showShareFeedback('Link copiado! Cole nos Stories ou Direct do Instagram.');
       window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
     }
+  };
+
+  const toggleAgendaDetails = (key: string) => {
+    setExpandedAgendaDetails(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
   useEffect(() => {
@@ -1205,6 +1210,12 @@ export default function Home() {
           font-weight: 400 !important;
         }
 
+        .news-modal-title-comum {
+          font-family: "Comum", Arial, sans-serif !important;
+          color: #ffffff;
+          font-weight: 400 !important;
+        }
+
         .glass-panel {
           background: #0d1526;
           border: none !important;
@@ -1345,19 +1356,34 @@ export default function Home() {
         }
 
         .share-icon-btn {
-          width: 36px;
-          height: 36px;
-          border-radius: 8px;
-          background: rgba(15, 23, 42, 0.82);
-          color: #cbd5e1;
+          width: 38px;
+          height: 38px;
+          border-radius: 9px;
+          color: #ffffff;
           border: none;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          transition: background 0.2s ease, color 0.2s ease;
+          transition: transform 0.2s ease, filter 0.2s ease;
         }
         .share-icon-btn:hover {
-          background: #0ea5e9;
+          transform: translateY(-2px);
+          filter: brightness(1.12);
+        }
+        .share-btn-copy {
+          background: #1e293b;
+          color: #e2e8f0;
+        }
+        .share-btn-whatsapp {
+          background: #25D366;
+          color: #ffffff;
+        }
+        .share-btn-facebook {
+          background: #1877F2;
+          color: #ffffff;
+        }
+        .share-btn-instagram {
+          background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
           color: #ffffff;
         }
 
@@ -1617,10 +1643,9 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 0.48rem 0.9rem;
-          background: linear-gradient(90deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.22) 20%, rgba(15, 23, 42, 0) 38%);
+          padding: 0.48rem 0.85rem;
+          background: transparent;
           border-left: 2px solid rgba(56, 189, 248, 0.45);
-          border-radius: 6px;
           margin-bottom: 0.45rem;
           user-select: none;
         }
@@ -1628,8 +1653,59 @@ export default function Home() {
           cursor: pointer;
         }
 
+        .agenda-card-wrapper {
+          display: flex;
+          flex-direction: column;
+          border-radius: 7px;
+          overflow: hidden;
+        }
+
         .agenda-card {
           border-radius: 7px;
+        }
+
+        .agenda-details-btn {
+          opacity: 0;
+          pointer-events: none;
+          background: rgba(56, 189, 248, 0.14);
+          color: #38bdf8;
+          border: none;
+          border-radius: 6px;
+          padding: 0.32rem 0.68rem;
+          font-size: 0.7rem;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.3rem;
+          transition: opacity 0.2s ease, background 0.2s ease;
+        }
+        .agenda-card:hover .agenda-details-btn,
+        .agenda-details-btn.open {
+          opacity: 1;
+          pointer-events: auto;
+        }
+        .agenda-details-btn:hover {
+          background: rgba(56, 189, 248, 0.25);
+        }
+
+        .agenda-details-box {
+          background: rgba(10, 16, 31, 0.72);
+          border-left: 3px solid rgba(56, 189, 248, 0.45);
+          padding: 0.85rem 1.25rem;
+          margin-top: 2px;
+          border-radius: 0 0 7px 7px;
+          animation: fadeIn 0.2s ease;
+        }
+        .agenda-details-list {
+          margin: 0;
+          padding-left: 1.1rem;
+          color: #cbd5e1;
+          font-size: 0.84rem;
+          line-height: 1.65;
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
         }
 
         .news-uniform-grid {
@@ -1684,9 +1760,9 @@ export default function Home() {
         .news-reader-modal {
           position: relative;
           width: 96%;
-          max-width: 1240px;
-          min-height: 580px;
-          max-height: 90vh;
+          max-width: 1280px;
+          min-height: 700px;
+          max-height: 92vh;
           background: #0a101f;
           border: none !important;
           outline: none !important;
@@ -1700,12 +1776,12 @@ export default function Home() {
         .news-reader-text-col {
           position: relative;
           z-index: 2;
-          padding: 3.25rem 2.5rem 5.25rem 3.25rem;
+          padding: 2.6rem 2.5rem 5.5rem 3.25rem;
           overflow-y: auto;
-          max-height: 90vh;
+          max-height: 92vh;
           display: flex;
           flex-direction: column;
-          justify-content: center;
+          justify-content: flex-start;
         }
         .news-reader-media-col {
           position: relative;
@@ -1736,12 +1812,12 @@ export default function Home() {
           z-index: 20;
           display: inline-flex;
           align-items: center;
-          gap: 0.45rem;
-          background: rgba(10, 16, 31, 0.86);
+          gap: 0.5rem;
+          background: rgba(10, 16, 31, 0.88);
           backdrop-filter: blur(12px);
           -webkit-backdrop-filter: blur(12px);
-          padding: 0.48rem 0.65rem 0.48rem 0.9rem;
-          border-radius: 10px;
+          padding: 0.5rem 0.7rem 0.5rem 0.95rem;
+          border-radius: 11px;
           box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
         }
 
@@ -1774,6 +1850,8 @@ export default function Home() {
           padding: 2.25rem;
           position: relative;
           box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+          width: 100%;
+          overflow: hidden;
         }
 
         .about-image-frame {
@@ -1781,12 +1859,14 @@ export default function Home() {
           border-radius: 8px;
           overflow: hidden;
           min-height: 360px;
+          width: 100%;
           display: flex;
         }
         .about-image-frame img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          display: block;
         }
 
         .about-specs-strip {
@@ -1794,12 +1874,14 @@ export default function Home() {
           grid-template-columns: repeat(2, 1fr);
           gap: 0.75rem;
           margin-top: 0.5rem;
+          width: 100%;
         }
         .about-mini-stat {
           background: rgba(3, 7, 18, 0.55);
           border-left: 3px solid #38bdf8;
           border-radius: 7px;
           padding: 0.85rem 1rem;
+          min-width: 0;
         }
 
         .modern-input {
@@ -1943,6 +2025,11 @@ export default function Home() {
         }
 
         @media (max-width: 900px) {
+          .agenda-details-btn {
+            opacity: 1;
+            pointer-events: auto;
+          }
+
           .news-reader-modal {
             grid-template-columns: 1fr;
             display: flex;
@@ -2008,10 +2095,29 @@ export default function Home() {
 
           .desktop-nav { display: none !important; }
           .mobile-toggle { display: block !important; }
-          .section-container { padding: 3rem 1.5rem !important; }
-          .hero-below-dock { padding: 1.25rem 1.5rem 0.5rem; }
-          .about-bento-shell { grid-template-columns: 1fr; padding: 1.5rem; gap: 2rem; }
-          .about-image-frame { min-height: 260px; }
+          .section-container { padding: 3rem 1.25rem !important; }
+          .hero-below-dock { padding: 1.25rem 1.25rem 0.5rem; }
+
+          .about-bento-shell {
+            display: flex;
+            flex-direction: column;
+            padding: 1.35rem;
+            gap: 1.5rem;
+          }
+          .about-image-frame {
+            width: 100%;
+            height: 230px;
+            min-height: 230px;
+            flex: none;
+          }
+          .about-image-frame img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
+
           .footer-grid { grid-template-columns: 1fr; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
 
@@ -2048,12 +2154,18 @@ export default function Home() {
             grid-template-columns: 1fr;
           }
           .form-two-cols { grid-template-columns: 1fr; }
-          .bf-action-card { max-width: 100%; }
+          .bf-action-card { max-width: 100%; min-width: 0; }
+          .about-specs-strip {
+            grid-template-columns: 1fr;
+          }
+          .about-actions-row {
+            grid-template-columns: 1fr;
+          }
           .about-actions-row .nb-btn-primary,
           .about-actions-row .nb-btn-secondary {
-            padding: 0.78rem 0.75rem;
-            font-size: 0.74rem;
-            gap: 0.4rem;
+            width: 100%;
+            padding: 0.85rem 1rem;
+            font-size: 0.8rem;
           }
           .formacao-wrapper {
             transform: scale(0.45) !important;
@@ -2288,9 +2400,6 @@ export default function Home() {
                         <h3 style={{ fontSize: '0.86rem', color: '#cbd5e1', textTransform: 'uppercase', margin: 0, letterSpacing: '0.14em' }}>
                           {month}
                         </h3>
-                        <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                          ({itemsInMonth.length} {itemsInMonth.length === 1 ? 'evento' : 'eventos'})
-                        </span>
                       </div>
 
                       {canCollapse && (
@@ -2317,35 +2426,66 @@ export default function Home() {
 
                           const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
                           const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
+                          const detailKey = dem.id || `${month}-${idx}`;
+                          const isDetailsOpen = Boolean(expandedAgendaDetails[detailKey]);
 
                           return (
-                            <div
-                              key={dem.id || idx}
-                              className="agenda-card"
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                background: `linear-gradient(90deg, ${statusColor}16 0%, rgba(15,23,42,0.48) 100%)`,
-                                borderLeft: `3px solid ${statusColor}`,
-                                padding: '0.68rem 1.15rem',
-                                opacity: agendaTab === 'historico' ? 0.75 : 1
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
-                                <span style={{ fontSize: '0.88rem', color: '#ffffff' }}>
-                                  {datePart}{timePart}
-                                </span>
-                                <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.8rem' }}>•</span>
-                                <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>
-                                  {dem.cidade}
-                                </span>
+                            <div key={detailKey} className="agenda-card-wrapper">
+                              <div
+                                className="agenda-card"
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: '0.75rem',
+                                  flexWrap: 'wrap',
+                                  background: `linear-gradient(90deg, ${statusColor}16 0%, rgba(15,23,42,0.48) 100%)`,
+                                  borderLeft: `3px solid ${statusColor}`,
+                                  padding: '0.68rem 1.15rem',
+                                  opacity: agendaTab === 'historico' ? 0.75 : 1
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
+                                  <span style={{ fontSize: '0.88rem', color: '#ffffff' }}>
+                                    {datePart}{timePart}
+                                  </span>
+                                  <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.8rem' }}>•</span>
+                                  <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>
+                                    {dem.cidade}
+                                  </span>
+                                </div>
+
+                                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginLeft: 'auto' }}>
+                                  <button
+                                    type="button"
+                                    className={`agenda-details-btn ${isDetailsOpen ? 'open' : ''}`}
+                                    onClick={() => toggleAgendaDetails(detailKey)}
+                                  >
+                                    <span>Detalhes</span>
+                                    <ChevronDown
+                                      size={13}
+                                      style={{
+                                        transform: isDetailsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                        transition: 'transform 0.2s ease'
+                                      }}
+                                    />
+                                  </button>
+
+                                  <span style={{ color: statusColor, fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                                    {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISTO' : dem.status)}
+                                  </span>
+                                </div>
                               </div>
-                              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                                <span style={{ color: statusColor, fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                                  {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISTO' : dem.status)}
-                                </span>
-                              </div>
+
+                              {isDetailsOpen && (
+                                <div className="agenda-details-box">
+                                  <ul className="agenda-details-list">
+                                    <li>O horário representado é no horário oficial de Brasília (GMT-3).</li>
+                                    <li>A demonstração pode ser cancelada sem aviso prévio.</li>
+                                    <li>Os horários da demonstração dentro do simulador ocorrem sempre durante o dia, considerando sempre o clima real.</li>
+                                  </ul>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -2440,7 +2580,7 @@ export default function Home() {
                         <span style={{ color: '#38bdf8' }}>{item.categoria}</span>
                         <span style={{ color: '#64748b' }}>• {item.data}</span>
                       </div>
-                      <h3 style={{ margin: '0 0 0.65rem 0', fontSize: '1.14rem', lineHeight: 1.3, color: '#f8fafc' }}>
+                      <h3 className="news-modal-title-comum" style={{ margin: '0 0 0.65rem 0', fontSize: '1.14rem', lineHeight: 1.3 }}>
                         {item.titulo}
                       </h3>
                       <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -2593,22 +2733,22 @@ export default function Home() {
 
           <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
             <div className="about-image-frame">
-              <img src={img2} alt="Esquadrão EDAFS em formação" />
+              <img src={img2} alt="" />
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 45%, rgba(3,7,18,0.92) 100%)', pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', bottom: '1.25rem', left: '1.25rem', right: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  <img src={logoImage} alt="Brasão EDAFS" style={{ height: '48px', width: 'auto' }} />
-                  <div>
-                    <span style={{ display: 'block', fontSize: '1rem', color: '#ffffff', letterSpacing: '0.04em' }}>ESQUADRÃO EDAFS</span>
-                    <span style={{ display: 'block', fontSize: '0.75rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Esquadrilha da Fumaça FS</span>
+              <div style={{ position: 'absolute', bottom: '1rem', left: '1rem', right: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                  <img src={logoImage} alt="Brasão EDAFS" style={{ height: '42px', width: 'auto', flexShrink: 0 }} />
+                  <div style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: '0.95rem', color: '#ffffff', letterSpacing: '0.04em' }}>Sobre Nós</span>
+                    <span style={{ display: 'block', fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Esquadrilha da Fumaça - FLIGHT SIMULATOR</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.5rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.5rem', minWidth: 0 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <h3 style={{ fontSize: 'clamp(1.55rem, 2.8vw, 2rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
+                <h3 style={{ fontSize: 'clamp(1.45rem, 2.8vw, 2rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
                   Precisão, dedicação e espírito de equipe.
                 </h3>
                 <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.96rem', lineHeight: 1.75 }}>
@@ -2666,12 +2806,12 @@ export default function Home() {
             </button>
 
             <div className="news-reader-text-col">
-              <div className="editorial-meta-row" style={{ marginBottom: '0.9rem' }}>
+              <div className="editorial-meta-row" style={{ marginBottom: '0.75rem' }}>
                 <span style={{ color: '#38bdf8' }}>{selectedNoticia.categoria}</span>
                 <span style={{ color: '#64748b' }}>• {selectedNoticia.data}</span>
               </div>
 
-              <h3 style={{ margin: '0 0 1.35rem 0', fontSize: 'clamp(1.65rem, 2.8vw, 2.3rem)', lineHeight: 1.2, color: '#f8fafc' }}>
+              <h3 className="news-modal-title-comum" style={{ margin: '0 0 1.45rem 0', fontSize: 'clamp(1.75rem, 3vw, 2.45rem)', lineHeight: 1.18 }}>
                 {selectedNoticia.titulo}
               </h3>
 
@@ -2699,20 +2839,20 @@ export default function Home() {
             </div>
 
             <div className="news-reader-share-dock">
-              <span style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.12em', marginRight: '0.2rem' }}>
+              <span style={{ fontSize: '0.7rem', color: '#cbd5e1', textTransform: 'uppercase', letterSpacing: '0.12em', marginRight: '0.2rem' }}>
                 Compartilhar
               </span>
               <button
                 type="button"
-                className="share-icon-btn"
+                className="share-icon-btn share-btn-copy"
                 onClick={e => handleShareNoticia(e, selectedNoticia, 'copy')}
                 aria-label="Copiar URL"
               >
-                {copiedNewsId === (selectedNoticia.id || selectedNoticia.titulo) ? <Check size={15} color="#10b981" /> : <Link2 size={15} />}
+                {copiedNewsId === (selectedNoticia.id || selectedNoticia.titulo) ? <Check size={16} color="#10b981" /> : <Link2 size={16} />}
               </button>
               <button
                 type="button"
-                className="share-icon-btn"
+                className="share-icon-btn share-btn-whatsapp"
                 onClick={e => handleShareNoticia(e, selectedNoticia, 'whatsapp')}
                 aria-label="WhatsApp"
               >
@@ -2720,7 +2860,7 @@ export default function Home() {
               </button>
               <button
                 type="button"
-                className="share-icon-btn"
+                className="share-icon-btn share-btn-facebook"
                 onClick={e => handleShareNoticia(e, selectedNoticia, 'facebook')}
                 aria-label="Facebook"
               >
@@ -2728,7 +2868,7 @@ export default function Home() {
               </button>
               <button
                 type="button"
-                className="share-icon-btn"
+                className="share-icon-btn share-btn-instagram"
                 onClick={e => handleShareNoticia(e, selectedNoticia, 'instagram')}
                 aria-label="Instagram"
               >
