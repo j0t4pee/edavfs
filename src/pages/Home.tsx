@@ -6,7 +6,8 @@ import '../App.css';
 import {
   ChevronLeft, ChevronRight, ChevronDown, CheckCircle2, Calendar,
   X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
-  PlaneTakeoff, Play, Camera, History, Plus, Users, ArrowUpRight, Mail
+  PlaneTakeoff, Play, Camera, History, Plus, Users, ArrowUpRight, Mail,
+  Link2, Share2, Check
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
@@ -52,6 +53,9 @@ const CONTACT_EMAIL = "contato@edafs.com.br";
 
 const AGENDA_GLOBAL_PER_PAGE = 12;
 const AGENDA_MONTH_PER_PAGE = 3;
+const NOTICIAS_PER_PAGE = 3;
+const VIDEOS_PER_PAGE = 2;
+const GALERIA_PER_PAGE = 6;
 
 interface Piloto {
   id?: string;
@@ -100,6 +104,27 @@ interface NoticiaItem {
   linkExterno?: string;
   ordemTimestamp: number;
 }
+
+const WhatsAppSvg = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+    <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+  </svg>
+);
+
+const FacebookSvg = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+  </svg>
+);
+
+const InstagramSvg = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+  </svg>
+);
 
 const formatWorkspaceDate = (raw: any): { label: string; timestamp: number } => {
   if (!raw) return { label: 'NOTÍCIA', timestamp: 0 };
@@ -410,13 +435,11 @@ export default function Home() {
   const [monthPages, setMonthPages] = useState<Record<string, number>>({});
 
   const [noticiaPage, setNoticiaPage] = useState(1);
-  const NOTICIAS_PER_PAGE = 3;
-
   const [videoPage, setVideoPage] = useState(1);
-  const VIDEOS_PER_PAGE = 6;
-
   const [galeriaPage, setGaleriaPage] = useState(1);
-  const GALERIA_PER_PAGE = 6;
+
+  const [shareToast, setShareToast] = useState<string | null>(null);
+  const [copiedNewsId, setCopiedNewsId] = useState<string | null>(null);
 
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [activeLegalTab, setActiveLegalTab] = useState<'privacidade' | 'termos' | 'cookies' | 'disclaimer'>('privacidade');
@@ -444,6 +467,7 @@ export default function Home() {
   const [isBlocked, setIsBlocked] = useState(false);
 
   const modalContentRef = useRef<HTMLDivElement>(null);
+  const openedUrlNewsRef = useRef(false);
 
   const [nomeSobrenome, setNomeSobrenome] = useState('');
   const [idadeCandidato, setIdadeCandidato] = useState('');
@@ -453,6 +477,97 @@ export default function Home() {
   const [experienciaAcrobatica, setExperienciaAcrobatica] = useState('');
   const [disponibilidadeHorarios, setDisponibilidadeHorarios] = useState<'sim' | 'nao' | ''>('');
   const [comoConheceu, setComoConheceu] = useState('');
+
+  const showShareFeedback = (msg: string) => {
+    setShareToast(msg);
+    setTimeout(() => setShareToast(null), 3200);
+  };
+
+  const getNoticiaShareUrl = (noticia: NoticiaItem) => {
+    if (typeof window === 'undefined') return '';
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return noticia.id ? `${base}?noticia=${encodeURIComponent(noticia.id)}#noticias` : `${base}#noticias`;
+  };
+
+  const handleOpenNoticia = (item: NoticiaItem) => {
+    setSelectedNoticia(item);
+    if (typeof window !== 'undefined' && item.id) {
+      const nextUrl = `${window.location.pathname}?noticia=${encodeURIComponent(item.id)}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  };
+
+  const handleCloseNoticia = () => {
+    setSelectedNoticia(null);
+    if (typeof window !== 'undefined' && window.location.search.includes('noticia=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  };
+
+  const handleShareNoticia = async (
+    e: React.MouseEvent,
+    noticia: NoticiaItem,
+    platform: 'copy' | 'whatsapp' | 'facebook' | 'instagram'
+  ) => {
+    e.stopPropagation();
+    const url = getNoticiaShareUrl(noticia);
+    const shareText = `${noticia.titulo} — EDAFS`;
+
+    if (platform === 'copy') {
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopiedNewsId(noticia.id || noticia.titulo);
+        setTimeout(() => setCopiedNewsId(null), 2200);
+        showShareFeedback('Link da notícia copiado para a área de transferência!');
+      } catch {
+        showShareFeedback('Não foi possível copiar o link automaticamente.');
+      }
+      return;
+    }
+
+    if (platform === 'whatsapp') {
+      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText}\n${url}`)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (platform === 'facebook') {
+      const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+      window.open(fbUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (platform === 'instagram') {
+      try {
+        await navigator.clipboard.writeText(`${shareText}\n${url}`);
+      } catch {}
+      if (typeof navigator !== 'undefined' && (navigator as any).share) {
+        try {
+          await (navigator as any).share({
+            title: noticia.titulo,
+            text: shareText,
+            url,
+          });
+          return;
+        } catch {}
+      }
+      showShareFeedback('Link copiado! Cole nos Stories ou Direct do Instagram.');
+      window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  useEffect(() => {
+    if (openedUrlNewsRef.current || dbNoticias.length === 0 || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const noticiaId = params.get('noticia');
+    if (noticiaId) {
+      const target = dbNoticias.find(n => n.id === noticiaId);
+      if (target) {
+        setSelectedNoticia(target);
+        openedUrlNewsRef.current = true;
+      }
+    }
+  }, [dbNoticias]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -471,7 +586,7 @@ export default function Home() {
       }
 
       if (selectedNoticia !== null && e.key === 'Escape') {
-        setSelectedNoticia(null);
+        handleCloseNoticia();
       }
     };
 
@@ -789,7 +904,7 @@ export default function Home() {
   };
 
   const filteredPilotos = dbPilotos.filter(p => {
-    if (pilotoTab === '2024') return (p.plataforma === '2024' || p.plataforma === 'Ambos') && mostrarFS24;
+    if (pilotoTab === '2024') return (!p.plataforma || p.plataforma === '2024' || p.plataforma === 'Ambos') && mostrarFS24;
     if (pilotoTab === '2020') return (p.plataforma === '2020' || p.plataforma === 'Ambos') && mostrarFS20;
     return false;
   });
@@ -847,12 +962,14 @@ export default function Home() {
   };
 
   const totalNoticiaPages = Math.ceil(dbNoticias.length / NOTICIAS_PER_PAGE) || 1;
-  const startNoticiaIndex = (noticiaPage - 1) * NOTICIAS_PER_PAGE;
+  const safeNoticiaPage = Math.min(noticiaPage, totalNoticiaPages);
+  const startNoticiaIndex = (safeNoticiaPage - 1) * NOTICIAS_PER_PAGE;
   const currentNoticias = dbNoticias.slice(startNoticiaIndex, startNoticiaIndex + NOTICIAS_PER_PAGE);
 
   const maxVideos = dbVideos.slice(0, 50);
   const totalVideoPages = Math.ceil(maxVideos.length / VIDEOS_PER_PAGE) || 1;
-  const startVideoIndex = (videoPage - 1) * VIDEOS_PER_PAGE;
+  const safeVideoPage = Math.min(videoPage, totalVideoPages);
+  const startVideoIndex = (safeVideoPage - 1) * VIDEOS_PER_PAGE;
   const currentVideos = maxVideos.slice(startVideoIndex, startVideoIndex + VIDEOS_PER_PAGE);
 
   const totalGaleriaPages = Math.ceil(galeriaImagens.length / GALERIA_PER_PAGE) || 1;
@@ -867,6 +984,7 @@ export default function Home() {
   const renderFormationSlot = (posicao: string) => {
     const pilotosSlot = filteredPilotos.filter(p => p.posicao === posicao && !p.oculto);
     const isOccupied = pilotosSlot.length > 0;
+    const canEnlistSlot = !isOccupied && alistamentoAberto;
 
     let role = "";
     switch (posicao) {
@@ -885,8 +1003,22 @@ export default function Home() {
     return (
       <div
         className={`tatic-slot noselect ${isOccupied ? 'occupied' : 'vacant'}`}
-        onClick={() => { if (pilotosSlot.length === 1) setSelectedPiloto(pilotosSlot[0]); }}
-        style={{ display: 'flex', alignItems: 'center', position: 'relative', width: '300px', justifyContent: 'center', height: '180px', cursor: isOccupied ? 'pointer' : 'default' }}
+        onClick={() => {
+          if (pilotosSlot.length === 1) {
+            setSelectedPiloto(pilotosSlot[0]);
+          } else if (canEnlistSlot) {
+            setIsFormModalOpen(true);
+          }
+        }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          position: 'relative',
+          width: '300px',
+          justifyContent: 'center',
+          height: '180px',
+          cursor: isOccupied || canEnlistSlot ? 'pointer' : 'default'
+        }}
       >
         <div className="plane-hover-box" style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <img
@@ -947,7 +1079,25 @@ export default function Home() {
                 </div>
               </div>
             );
-          }) : (
+          }) : canEnlistSlot ? (
+            <div
+              className="bio-card recruit-card"
+              onClick={(e) => { e.stopPropagation(); setIsFormModalOpen(true); }}
+              style={{ cursor: 'pointer' }}
+            >
+              <div className="bio-text">
+                <span style={{ fontSize: '0.96rem', fontFamily: '"Regular", Arial, sans-serif', color: '#fde047', letterSpacing: '0.03em', lineHeight: 1.2 }}>
+                  Pode ser você
+                </span>
+                <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '4px' }}>
+                  Posição #{posicao} • Aliste-se
+                </span>
+              </div>
+              <div className="bio-plus-badge" style={{ background: 'rgba(234, 179, 8, 0.18)', color: '#fde047' }}>
+                <ArrowUpRight size={16} strokeWidth={2} />
+              </div>
+            </div>
+          ) : (
             <div className="bio-card empty-card">
               <span style={{ fontSize: '0.82rem', fontFamily: '"Regular", sans-serif', fontWeight: 400, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
                 Posição #{posicao} • Disponível
@@ -1194,6 +1344,40 @@ export default function Home() {
           gap: 0.4rem;
         }
 
+        .share-icon-btn {
+          width: 36px;
+          height: 36px;
+          border-radius: 8px;
+          background: rgba(15, 23, 42, 0.82);
+          color: #cbd5e1;
+          border: none;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 0.2s ease, color 0.2s ease;
+        }
+        .share-icon-btn:hover {
+          background: #0ea5e9;
+          color: #ffffff;
+        }
+
+        .page-num-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 7px;
+          background: rgba(15, 23, 42, 0.75);
+          color: #94a3b8;
+          border: none;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.8rem;
+        }
+        .page-num-btn.active {
+          background: #0ea5e9;
+          color: #ffffff;
+        }
+
         .tatic-slot {
           z-index: 1;
           transition: z-index 0s;
@@ -1280,6 +1464,14 @@ export default function Home() {
           white-space: nowrap;
           pointer-events: auto;
           box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+        }
+
+        .bio-card.recruit-card {
+          border-left: 3px solid #eab308 !important;
+        }
+        .slot-left .bio-card.recruit-card {
+          border: none !important;
+          border-right: 3px solid #eab308 !important;
         }
 
         .bio-card.empty-card {
@@ -1425,9 +1617,10 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 0.55rem 0.85rem;
-          background: rgba(15, 23, 42, 0.55);
-          border-radius: 7px;
+          padding: 0.48rem 0.9rem;
+          background: linear-gradient(90deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.22) 20%, rgba(15, 23, 42, 0) 38%);
+          border-left: 2px solid rgba(56, 189, 248, 0.45);
+          border-radius: 6px;
           margin-bottom: 0.45rem;
           user-select: none;
         }
@@ -1488,29 +1681,28 @@ export default function Home() {
           text-transform: uppercase;
         }
 
-        /* MODAL DE NOTÍCIA HORIZONTAL COM IMAGEM EM DEGRADÊ */
         .news-reader-modal {
           position: relative;
-          width: 94%;
-          max-width: 1020px;
-          min-height: 460px;
-          max-height: 86vh;
+          width: 96%;
+          max-width: 1240px;
+          min-height: 580px;
+          max-height: 90vh;
           background: #0a101f;
           border: none !important;
           outline: none !important;
-          border-radius: 12px;
+          border-radius: 14px;
           overflow: hidden;
           display: grid;
-          grid-template-columns: 1.15fr 0.85fr;
-          box-shadow: 0 28px 65px rgba(0, 0, 0, 0.78);
+          grid-template-columns: 1.1fr 0.9fr;
+          box-shadow: 0 32px 75px rgba(0, 0, 0, 0.82);
           animation: scaleIn 0.25s ease;
         }
         .news-reader-text-col {
           position: relative;
           z-index: 2;
-          padding: 2.75rem 2rem 2.75rem 2.75rem;
+          padding: 3.25rem 2.5rem 5.25rem 3.25rem;
           overflow-y: auto;
-          max-height: 86vh;
+          max-height: 90vh;
           display: flex;
           flex-direction: column;
           justify-content: center;
@@ -1533,9 +1725,43 @@ export default function Home() {
           position: absolute;
           inset: 0;
           background:
-            linear-gradient(to right, #0a101f 0%, rgba(10, 16, 31, 0.72) 28%, rgba(10, 16, 31, 0.12) 72%, rgba(10, 16, 31, 0) 100%),
-            linear-gradient(to top, #0a101f 0%, rgba(10, 16, 31, 0) 35%);
+            linear-gradient(to right, #0a101f 0%, rgba(10, 16, 31, 0.75) 26%, rgba(10, 16, 31, 0.12) 72%, rgba(10, 16, 31, 0) 100%),
+            linear-gradient(to top, #0a101f 0%, rgba(10, 16, 31, 0.55) 22%, rgba(10, 16, 31, 0) 45%);
           pointer-events: none;
+        }
+        .news-reader-share-dock {
+          position: absolute;
+          bottom: 22px;
+          right: 24px;
+          z-index: 20;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          background: rgba(10, 16, 31, 0.86);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          padding: 0.48rem 0.65rem 0.48rem 0.9rem;
+          border-radius: 10px;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+        }
+
+        .videos-showcase-list {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 2.25rem;
+          width: 100%;
+          animation: fadeIn 0.5s ease;
+        }
+        .video-theater-frame {
+          position: relative;
+          width: 100%;
+          max-width: 960px;
+          aspect-ratio: 16 / 9;
+          background: #000000;
+          border-radius: 12px;
+          overflow: hidden;
+          box-shadow: 0 24px 55px -12px rgba(0, 0, 0, 0.78);
         }
 
         .about-bento-shell {
@@ -1720,23 +1946,32 @@ export default function Home() {
           .news-reader-modal {
             grid-template-columns: 1fr;
             display: flex;
-            flex-direction: column-reverse;
-            max-height: 90vh;
+            flex-direction: column;
+            max-height: 92vh;
+            min-height: auto;
             overflow-y: auto;
           }
           .news-reader-media-col {
             position: relative;
             width: 100%;
-            height: 240px;
+            height: 260px;
             flex-shrink: 0;
+            order: 1;
           }
           .news-reader-fade {
             background: linear-gradient(to top, #0a101f 4%, rgba(10, 16, 31, 0.35) 55%, rgba(10, 16, 31, 0) 100%);
           }
           .news-reader-text-col {
-            padding: 1.5rem 1.75rem 2.25rem;
+            padding: 1.5rem 1.75rem 1.25rem;
             max-height: none;
             overflow-y: visible;
+            order: 2;
+          }
+          .news-reader-share-dock {
+            position: static;
+            order: 3;
+            align-self: flex-end;
+            margin: 0 1.75rem 1.75rem auto;
           }
 
           .slot-info {
@@ -1761,6 +1996,10 @@ export default function Home() {
             white-space: nowrap !important;
             border: none !important;
             border-left: 3px solid #38bdf8 !important;
+          }
+          .slot-left .bio-card.recruit-card, .slot-right .bio-card.recruit-card {
+            border: none !important;
+            border-left: 3px solid #eab308 !important;
           }
           .slot-left .bio-text, .slot-right .bio-text {
             text-align: left !important;
@@ -1829,6 +2068,13 @@ export default function Home() {
           }
         }
       `}</style>
+
+      {shareToast && (
+        <div style={{ position: 'fixed', bottom: '1.75rem', right: '1.75rem', zIndex: 100005, background: '#0f172a', borderLeft: '3px solid #38bdf8', padding: '0.85rem 1.25rem', borderRadius: '9px', color: '#f8fafc', fontSize: '0.84rem', boxShadow: '0 16px 38px rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', gap: '0.6rem', animation: 'fadeIn 0.25s ease' }}>
+          <Share2 size={15} color="#38bdf8" />
+          <span>{shareToast}</span>
+        </div>
+      )}
 
       {!cookiesAccepted && (
         <div style={{ position: 'fixed', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)', zIndex: 99999, background: '#0f172a', borderLeft: '3px solid #38bdf8', borderRadius: '10px', padding: '1.35rem 1.5rem', display: 'flex', alignItems: 'center', gap: '2rem', boxShadow: '0 18px 45px rgba(0,0,0,0.65)', width: '92%', maxWidth: '820px', flexWrap: 'wrap' }}>
@@ -2181,7 +2427,7 @@ export default function Home() {
 
             <div className="reveal-on-scroll news-uniform-grid">
               {currentNoticias.map((item, idx) => (
-                <article key={item.id || idx} className="news-uniform-card" onClick={() => setSelectedNoticia(item)}>
+                <article key={item.id || idx} className="news-uniform-card" onClick={() => handleOpenNoticia(item)}>
                   <div className="news-uniform-thumb">
                     <img
                       src={item.imagem || (idx % 3 === 0 ? img5 : idx % 3 === 1 ? tucano10png : img6)}
@@ -2201,7 +2447,8 @@ export default function Home() {
                         {item.resumo}
                       </p>
                     </div>
-                    <div>
+
+                    <div style={{ paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                       <span className="nb-inline-btn">
                         Ler matéria <ArrowUpRight size={14} />
                       </span>
@@ -2212,12 +2459,40 @@ export default function Home() {
             </div>
 
             {totalNoticiaPages > 1 && (
-              <div style={{ maxWidth: '1120px', margin: '2rem auto 0 auto', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-                <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setNoticiaPage(p => Math.max(1, p - 1))} disabled={noticiaPage === 1}>
+              <div style={{ maxWidth: '1120px', margin: '2rem auto 0 auto', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="nb-btn-secondary"
+                  style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }}
+                  onClick={() => setNoticiaPage(p => Math.max(1, p - 1))}
+                  disabled={safeNoticiaPage === 1}
+                >
                   <ChevronLeft size={14} /> Anterior
                 </button>
-                <span style={{ color: '#94a3b8', fontSize: '0.76rem', letterSpacing: '0.12em' }}>PÁGINA {noticiaPage} DE {totalNoticiaPages}</span>
-                <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setNoticiaPage(p => Math.min(totalNoticiaPages, p + 1))} disabled={noticiaPage === totalNoticiaPages}>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  {Array.from({ length: totalNoticiaPages }).map((_, i) => {
+                    const pNum = i + 1;
+                    return (
+                      <button
+                        key={pNum}
+                        type="button"
+                        className={`page-num-btn ${safeNoticiaPage === pNum ? 'active' : ''}`}
+                        onClick={() => setNoticiaPage(pNum)}
+                      >
+                        {pNum}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  className="nb-btn-secondary"
+                  style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }}
+                  onClick={() => setNoticiaPage(p => Math.min(totalNoticiaPages, p + 1))}
+                  disabled={safeNoticiaPage === totalNoticiaPages}
+                >
                   Próxima <ChevronRight size={14} />
                 </button>
               </div>
@@ -2239,7 +2514,7 @@ export default function Home() {
               <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'flex-start', maxWidth: '1120px', margin: '0 auto 2.25rem auto' }}>
                 <div className="nb-tab-group">
                   <button className={`nb-tab-pill ${midiaTab === 'galeria' ? 'active' : ''}`} onClick={() => setMidiaTab('galeria')}>
-                    <Camera size={16} /> Fotografias
+                    <Camera size={16} /> Fotos
                   </button>
                   <button className={`nb-tab-pill ${midiaTab === 'videos' ? 'active' : ''}`} onClick={() => setMidiaTab('videos')}>
                     <Play size={16} /> Vídeos
@@ -2250,11 +2525,18 @@ export default function Home() {
 
             {midiaTab === 'videos' && hasVideos && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '1.75rem', animation: 'fadeIn 0.5s ease' }}>
+                <div className="videos-showcase-list">
                   {currentVideos.length > 0 ? (
                     currentVideos.map((vid, idx) => (
-                      <div key={vid.id || idx} style={{ position: 'relative', width: '100%', maxWidth: '420px', aspectRatio: '16/9', background: '#000', borderRadius: '9px', overflow: 'hidden', boxShadow: '0 20px 45px -12px rgba(0,0,0,0.6)' }}>
-                        <iframe width="100%" height="100%" src={vid.url} title={`Vídeo EDAFS ${idx + 1}`} frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+                      <div key={vid.id || idx} className="video-theater-frame">
+                        <iframe
+                          width="100%"
+                          height="100%"
+                          src={vid.url}
+                          frameBorder="0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
                       </div>
                     ))
                   ) : (
@@ -2263,11 +2545,11 @@ export default function Home() {
                 </div>
                 {totalVideoPages > 1 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={videoPage === 1}>
+                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={safeVideoPage === 1}>
                       <ChevronLeft size={14} /> Anterior
                     </button>
-                    <span style={{ color: '#94a3b8', fontSize: '0.76rem', letterSpacing: '0.12em' }}>PÁGINA {videoPage} DE {totalVideoPages}</span>
-                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.min(totalVideoPages, p + 1))} disabled={videoPage === totalVideoPages}>
+                    <span style={{ color: '#94a3b8', fontSize: '0.76rem', letterSpacing: '0.12em' }}>PÁGINA {safeVideoPage} DE {totalVideoPages}</span>
+                    <button className="nb-btn-secondary" style={{ padding: '0.58rem 1.2rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.min(totalVideoPages, p + 1))} disabled={safeVideoPage === totalVideoPages}>
                       Próxima <ChevronRight size={14} />
                     </button>
                   </div>
@@ -2349,12 +2631,15 @@ export default function Home() {
               </div>
 
               <div className="about-actions-row">
-                <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
-                  Alistamento EDAFS <ArrowUpRight size={16} />
-                </button>
+                {alistamentoAberto && (
+                  <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
+                    Alistamento EDAFS <ArrowUpRight size={16} />
+                  </button>
+                )}
                 <a
                   href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Contato - Site EDAFS')}`}
                   className="nb-btn-secondary"
+                  style={{ gridColumn: alistamentoAberto ? 'auto' : '1 / -1' }}
                 >
                   <Mail size={16} /> Entrar em Contato
                 </a>
@@ -2368,14 +2653,13 @@ export default function Home() {
 
       <PilotBioModal piloto={selectedPiloto} onClose={() => setSelectedPiloto(null)} />
 
-      {/* MODAL HORIZONTAL DE NOTÍCIA COM IMAGEM EM DEGRADÊ */}
-      <div className={`modal-overlay ${selectedNoticia !== null ? 'active' : ''}`} style={{ zIndex: 99999 }} onClick={() => setSelectedNoticia(null)}>
+      <div className={`modal-overlay ${selectedNoticia !== null ? 'active' : ''}`} style={{ zIndex: 99999 }} onClick={handleCloseNoticia}>
         {selectedNoticia && (
           <div className="news-reader-modal" onClick={(e) => e.stopPropagation()}>
             <button
-              onClick={() => setSelectedNoticia(null)}
+              onClick={handleCloseNoticia}
               className="nb-icon-btn"
-              style={{ position: 'absolute', top: '18px', right: '18px', zIndex: 15 }}
+              style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 25 }}
               aria-label="Fechar"
             >
               <X size={18} />
@@ -2387,16 +2671,16 @@ export default function Home() {
                 <span style={{ color: '#64748b' }}>• {selectedNoticia.data}</span>
               </div>
 
-              <h3 style={{ margin: '0 0 1.25rem 0', fontSize: 'clamp(1.5rem, 2.6vw, 2.05rem)', lineHeight: 1.22, color: '#f8fafc' }}>
+              <h3 style={{ margin: '0 0 1.35rem 0', fontSize: 'clamp(1.65rem, 2.8vw, 2.3rem)', lineHeight: 1.2, color: '#f8fafc' }}>
                 {selectedNoticia.titulo}
               </h3>
 
-              <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.98rem', lineHeight: 1.8, whiteSpace: 'pre-line' }}>
+              <p style={{ margin: 0, color: '#cbd5e1', fontSize: '1.02rem', lineHeight: 1.82, whiteSpace: 'pre-line' }}>
                 {selectedNoticia.conteudo}
               </p>
 
               {selectedNoticia.linkExterno && (
-                <div style={{ marginTop: '1.75rem' }}>
+                <div style={{ marginTop: '1.85rem' }}>
                   <button
                     type="button"
                     className="nb-btn-primary"
@@ -2413,12 +2697,50 @@ export default function Home() {
               <img src={selectedNoticia.imagem || img5} alt={selectedNoticia.titulo} />
               <div className="news-reader-fade" />
             </div>
+
+            <div className="news-reader-share-dock">
+              <span style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.12em', marginRight: '0.2rem' }}>
+                Compartilhar
+              </span>
+              <button
+                type="button"
+                className="share-icon-btn"
+                onClick={e => handleShareNoticia(e, selectedNoticia, 'copy')}
+                aria-label="Copiar URL"
+              >
+                {copiedNewsId === (selectedNoticia.id || selectedNoticia.titulo) ? <Check size={15} color="#10b981" /> : <Link2 size={15} />}
+              </button>
+              <button
+                type="button"
+                className="share-icon-btn"
+                onClick={e => handleShareNoticia(e, selectedNoticia, 'whatsapp')}
+                aria-label="WhatsApp"
+              >
+                <WhatsAppSvg />
+              </button>
+              <button
+                type="button"
+                className="share-icon-btn"
+                onClick={e => handleShareNoticia(e, selectedNoticia, 'facebook')}
+                aria-label="Facebook"
+              >
+                <FacebookSvg />
+              </button>
+              <button
+                type="button"
+                className="share-icon-btn"
+                onClick={e => handleShareNoticia(e, selectedNoticia, 'instagram')}
+                aria-label="Instagram"
+              >
+                <InstagramSvg />
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      <div className={`modal-overlay ${isFormModalOpen ? 'active' : ''}`} style={{ zIndex: 9999 }}>
-        <div className="modal-content glass-panel modal-body-scroll" style={{ padding: '2.5rem', maxWidth: '580px', width: '92%', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
+      <div className={`modal-overlay ${isFormModalOpen ? 'active' : ''}`} style={{ zIndex: 9999 }} onClick={() => setIsFormModalOpen(false)}>
+        <div className="modal-content glass-panel modal-body-scroll" style={{ padding: '2.5rem', maxWidth: '580px', width: '92%', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }} onClick={e => e.stopPropagation()}>
           <button onClick={() => setIsFormModalOpen(false)} className="nb-icon-btn" style={{ position: 'absolute', top: '18px', right: '18px' }} aria-label="Fechar">
             <X size={18} />
           </button>

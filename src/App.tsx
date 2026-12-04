@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import Solicitacao from './pages/Solicitacao';
 import A29 from './pages/A29'; 
 import Studio from './pages/Studio';
+import Briefing from './pages/Briefing';
 
 const RotaProtegida = ({ children }: { children: React.ReactNode }) => {
   const [carregando, setCarregando] = useState(true);
@@ -45,15 +46,15 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<Navigate to="/" replace />} />
         
-        {/* Rotas Públicas */}
         <Route path="/solicitacao" element={<Solicitacao />} />
         <Route path="/a29" element={<A29 />} />
 
         <Route path="/intranet" element={<RotaProtegida><Intranet /></RotaProtegida>} />
+        <Route path="/workspace" element={<Navigate to="/intranet" replace />} />
         <Route path="/studio" element={<RotaProtegida><Studio /></RotaProtegida>} />
+        <Route path="/briefing" element={<RotaProtegida><Briefing /></RotaProtegida>} />
         
         <Route path="/login" element={<Login />} />
-        <Route path="/intranet" element={<RotaProtegida><Intranet /></RotaProtegida>} />
         
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
