@@ -6,8 +6,8 @@ import '../App.css';
 import {
   ChevronLeft, ChevronRight, ChevronDown, CheckCircle2, Calendar,
   X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
-  PlaneTakeoff, Play, Camera, History, Plus, Users, ArrowUpRight, Mail,
-  Link2, Share2, Check
+  PlaneTakeoff, Play, Camera, History, Plus, ArrowRight, Mail,
+  Link2, Share2, Check, Info
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
@@ -23,7 +23,7 @@ import a29TopDown from '../images/a-29.png';
 import mfLogo from '../images/mf.png';
 import mfLogo24 from '../images/mf24.png';
 import socialCoverImg from '../images/1.jpg';
-import heroA291 from '../images/A291.png';
+import heroA291 from '../images/voo2.jpg';
 import heroTucano8Jpg from '../images/tucano8.jpg';
 import heroTucano16 from '../images/tucano16.jpg';
 
@@ -61,6 +61,7 @@ interface Piloto {
   id?: string;
   posicao: string;
   nome: string;
+  nomeVisivel?: string;
   cidade?: string;
   uf?: string;
   oculto?: boolean;
@@ -319,6 +320,8 @@ const legalContent = {
 const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: () => void }) => {
   if (!piloto) return null;
 
+  const displayName = piloto.nomeVisivel || piloto.nome;
+
   return (
     <div className="modal-overlay active" style={{ zIndex: 100000 }} onClick={onClose}>
       <div
@@ -366,12 +369,12 @@ const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: ()
               filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))',
               flexShrink: 0
             }}>
-              {getInitials3(piloto.nome)}
+              {getInitials3(displayName)}
             </span>
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minWidth: 0 }}>
               <h3 style={{ margin: 0, fontSize: 'clamp(1.8rem, 4vw, 2.3rem)', color: '#ffffff', fontWeight: 400, lineHeight: 1.15, textShadow: '0 2px 4px rgba(0,0,0,0.8)' }}>
-                {piloto.nome}
+                {displayName}
               </h3>
               <span style={{ color: '#38bdf8', fontWeight: 400, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: '0.82rem', display: 'block', marginTop: '6px' }}>
                 {piloto.patente ? `${piloto.patente} • ` : ''}Fumaça #{piloto.posicao}
@@ -426,14 +429,15 @@ export default function Home() {
   const [activeSection, setActiveSection] = useState('');
 
   const [pilotoTab, setPilotoTab] = useState<'2020' | '2024'>('2024');
-  const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico'>('2024');
+  const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico' | 'observacoes'>('2024');
   const [midiaTab, setMidiaTab] = useState<'videos' | 'galeria'>('galeria');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const [activeSlotPos, setActiveSlotPos] = useState<string | null>(null);
 
   const [agendaPage, setAgendaPage] = useState(1);
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
   const [monthPages, setMonthPages] = useState<Record<string, number>>({});
-  const [expandedAgendaDetails, setExpandedAgendaDetails] = useState<Record<string, boolean>>({});
 
   const [noticiaPage, setNoticiaPage] = useState(1);
   const [videoPage, setVideoPage] = useState(1);
@@ -557,9 +561,11 @@ export default function Home() {
     }
   };
 
-  const toggleAgendaDetails = (key: string) => {
-    setExpandedAgendaDetails(prev => ({ ...prev, [key]: !prev[key] }));
-  };
+  useEffect(() => {
+    const closeSlotPopup = () => setActiveSlotPos(null);
+    window.addEventListener('click', closeSlotPopup);
+    return () => window.removeEventListener('click', closeSlotPopup);
+  }, []);
 
   useEffect(() => {
     if (openedUrlNewsRef.current || dbNoticias.length === 0 || typeof window === 'undefined') return;
@@ -915,6 +921,7 @@ export default function Home() {
   });
 
   const filteredAgenda = dbDemonstracoes.filter(a => {
+    if (agendaTab === 'observacoes') return false;
     const eventTime = parseEventDate(a.dataHora);
     const isPast = eventTime > 0 && eventTime < Date.now();
 
@@ -981,11 +988,6 @@ export default function Home() {
   const startGaleriaIndex = (galeriaPage - 1) * GALERIA_PER_PAGE;
   const currentGaleria = galeriaImagens.slice(startGaleriaIndex, startGaleriaIndex + GALERIA_PER_PAGE);
 
-  const upcomingCount = dbDemonstracoes.filter(a => {
-    const t = parseEventDate(a.dataHora);
-    return t === 0 || t >= Date.now();
-  }).length;
-
   const renderFormationSlot = (posicao: string) => {
     const pilotosSlot = filteredPilotos.filter(p => p.posicao === posicao && !p.oculto);
     const isOccupied = pilotosSlot.length > 0;
@@ -994,8 +996,8 @@ export default function Home() {
     let role = "";
     switch (posicao) {
       case '1': role = 'Líder'; break;
-      case '2': role = 'Posição #2 • Direita'; break;
-      case '3': role = 'Posição #3 • Esquerda'; break;
+      case '2': role = 'Ala Direita'; break;
+      case '3': role = 'Ala Esquerda'; break;
       case '4': role = 'Ferrolho'; break;
       case '5': role = 'Externa Esquerda'; break;
       case '6': role = 'Externa Direita'; break;
@@ -1003,14 +1005,17 @@ export default function Home() {
       default: role = `Posição #${posicao}`;
     }
 
-    const opensToLeft = posicao === '2' || posicao === '6';
+    const opensToLeft = posicao === '3' || posicao === '5';
 
     return (
       <div
-        className={`tatic-slot noselect ${isOccupied ? 'occupied' : 'vacant'}`}
-        onClick={() => {
+        className={`tatic-slot noselect ${isOccupied ? 'occupied' : 'vacant'} ${activeSlotPos === posicao ? 'force-open' : ''}`}
+        onClick={(e) => {
+          e.stopPropagation();
           if (pilotosSlot.length === 1) {
             setSelectedPiloto(pilotosSlot[0]);
+          } else if (pilotosSlot.length > 1) {
+            setActiveSlotPos(prev => (prev === posicao ? null : posicao));
           } else if (canEnlistSlot) {
             setIsFormModalOpen(true);
           }
@@ -1057,34 +1062,75 @@ export default function Home() {
         </div>
 
         <div className={`slot-info ${opensToLeft ? 'slot-left' : 'slot-right'}`}>
-          {isOccupied ? pilotosSlot.map((piloto, idx) => {
-            const patenteAbbr = getPatenteAbbr(piloto.patente);
-            return (
-              <div
-                key={idx}
-                className="bio-card"
-                onClick={(e) => { e.stopPropagation(); setSelectedPiloto(piloto); }}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className="bio-text">
-                  <span style={{ fontSize: '0.98rem', fontFamily: '"Regular", Arial, sans-serif', fontWeight: 400, color: '#f8fafc', letterSpacing: '0.02em', lineHeight: 1.2 }}>
-                    {patenteAbbr ? `${patenteAbbr} ` : ''}{piloto.nome}
-                  </span>
-                  <span style={{ fontSize: '0.68rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 400, marginTop: '4px' }}>
-                    #{posicao} • {role}
-                  </span>
-                  {piloto.cidade && (
-                    <span style={{ fontSize: '0.72rem', color: '#cbd5e1', opacity: 0.85, marginTop: '2px' }}>
-                      {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
-                    </span>
-                  )}
+          {isOccupied ? (
+            pilotosSlot.length === 1 ? (
+              (() => {
+                const piloto = pilotosSlot[0];
+                const patenteAbbr = getPatenteAbbr(piloto.patente);
+                const displayName = piloto.nomeVisivel || piloto.nome;
+                return (
+                  <div
+                    className="bio-card"
+                    onClick={(e) => { e.stopPropagation(); setSelectedPiloto(piloto); }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="bio-text">
+                      <span style={{ fontSize: '0.98rem', fontFamily: '"Regular", Arial, sans-serif', fontWeight: 400, color: '#f8fafc', letterSpacing: '0.02em', lineHeight: 1.2 }}>
+                        {patenteAbbr ? `${patenteAbbr} ` : ''}{displayName}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 400, marginTop: '4px' }}>
+                        #{posicao} • {role}
+                      </span>
+                      {piloto.cidade && (
+                        <span style={{ fontSize: '0.72rem', color: '#cbd5e1', opacity: 0.85, marginTop: '2px' }}>
+                          {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <div className="bio-plus-badge">
+                      <Plus size={16} strokeWidth={2} />
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="bio-multi-panel" onClick={(e) => e.stopPropagation()}>
+                <div className="bio-multi-header">
+                  <span>#{posicao} • {role}</span>
+                  <span>{pilotosSlot.length} pilotos</span>
                 </div>
-                <div className="bio-plus-badge">
-                  <Plus size={16} strokeWidth={2} />
-                </div>
+                {pilotosSlot.map((piloto, idx) => {
+                  const patenteAbbr = getPatenteAbbr(piloto.patente);
+                  const displayName = piloto.nomeVisivel || piloto.nome;
+                  return (
+                    <div
+                      key={piloto.id || idx}
+                      className="bio-multi-item"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPiloto(piloto);
+                        setActiveSlotPos(null);
+                      }}
+                    >
+                      <div className="bio-text">
+                        <span style={{ fontSize: '0.94rem', color: '#f8fafc', lineHeight: 1.2 }}>
+                          {patenteAbbr ? `${patenteAbbr} ` : ''}{displayName}
+                        </span>
+                        {piloto.cidade && (
+                          <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '2px' }}>
+                            {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
+                          </span>
+                        )}
+                      </div>
+                      <div className="bio-plus-badge" style={{ width: '28px', height: '28px' }}>
+                        <Plus size={14} strokeWidth={2} />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          }) : canEnlistSlot ? (
+            )
+          ) : canEnlistSlot ? (
             <div
               className="bio-card recruit-card"
               onClick={(e) => { e.stopPropagation(); setIsFormModalOpen(true); }}
@@ -1095,17 +1141,17 @@ export default function Home() {
                   Pode ser você
                 </span>
                 <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '4px' }}>
-                  Posição #{posicao} • Aliste-se
+                  #{posicao} • Aliste-se
                 </span>
               </div>
-              <div className="bio-plus-badge" style={{ background: 'rgba(234, 179, 8, 0.18)', color: '#fde047' }}>
-                <ArrowUpRight size={16} strokeWidth={2} />
+              <div className="bio-plus-badge" style={{ background: 'rgba(234, 179, 8, 0.16)', color: '#fde047' }}>
+                <ArrowRight size={16} strokeWidth={2} className="btn-arrow-icon" />
               </div>
             </div>
           ) : (
             <div className="bio-card empty-card">
               <span style={{ fontSize: '0.82rem', fontFamily: '"Regular", sans-serif', fontWeight: 400, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                Posição #{posicao} • Disponível
+                #{posicao} • Disponível
               </span>
             </div>
           )}
@@ -1224,13 +1270,18 @@ export default function Home() {
           box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
         }
 
+        .btn-arrow-icon {
+          transition: transform 0.22s ease;
+          flex-shrink: 0;
+        }
+
         .nb-btn-primary {
           display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 0.65rem;
           padding: 0.85rem 1.4rem;
-          background: #0ea5e9;
+          background: #0369a1;
           color: #ffffff !important;
           text-decoration: none !important;
           border: none;
@@ -1241,6 +1292,13 @@ export default function Home() {
           letter-spacing: 0.08em;
           text-transform: uppercase;
           white-space: nowrap;
+          transition: background 0.2s ease;
+        }
+        .nb-btn-primary:hover:not(:disabled) {
+          background: #0284c7;
+        }
+        .nb-btn-primary:hover:not(:disabled) .btn-arrow-icon {
+          transform: translateX(3px);
         }
         .nb-btn-primary:disabled {
           opacity: 0.35;
@@ -1253,8 +1311,8 @@ export default function Home() {
           justify-content: center;
           gap: 0.6rem;
           padding: 0.85rem 1.4rem;
-          background: #1e293b;
-          color: #e2e8f0 !important;
+          background: #172133;
+          color: #cbd5e1 !important;
           text-decoration: none !important;
           border: none;
           border-radius: 8px;
@@ -1264,6 +1322,11 @@ export default function Home() {
           letter-spacing: 0.08em;
           text-transform: uppercase;
           white-space: nowrap;
+          transition: background 0.2s ease, color 0.2s ease;
+        }
+        .nb-btn-secondary:hover:not(:disabled) {
+          background: #1e293b;
+          color: #f8fafc !important;
         }
         .nb-btn-secondary:disabled {
           opacity: 0.32;
@@ -1281,7 +1344,7 @@ export default function Home() {
           display: inline-flex;
           align-items: center;
           gap: 0.45rem;
-          background: #0f172a;
+          background: #0d1526;
           padding: 0.35rem;
           border-radius: 10px;
           flex-wrap: wrap;
@@ -1302,14 +1365,14 @@ export default function Home() {
           gap: 0.5rem;
         }
         .nb-tab-pill.active {
-          background: #1e293b;
+          background: #18253d;
           color: #38bdf8;
         }
 
         .nb-choice-btn {
           flex: 1;
           padding: 0.78rem 0.9rem;
-          background: #1e293b;
+          background: #172133;
           border: none;
           border-radius: 8px;
           color: #94a3b8;
@@ -1323,12 +1386,12 @@ export default function Home() {
           justify-content: center;
         }
         .nb-choice-btn.active {
-          background: #0ea5e9;
+          background: #0369a1;
           color: #ffffff;
         }
 
         .nb-icon-btn {
-          background: rgba(15, 23, 42, 0.88);
+          background: #0f172a;
           border: none;
           color: #e2e8f0;
           width: 38px;
@@ -1340,7 +1403,7 @@ export default function Home() {
         }
 
         .nb-inline-btn {
-          background: #172554;
+          background: rgba(14, 165, 233, 0.12);
           border: none;
           padding: 0.48rem 0.95rem;
           border-radius: 6px;
@@ -1352,7 +1415,15 @@ export default function Home() {
           text-transform: uppercase;
           display: inline-flex;
           align-items: center;
-          gap: 0.4rem;
+          gap: 0.45rem;
+          transition: background 0.2s ease, color 0.2s ease;
+        }
+        .news-uniform-card:hover .nb-inline-btn {
+          background: rgba(14, 165, 233, 0.2);
+          color: #7dd3fc;
+        }
+        .news-uniform-card:hover .nb-inline-btn .btn-arrow-icon {
+          transform: translateX(3px);
         }
 
         .share-icon-btn {
@@ -1368,22 +1439,22 @@ export default function Home() {
         }
         .share-icon-btn:hover {
           transform: translateY(-2px);
-          filter: brightness(1.12);
+          filter: brightness(1.08);
         }
         .share-btn-copy {
           background: #1e293b;
           color: #e2e8f0;
         }
         .share-btn-whatsapp {
-          background: #25D366;
+          background: #1da851;
           color: #ffffff;
         }
         .share-btn-facebook {
-          background: #1877F2;
+          background: #1666d1;
           color: #ffffff;
         }
         .share-btn-instagram {
-          background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+          background: linear-gradient(45deg, #d9822b 0%, #c95832 30%, #bd223a 65%, #9e1672 100%);
           color: #ffffff;
         }
 
@@ -1391,7 +1462,7 @@ export default function Home() {
           width: 34px;
           height: 34px;
           border-radius: 7px;
-          background: rgba(15, 23, 42, 0.75);
+          background: #0f172a;
           color: #94a3b8;
           border: none;
           display: inline-flex;
@@ -1400,7 +1471,7 @@ export default function Home() {
           font-size: 0.8rem;
         }
         .page-num-btn.active {
-          background: #0ea5e9;
+          background: #0369a1;
           color: #ffffff;
         }
 
@@ -1408,8 +1479,9 @@ export default function Home() {
           z-index: 1;
           transition: z-index 0s;
         }
-        .tatic-slot:hover {
-          z-index: 60;
+        .tatic-slot:hover,
+        .tatic-slot.force-open {
+          z-index: 80;
         }
 
         .tatic-plane {
@@ -1438,16 +1510,17 @@ export default function Home() {
         .slot-info {
           opacity: 0;
           visibility: hidden;
-          transform: translateY(8px) scale(0.97);
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          transform: translateY(-50%) scale(0.97);
+          transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s ease;
           position: absolute;
-          z-index: 100;
+          top: 50%;
+          z-index: 120;
           pointer-events: none;
           display: flex;
           flex-direction: column;
           align-items: stretch;
-          gap: 0.55rem;
-          min-width: 265px;
+          min-width: 245px;
+          max-width: 310px;
           width: max-content;
         }
 
@@ -1456,21 +1529,22 @@ export default function Home() {
           position: absolute;
           top: -12px;
           bottom: -12px;
-          width: 44px;
+          width: 48px;
         }
 
-        .tatic-slot:hover .slot-info {
+        .tatic-slot:hover .slot-info,
+        .tatic-slot.force-open .slot-info {
           opacity: 1;
           visibility: visible;
-          transform: translateY(0) scale(1);
+          transform: translateY(-50%) scale(1);
           pointer-events: auto;
         }
 
-        .slot-right { left: calc(50% + 128px); }
-        .slot-right::before { left: -44px; }
+        .slot-right { left: calc(50% + 108px); }
+        .slot-right::before { left: -48px; }
 
-        .slot-left { right: calc(50% + 128px); }
-        .slot-left::before { right: -44px; }
+        .slot-left { right: calc(50% + 108px); }
+        .slot-left::before { right: -48px; }
 
         .bio-card {
           display: flex;
@@ -1478,10 +1552,8 @@ export default function Home() {
           justify-content: space-between;
           gap: 1rem;
           width: 100%;
-          min-width: 265px;
-          background: rgba(15, 23, 42, 0.88);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
+          min-width: 245px;
+          background: #0d1526;
           border: none !important;
           outline: none !important;
           border-left: 3px solid #38bdf8 !important;
@@ -1489,11 +1561,14 @@ export default function Home() {
           padding: 0.8rem 1rem 0.8rem 1.15rem;
           white-space: nowrap;
           pointer-events: auto;
-          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+          box-shadow: 0 18px 38px rgba(0, 0, 0, 0.65);
         }
 
         .bio-card.recruit-card {
           border-left: 3px solid #eab308 !important;
+        }
+        .bio-card.recruit-card:hover .btn-arrow-icon {
+          transform: translateX(3px);
         }
         .slot-left .bio-card.recruit-card {
           border: none !important;
@@ -1502,10 +1577,10 @@ export default function Home() {
 
         .bio-card.empty-card {
           justify-content: center;
-          min-width: 210px;
+          min-width: 200px;
           border: none !important;
           border-left: 3px solid #475569 !important;
-          background: rgba(15, 23, 42, 0.82);
+          background: #0d1526;
           padding: 0.7rem 1.1rem;
         }
 
@@ -1515,6 +1590,57 @@ export default function Home() {
           padding: 0.8rem 1.15rem 0.8rem 1rem;
           border: none !important;
           border-right: 3px solid #38bdf8 !important;
+        }
+
+        .bio-multi-panel {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          min-width: 260px;
+          background: #0d1526;
+          border-left: 3px solid #38bdf8;
+          border-radius: 10px;
+          overflow: hidden;
+          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72);
+          pointer-events: auto;
+        }
+        .slot-left .bio-multi-panel {
+          border-left: none;
+          border-right: 3px solid #38bdf8;
+        }
+        .bio-multi-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          padding: 0.55rem 0.95rem;
+          background: rgba(56, 189, 248, 0.1);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          font-size: 0.68rem;
+          color: #38bdf8;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          white-space: nowrap;
+        }
+        .bio-multi-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.9rem;
+          padding: 0.7rem 0.95rem;
+          cursor: pointer;
+          transition: background 0.18s ease;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          white-space: nowrap;
+        }
+        .bio-multi-item:last-child {
+          border-bottom: none;
+        }
+        .bio-multi-item:hover {
+          background: rgba(56, 189, 248, 0.1);
+        }
+        .slot-left .bio-multi-item {
+          flex-direction: row-reverse;
         }
 
         .bio-text {
@@ -1530,7 +1656,7 @@ export default function Home() {
           width: 32px;
           height: 32px;
           border-radius: 7px;
-          background: rgba(56, 189, 248, 0.16);
+          background: rgba(56, 189, 248, 0.14);
           border: none;
           display: flex;
           align-items: center;
@@ -1588,55 +1714,65 @@ export default function Home() {
         .bf-action-card {
           display: flex;
           align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
           background: #0d1526;
           border: none;
           border-left: 3px solid #38bdf8;
           border-radius: 9px;
-          min-width: 270px;
-          height: 70px;
+          min-width: 220px;
+          height: 54px;
+          padding: 0 1.25rem;
           cursor: pointer;
-          flex: 1 1 280px;
+          flex: 1 1 240px;
           position: relative;
           overflow: hidden;
-          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+          box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
+          transition: transform 0.2s ease, background 0.2s ease;
         }
-        .bf-action-card-icon {
-          width: 60px;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: rgba(14, 165, 233, 0.1);
-          color: #38bdf8;
-          flex-shrink: 0;
+        .bf-action-card:hover {
+          transform: translateY(-2px);
         }
-        .bf-action-card-content {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          padding: 0 1rem;
-          flex-grow: 1;
+        .bf-action-card:hover .bf-card-arrow {
+          transform: translateX(4px);
         }
+
+        .bf-action-card.card-green {
+          border-left-color: #10b981;
+          background: linear-gradient(90deg, rgba(16, 185, 129, 0.16) 0%, #0d1526 72%);
+        }
+        .bf-action-card.card-green:hover {
+          background: linear-gradient(90deg, rgba(16, 185, 129, 0.24) 0%, #101b30 78%);
+        }
+
+        .bf-action-card.card-blue {
+          border-left-color: #0ea5e9;
+          background: linear-gradient(90deg, rgba(14, 165, 233, 0.16) 0%, #0d1526 72%);
+        }
+        .bf-action-card.card-blue:hover {
+          background: linear-gradient(90deg, rgba(14, 165, 233, 0.24) 0%, #101b30 78%);
+        }
+
+        .bf-action-card.card-yellow {
+          border-left-color: #eab308;
+          background: linear-gradient(90deg, rgba(234, 179, 8, 0.16) 0%, #0d1526 72%);
+        }
+        .bf-action-card.card-yellow:hover {
+          background: linear-gradient(90deg, rgba(234, 179, 8, 0.24) 0%, #101b30 78%);
+        }
+
         .bf-action-card-title {
-          color: #f8fafc;
-          font-size: 0.86rem;
+          color: #f1f5f9;
+          font-size: 0.85rem;
           font-family: "Regular", sans-serif;
           font-weight: 400;
           text-transform: uppercase;
-          letter-spacing: 0.08em;
+          letter-spacing: 0.1em;
           line-height: 1.2;
         }
-        .bf-action-card-subtitle {
-          color: #94a3b8;
-          font-size: 0.68rem;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-top: 3px;
-          font-weight: 400;
-        }
         .bf-card-arrow {
-          color: #64748b;
-          margin-right: 1rem;
+          flex-shrink: 0;
+          transition: transform 0.22s ease;
         }
 
         .agenda-month-header {
@@ -1653,59 +1789,27 @@ export default function Home() {
           cursor: pointer;
         }
 
-        .agenda-card-wrapper {
-          display: flex;
-          flex-direction: column;
-          border-radius: 7px;
-          overflow: hidden;
-        }
-
         .agenda-card {
           border-radius: 7px;
         }
 
-        .agenda-details-btn {
-          opacity: 0;
-          pointer-events: none;
-          background: rgba(56, 189, 248, 0.14);
-          color: #38bdf8;
-          border: none;
-          border-radius: 6px;
-          padding: 0.32rem 0.68rem;
-          font-size: 0.7rem;
-          text-transform: uppercase;
-          letter-spacing: 0.08em;
-          display: inline-flex;
-          align-items: center;
-          gap: 0.3rem;
-          transition: opacity 0.2s ease, background 0.2s ease;
+        .agenda-obs-panel {
+          background: #0d1526;
+          border-left: 3px solid #38bdf8;
+          border-radius: 9px;
+          padding: 1.75rem 2rem;
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+          animation: fadeIn 0.25s ease;
         }
-        .agenda-card:hover .agenda-details-btn,
-        .agenda-details-btn.open {
-          opacity: 1;
-          pointer-events: auto;
-        }
-        .agenda-details-btn:hover {
-          background: rgba(56, 189, 248, 0.25);
-        }
-
-        .agenda-details-box {
-          background: rgba(10, 16, 31, 0.72);
-          border-left: 3px solid rgba(56, 189, 248, 0.45);
-          padding: 0.85rem 1.25rem;
-          margin-top: 2px;
-          border-radius: 0 0 7px 7px;
-          animation: fadeIn 0.2s ease;
-        }
-        .agenda-details-list {
+        .agenda-obs-list {
           margin: 0;
-          padding-left: 1.1rem;
+          padding-left: 1.2rem;
           color: #cbd5e1;
-          font-size: 0.84rem;
-          line-height: 1.65;
+          font-size: 0.94rem;
+          line-height: 1.8;
           display: flex;
           flex-direction: column;
-          gap: 0.25rem;
+          gap: 0.55rem;
         }
 
         .news-uniform-grid {
@@ -1813,9 +1917,7 @@ export default function Home() {
           display: inline-flex;
           align-items: center;
           gap: 0.5rem;
-          background: rgba(10, 16, 31, 0.88);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
+          background: #0a101f;
           padding: 0.5rem 0.7rem 0.5rem 0.95rem;
           border-radius: 11px;
           box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
@@ -1862,11 +1964,31 @@ export default function Home() {
           width: 100%;
           display: flex;
         }
-        .about-image-frame img {
+        .about-image-frame > img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
+        }
+
+        .about-badge-overlay {
+          position: absolute;
+          bottom: 1rem;
+          left: 1rem;
+          right: 1rem;
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          z-index: 3;
+          pointer-events: none;
+        }
+        .about-badge-logo {
+          width: 44px !important;
+          height: 44px !important;
+          object-fit: contain !important;
+          flex-shrink: 0;
+          display: block;
+          filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
         }
 
         .about-specs-strip {
@@ -1914,7 +2036,7 @@ export default function Home() {
           letter-spacing: 0.02em;
           cursor: pointer;
         }
-        .nav-link.active { color: #0ea5e9; }
+        .nav-link.active { color: #38bdf8; }
 
         .mobile-toggle { display: none; background: transparent; border: none; color: #f8fafc; cursor: pointer; }
         .mobile-menu {
@@ -1924,7 +2046,7 @@ export default function Home() {
           width: 100%;
           max-height: 95vh;
           padding: 6rem 2rem 2rem;
-          background: #0f172a;
+          background: #0b1222;
           z-index: 99;
           display: flex;
           flex-direction: column;
@@ -1938,7 +2060,7 @@ export default function Home() {
         }
         .mobile-menu.open { transform: translateY(0); }
         .mobile-menu a, .mobile-menu span { color: #f8fafc; font-size: 1.25rem; text-decoration: none; font-weight: 400; cursor: pointer; }
-        .mobile-menu .active { color: #0ea5e9; }
+        .mobile-menu .active { color: #38bdf8; }
 
         .reveal-on-scroll { opacity: 0; transform: translateY(30px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
         .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); }
@@ -1958,7 +2080,7 @@ export default function Home() {
         .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
         .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; }
         .footer-pills { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
-        .footer-pill { background: #1e293b; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
+        .footer-pill { background: #172133; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
         .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 4rem; padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; max-width: 1200px; margin-left: auto; margin-right: auto; }
         .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
 
@@ -2002,7 +2124,7 @@ export default function Home() {
           width: 46px;
           height: 46px;
           border-radius: 8px;
-          background: #1e293b;
+          background: #172133;
           border: none;
           color: #ffffff;
           display: flex;
@@ -2025,11 +2147,6 @@ export default function Home() {
         }
 
         @media (max-width: 900px) {
-          .agenda-details-btn {
-            opacity: 1;
-            pointer-events: auto;
-          }
-
           .news-reader-modal {
             grid-template-columns: 1fr;
             display: flex;
@@ -2067,13 +2184,14 @@ export default function Home() {
             top: 94% !important;
             transform: translateX(-50%) !important;
             width: max-content !important;
-            min-width: 240px !important;
+            min-width: 245px !important;
           }
           .slot-info::before {
             display: none !important;
           }
-          .tatic-slot:hover .slot-info {
-            transform: translate(-50%, 16px) !important;
+          .tatic-slot:hover .slot-info,
+          .tatic-slot.force-open .slot-info {
+            transform: translate(-50%, 14px) !important;
           }
           .bio-card, .slot-left .bio-card, .slot-right .bio-card {
             flex-direction: row !important;
@@ -2083,6 +2201,13 @@ export default function Home() {
             white-space: nowrap !important;
             border: none !important;
             border-left: 3px solid #38bdf8 !important;
+          }
+          .slot-left .bio-multi-panel {
+            border-right: none !important;
+            border-left: 3px solid #38bdf8 !important;
+          }
+          .slot-left .bio-multi-item {
+            flex-direction: row !important;
           }
           .slot-left .bio-card.recruit-card, .slot-right .bio-card.recruit-card {
             border: none !important;
@@ -2110,12 +2235,22 @@ export default function Home() {
             min-height: 230px;
             flex: none;
           }
-          .about-image-frame img {
+          .about-image-frame > img {
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
             object-fit: cover;
+          }
+          .about-badge-overlay {
+            bottom: 0.85rem;
+            left: 0.85rem;
+            right: 0.85rem;
+            gap: 0.65rem;
+          }
+          .about-badge-logo {
+            width: 36px !important;
+            height: 36px !important;
           }
 
           .footer-grid { grid-template-columns: 1fr; }
@@ -2154,7 +2289,7 @@ export default function Home() {
             grid-template-columns: 1fr;
           }
           .form-two-cols { grid-template-columns: 1fr; }
-          .bf-action-card { max-width: 100%; min-width: 0; }
+          .bf-action-card { max-width: 100%; min-width: 0; height: 50px; padding: 0 1.1rem; }
           .about-specs-strip {
             grid-template-columns: 1fr;
           }
@@ -2265,37 +2400,23 @@ export default function Home() {
 
       <div className="hero-below-dock reveal-on-scroll">
         <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', justifyContent: 'center', paddingBottom: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          {alistamentoAberto && (
-            <div className="bf-action-card" onClick={() => setIsFormModalOpen(true)}>
-              <div className="bf-action-card-icon"><Users size={22} /></div>
-              <div className="bf-action-card-content">
-                <span className="bf-action-card-title">Processo Seletivo</span>
-                <span className="bf-action-card-subtitle">Inscrições abertas para pilotos</span>
-              </div>
-              <ArrowUpRight size={17} className="bf-card-arrow" />
+          {hasNoticias && (
+            <div className="bf-action-card card-green" onClick={() => scrollToSection('noticias')}>
+              <span className="bf-action-card-title">Notícias</span>
+              <ArrowRight size={16} color="#10b981" strokeWidth={2} className="bf-card-arrow" />
             </div>
           )}
 
           {solicitacaoAberta && (
-            <div className="bf-action-card" onClick={() => navigate('/solicitacao')}>
-              <div className="bf-action-card-icon"><PlaneTakeoff size={22} /></div>
-              <div className="bf-action-card-content">
-                <span className="bf-action-card-title">Solicitar Demonstração</span>
-                <span className="bf-action-card-subtitle">Convide o esquadrão para seu evento</span>
-              </div>
-              <ArrowUpRight size={17} className="bf-card-arrow" />
+            <div className="bf-action-card card-blue" onClick={() => navigate('/solicitacao')}>
+              <span className="bf-action-card-title">Solicitar Demonstração</span>
+              <ArrowRight size={16} color="#38bdf8" strokeWidth={2} className="bf-card-arrow" />
             </div>
           )}
 
-          <div className="bf-action-card" onClick={() => scrollToSection('agenda')}>
-            <div className="bf-action-card-icon"><Calendar size={22} /></div>
-            <div className="bf-action-card-content">
-              <span className="bf-action-card-title">Agenda Oficial</span>
-              <span className="bf-action-card-subtitle">
-                {upcomingCount > 0 ? `${upcomingCount} demonstrações na agenda` : 'Consulte as próximas datas'}
-              </span>
-            </div>
-            <ArrowUpRight size={17} className="bf-card-arrow" />
+          <div className="bf-action-card card-yellow" onClick={() => scrollToSection('agenda')}>
+            <span className="bf-action-card-title">Agenda Oficial</span>
+            <ArrowRight size={16} color="#eab308" strokeWidth={2} className="bf-card-arrow" />
           </div>
         </div>
       </div>
@@ -2361,7 +2482,7 @@ export default function Home() {
                   </>
                 ) : (
                   <button
-                    className={`nb-tab-pill ${agendaTab !== 'historico' ? 'active' : ''}`}
+                    className={`nb-tab-pill ${agendaTab !== 'historico' && agendaTab !== 'observacoes' ? 'active' : ''}`}
                     onClick={() => { setAgendaTab(mostrarFS24 ? '2024' : '2020'); setAgendaPage(1); }}
                   >
                     <Calendar size={15} /> Próximas datas
@@ -2370,10 +2491,24 @@ export default function Home() {
                 <button className={`nb-tab-pill ${agendaTab === 'historico' ? 'active' : ''}`} onClick={() => { setAgendaTab('historico'); setAgendaPage(1); }}>
                   <History size={15} /> Histórico
                 </button>
+                <button className={`nb-tab-pill ${agendaTab === 'observacoes' ? 'active' : ''}`} onClick={() => setAgendaTab('observacoes')}>
+                  <Info size={15} /> Observações
+                </button>
               </div>
             </div>
 
-            {Object.keys(groupedAgenda).length > 0 ? (
+            {agendaTab === 'observacoes' ? (
+              <div className="agenda-obs-panel">
+                <span style={{ display: 'block', fontSize: '0.74rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.14em', marginBottom: '0.85rem' }}>
+                  Informações Operacionais
+                </span>
+                <ul className="agenda-obs-list">
+                  <li>Todos os horários divulgados na agenda seguem o fuso oficial de Brasília (BRT / GMT-3).</li>
+                  <li>As apresentações dentro do simulador ocorrem sempre em período diurno, utilizando condições meteorológicas reais.</li>
+                  <li>A programação está sujeita a alterações ou cancelamento sem aviso prévio.</li>
+                </ul>
+              </div>
+            ) : Object.keys(groupedAgenda).length > 0 ? (
               Object.keys(groupedAgenda).map(month => {
                 const itemsInMonth = groupedAgenda[month];
                 const canCollapse = itemsInMonth.length > 4;
@@ -2426,66 +2561,38 @@ export default function Home() {
 
                           const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
                           const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
-                          const detailKey = dem.id || `${month}-${idx}`;
-                          const isDetailsOpen = Boolean(expandedAgendaDetails[detailKey]);
 
                           return (
-                            <div key={detailKey} className="agenda-card-wrapper">
-                              <div
-                                className="agenda-card"
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  alignItems: 'center',
-                                  gap: '0.75rem',
-                                  flexWrap: 'wrap',
-                                  background: `linear-gradient(90deg, ${statusColor}16 0%, rgba(15,23,42,0.48) 100%)`,
-                                  borderLeft: `3px solid ${statusColor}`,
-                                  padding: '0.68rem 1.15rem',
-                                  opacity: agendaTab === 'historico' ? 0.75 : 1
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
-                                  <span style={{ fontSize: '0.88rem', color: '#ffffff' }}>
-                                    {datePart}{timePart}
-                                  </span>
-                                  <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.8rem' }}>•</span>
-                                  <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>
-                                    {dem.cidade}
-                                  </span>
-                                </div>
-
-                                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginLeft: 'auto' }}>
-                                  <button
-                                    type="button"
-                                    className={`agenda-details-btn ${isDetailsOpen ? 'open' : ''}`}
-                                    onClick={() => toggleAgendaDetails(detailKey)}
-                                  >
-                                    <span>Detalhes</span>
-                                    <ChevronDown
-                                      size={13}
-                                      style={{
-                                        transform: isDetailsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                                        transition: 'transform 0.2s ease'
-                                      }}
-                                    />
-                                  </button>
-
-                                  <span style={{ color: statusColor, fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                                    {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISTO' : dem.status)}
-                                  </span>
-                                </div>
+                            <div
+                              key={dem.id || idx}
+                              className="agenda-card"
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '0.75rem',
+                                flexWrap: 'wrap',
+                                background: `linear-gradient(90deg, ${statusColor}14 0%, rgba(15,23,42,0.5) 100%)`,
+                                borderLeft: `3px solid ${statusColor}`,
+                                padding: '0.68rem 1.15rem',
+                                opacity: agendaTab === 'historico' ? 0.75 : 1
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
+                                <span style={{ fontSize: '0.88rem', color: '#ffffff' }}>
+                                  {datePart}{timePart}
+                                </span>
+                                <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.8rem' }}>•</span>
+                                <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>
+                                  {dem.cidade}
+                                </span>
                               </div>
 
-                              {isDetailsOpen && (
-                                <div className="agenda-details-box">
-                                  <ul className="agenda-details-list">
-                                    <li>O horário representado é no horário oficial de Brasília (GMT-3).</li>
-                                    <li>A demonstração pode ser cancelada sem aviso prévio.</li>
-                                    <li>Os horários da demonstração dentro do simulador ocorrem sempre durante o dia, considerando sempre o clima real.</li>
-                                  </ul>
-                                </div>
-                              )}
+                              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginLeft: 'auto' }}>
+                                <span style={{ color: statusColor, fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                                  {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISTO' : dem.status)}
+                                </span>
+                              </div>
                             </div>
                           );
                         })}
@@ -2541,7 +2648,7 @@ export default function Home() {
               </div>
             )}
 
-            {totalAgendaPages > 1 && (
+            {agendaTab !== 'observacoes' && totalAgendaPages > 1 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                 <button className="nb-btn-secondary" style={{ padding: '0.52rem 1.1rem', fontSize: '0.74rem' }} onClick={() => setAgendaPage(p => Math.max(1, p - 1))} disabled={safeAgendaPage === 1}>
                   <ChevronLeft size={14} /> Anterior
@@ -2590,7 +2697,7 @@ export default function Home() {
 
                     <div style={{ paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                       <span className="nb-inline-btn">
-                        Ler matéria <ArrowUpRight size={14} />
+                        Ler matéria <ArrowRight size={14} className="btn-arrow-icon" />
                       </span>
                     </div>
                   </div>
@@ -2733,15 +2840,13 @@ export default function Home() {
 
           <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
             <div className="about-image-frame">
-              <img src={img2} alt="" />
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 45%, rgba(3,7,18,0.92) 100%)', pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', bottom: '1rem', left: '1rem', right: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-                  <img src={logoImage} alt="Brasão EDAFS" style={{ height: '42px', width: 'auto', flexShrink: 0 }} />
-                  <div style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: '0.95rem', color: '#ffffff', letterSpacing: '0.04em' }}>Sobre Nós</span>
-                    <span style={{ display: 'block', fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Esquadrilha da Fumaça - FLIGHT SIMULATOR</span>
-                  </div>
+              <img src={img2} alt="Esquadrão EDAFS em formação" />
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 42%, rgba(3,7,18,0.92) 100%)', pointerEvents: 'none' }} />
+              <div className="about-badge-overlay">
+                <img src={logoImage} alt="Brasão EDAFS" className="about-badge-logo" />
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: '0.92rem', color: '#ffffff', letterSpacing: '0.04em', lineHeight: 1.2 }}>ESQUADRÃO EDAFS</span>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '2px' }}>Esquadrilha da Fumaça FS</span>
                 </div>
               </div>
             </div>
@@ -2773,7 +2878,7 @@ export default function Home() {
               <div className="about-actions-row">
                 {alistamentoAberto && (
                   <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
-                    Alistamento EDAFS <ArrowUpRight size={16} />
+                    Alistamento EDAFS <ArrowRight size={16} className="btn-arrow-icon" />
                   </button>
                 )}
                 <a
@@ -2827,7 +2932,7 @@ export default function Home() {
                     style={{ padding: '0.68rem 1.35rem', fontSize: '0.78rem' }}
                     onClick={() => window.open(selectedNoticia.linkExterno, '_blank', 'noopener,noreferrer')}
                   >
-                    Acessar Link <ArrowUpRight size={14} />
+                    Acessar Link <ArrowRight size={14} className="btn-arrow-icon" />
                   </button>
                 </div>
               )}
@@ -2925,12 +3030,14 @@ export default function Home() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>ID no Discord *</label>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+                    Usuário do Discord <span style={{ color: '#64748b', fontSize: '0.72rem' }}>(ex: @seunome)</span> *
+                  </label>
                   <input
                     required
                     type="text"
                     className="modern-input"
-                    placeholder="Seu usuário ou ID no Discord"
+                    placeholder="Ex: @joaosilva"
                     value={discord}
                     onChange={e => setDiscord(e.target.value)}
                   />
@@ -2998,7 +3105,9 @@ export default function Home() {
                   disabled={isSubmitting || !isFormReady}
                   style={{ width: '100%', marginTop: '1rem', padding: '1rem' }}
                 >
-                  {isSubmitting ? 'ENVIANDO...' : 'Enviar Inscrição'}
+                  {isSubmitting ? 'ENVIANDO...' : (
+                    <>Enviar Inscrição <ArrowRight size={16} className="btn-arrow-icon" /></>
+                  )}
                 </button>
               </form>
             </div>
