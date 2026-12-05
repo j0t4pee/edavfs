@@ -57,6 +57,8 @@ interface PresenceMember {
 }
 
 const FALLBACK_MAPBOX_TOKEN = "";
+const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutos
+const INACTIVITY_WARN_MS = 14 * 60 * 1000;  // Aviso com 14 minutos (falta 1 min)
 
 const getMapboxToken = (): string => {
   const token = process.env.REACT_APP_MAPBOX_TOKEN || FALLBACK_MAPBOX_TOKEN;
@@ -158,6 +160,7 @@ export default function Briefing() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchingLoc, setSearchingLoc] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [idleWarning, setIdleWarning] = useState(false);
 
   const mapDivRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -169,13 +172,33 @@ export default function Briefing() {
   const lastMoveSyncRef = useRef(0);
   const rotateDragRef = useRef<{ active: boolean; startX: number; startY: number; startBearing: number; startPitch: number } | null>(null);
 
+  const lastActivityRef = useRef<number>(Date.now());
+  const isPresenterRef = useRef<boolean>(false);
+  const sessionExpiredRef = useRef<boolean>(false);
+
   const isPresenter = Boolean(currentUser && roomState.presenterUid === currentUser.uid);
   const isAdmin = currentUser?.role?.toLowerCase() === 'admin';
+
+  useEffect(() => {
+    isPresenterRef.current = isPresenter;
+  }, [isPresenter]);
 
   const notify = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3000);
   };
+
+  const pushRoomPatch = useCallback(async (patch: Partial<BriefingRoomState>) => {
+    try {
+      await setDoc(
+        doc(db, 'briefing', 'sala_principal'),
+        { ...patch, updatedAt: Date.now() },
+        { merge: true }
+      );
+    } catch (err) {
+      console.error('Erro ao sincronizar briefing:', err);
+    }
+  }, []);
 
   useEffect(() => {
     document.title = "Sala de Briefing | Workspace EDAFS";
@@ -218,6 +241,73 @@ export default function Briefing() {
     };
   }, [navigate]);
 
+  // Controle de Sessão e Inatividade (15 minutos -> libera liderança e volta ao Workspace)
+  useEffect(() => {
+    if (!currentUser || currentUser.status !== 'ativo' || currentUser.role?.toLowerCase() === 'rpsim') {
+      return;
+    }
+
+    lastActivityRef.current = Date.now();
+    sessionExpiredRef.current = false;
+
+    const registerActivity = () => {
+      lastActivityRef.current = Date.now();
+      setIdleWarning((prev) => (prev ? false : prev));
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = [
+      'pointerdown',
+      'pointermove',
+      'keydown',
+      'wheel',
+      'touchstart',
+      'click',
+    ];
+
+    activityEvents.forEach((evt) => {
+      window.addEventListener(evt, registerActivity, { passive: true });
+    });
+
+    const idleCheckInterval = setInterval(async () => {
+      if (sessionExpiredRef.current) return;
+      const elapsed = Date.now() - lastActivityRef.current;
+
+      if (elapsed >= INACTIVITY_LIMIT_MS) {
+        sessionExpiredRef.current = true;
+        clearInterval(idleCheckInterval);
+
+        try {
+          if (isPresenterRef.current) {
+            await setDoc(
+              doc(db, 'briefing', 'sala_principal'),
+              {
+                presenterUid: null,
+                presenterName: null,
+                laser: null,
+                updatedAt: Date.now(),
+              },
+              { merge: true }
+            );
+          }
+          await deleteDoc(doc(db, 'briefing_presenca', currentUser.uid)).catch(() => {});
+        } catch (err) {
+          console.error('Erro ao encerrar sessão por inatividade:', err);
+        }
+
+        navigate('/intranet', { replace: true });
+      } else if (elapsed >= INACTIVITY_WARN_MS) {
+        setIdleWarning(true);
+      }
+    }, 5000);
+
+    return () => {
+      clearInterval(idleCheckInterval);
+      activityEvents.forEach((evt) => {
+        window.removeEventListener(evt, registerActivity);
+      });
+    };
+  }, [currentUser, navigate]);
+
   useEffect(() => {
     if (!currentUser || currentUser.status !== 'ativo' || currentUser.role?.toLowerCase() === 'rpsim') {
       return;
@@ -225,6 +315,7 @@ export default function Briefing() {
 
     const presenceRef = doc(db, 'briefing_presenca', currentUser.uid);
     const updatePresence = () => {
+      if (sessionExpiredRef.current) return;
       setDoc(presenceRef, {
         uid: currentUser.uid,
         nome: currentUser.nome,
@@ -236,10 +327,18 @@ export default function Briefing() {
     updatePresence();
     const heartbeat = setInterval(updatePresence, 25000);
 
-    const handleBeforeUnload = () => {
+    const releaseIfPresenter = () => {
+      if (isPresenterRef.current) {
+        setDoc(
+          doc(db, 'briefing', 'sala_principal'),
+          { presenterUid: null, presenterName: null, laser: null, updatedAt: Date.now() },
+          { merge: true }
+        ).catch(() => {});
+      }
       deleteDoc(presenceRef).catch(() => {});
     };
-    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    window.addEventListener('beforeunload', releaseIfPresenter);
 
     const unsubPresence = onSnapshot(collection(db, 'briefing_presenca'), (snap) => {
       const now = Date.now();
@@ -275,12 +374,27 @@ export default function Briefing() {
 
     return () => {
       clearInterval(heartbeat);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      deleteDoc(presenceRef).catch(() => {});
+      window.removeEventListener('beforeunload', releaseIfPresenter);
+      releaseIfPresenter();
       unsubPresence();
       unsubRoom();
     };
   }, [currentUser]);
+
+  // Libera automaticamente liderança órfã caso outro líder tenha caído e ficado >15 min sem presença/atualização
+  useEffect(() => {
+    if (!roomState.presenterUid || isPresenter) return;
+    const presenterStillOnline = onlineMembers.some((m) => m.uid === roomState.presenterUid);
+    const staleRoom = roomState.updatedAt > 0 && Date.now() - roomState.updatedAt >= INACTIVITY_LIMIT_MS;
+
+    if (!presenterStillOnline && staleRoom) {
+      pushRoomPatch({
+        presenterUid: null,
+        presenterName: null,
+        laser: null,
+      });
+    }
+  }, [roomState.presenterUid, roomState.updatedAt, onlineMembers, isPresenter, pushRoomPatch]);
 
   useEffect(() => {
     if (!hasValidToken) return;
@@ -311,18 +425,6 @@ export default function Briefing() {
     script.onload = () => setMapboxReady(true);
     document.body.appendChild(script);
   }, [hasValidToken]);
-
-  const pushRoomPatch = useCallback(async (patch: Partial<BriefingRoomState>) => {
-    try {
-      await setDoc(
-        doc(db, 'briefing', 'sala_principal'),
-        { ...patch, updatedAt: Date.now() },
-        { merge: true }
-      );
-    } catch (err) {
-      console.error('Erro ao sincronizar briefing:', err);
-    }
-  }, []);
 
   const redrawCanvas = useCallback(() => {
     const map = mapInstanceRef.current;
@@ -623,6 +725,7 @@ export default function Briefing() {
 
   const handleTakeControl = async () => {
     if (!currentUser) return;
+    lastActivityRef.current = Date.now();
     const map = mapInstanceRef.current;
     const c = map ? map.getCenter() : roomState.center;
     const z = map ? Number(map.getZoom().toFixed(2)) : roomState.zoom;
@@ -641,6 +744,7 @@ export default function Briefing() {
   };
 
   const handleReleaseControl = async () => {
+    lastActivityRef.current = Date.now();
     await pushRoomPatch({
       presenterUid: null,
       presenterName: null,
@@ -648,6 +752,20 @@ export default function Briefing() {
     });
     setActiveTool('pan');
     notify('Comando da sala liberado.');
+  };
+
+  const handleBackToWorkspace = async () => {
+    if (isPresenter) {
+      await pushRoomPatch({
+        presenterUid: null,
+        presenterName: null,
+        laser: null,
+      });
+    }
+    if (currentUser) {
+      await deleteDoc(doc(db, 'briefing_presenca', currentUser.uid)).catch(() => {});
+    }
+    navigate('/intranet');
   };
 
   const handleStepRotate = async (deltaDeg: number) => {
@@ -956,7 +1074,7 @@ export default function Briefing() {
 
       <header style={{ height: '64px', background: '#0b1120', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '0 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', zIndex: 500, flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button type="button" className="brief-top-btn" onClick={() => navigate('/intranet')}>
+          <button type="button" className="brief-top-btn" onClick={handleBackToWorkspace}>
             <ArrowLeft size={15} /> Workspace
           </button>
 
@@ -1121,7 +1239,7 @@ export default function Briefing() {
                 Token do Mapbox Pendente
               </h3>
               <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.65 }}>
-                Adicione sua chave pública do Mapbox na variável <code style={{ color: '#eab308' }}>VITE_MAPBOX_TOKEN</code> do arquivo <code style={{ color: '#cbd5e1' }}>.env</code> e reinicie o servidor.
+                Adicione sua chave pública do Mapbox na variável <code style={{ color: '#eab308' }}>REACT_APP_MAPBOX_TOKEN</code> do arquivo <code style={{ color: '#cbd5e1' }}>.env</code> e reinicie o servidor.
               </p>
             </div>
           </div>
@@ -1169,6 +1287,13 @@ export default function Briefing() {
                 </span>
               ))}
             </div>
+          </div>
+        )}
+
+        {idleWarning && (
+          <div style={{ position: 'absolute', bottom: toastMsg ? '74px' : '20px', right: '20px', zIndex: 560, background: '#1e1b0b', border: '1px solid rgba(234, 179, 8, 0.45)', borderLeft: '4px solid #eab308', padding: '0.8rem 1.15rem', borderRadius: '8px', color: '#fef08a', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.6rem', boxShadow: '0 12px 30px rgba(0,0,0,0.65)' }}>
+            <AlertTriangle size={16} color="#eab308" />
+            <span>Sessão inativa: você retornará ao Workspace em menos de 1 minuto. Mova o mouse para continuar.</span>
           </div>
         )}
 
