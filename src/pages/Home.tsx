@@ -410,8 +410,6 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
       >
         <div className="pilot-bg-img" style={{ backgroundImage: `url(${pilotoImg})` }} />
 
-        <div style={{ position: 'absolute', bottom: '-100px', right: '-100px', width: '300px', height: '300px', background: '#0ea5e9', filter: 'blur(120px)', opacity: 0.15, zIndex: 0, pointerEvents: 'none' }} />
-
         <button
           onClick={onClose}
           className="nb-icon-btn"
@@ -433,14 +431,13 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
               lineHeight: 1,
               whiteSpace: 'nowrap',
               letterSpacing: '0.05em',
-              filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))',
               flexShrink: 0
             }}>
               {getInitials3(displayName)}
             </span>
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontSize: 'clamp(1.6rem, 4vw, 2.2rem)', color: '#ffffff', fontWeight: 400, lineHeight: 1.15, textShadow: '0 2px 4px rgba(0,0,0,0.8)' }}>
+              <h3 style={{ margin: 0, fontSize: 'clamp(1.6rem, 4vw, 2.2rem)', color: '#ffffff', fontWeight: 400, lineHeight: 1.15 }}>
                 {displayName}
               </h3>
               <span style={{ color: '#38bdf8', fontWeight: 400, textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: '0.8rem', display: 'block', marginTop: '6px' }}>
@@ -1507,9 +1504,6 @@ export default function Home() {
           cursor: pointer;
           transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
         }
-        .hero-stripe-btn:hover {
-          background: rgba(255, 255, 255, 0.56);
-        }
         .hero-stripe-btn.active {
           width: 82px;
           background: rgba(255, 255, 255, 0.26);
@@ -1582,21 +1576,15 @@ export default function Home() {
           justify-content: center;
           cursor: pointer;
           opacity: 0;
-          transform: scale(0.92);
           pointer-events: none;
-          transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: opacity 0.28s ease;
           flex-shrink: 0;
-        }
-        .pilot-trigger-btn:hover {
-          transform: scale(1.12) !important;
-          background: transparent !important;
         }
 
         .bio-card:hover .pilot-trigger-btn,
         .bio-multi-item:hover .pilot-trigger-btn,
         .pilot-group-member:hover .pilot-trigger-btn {
           opacity: 1;
-          transform: scale(1);
           pointer-events: auto;
         }
 
@@ -1627,11 +1615,6 @@ export default function Home() {
           border-radius: 10px;
           overflow: hidden;
           box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72);
-          transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
-        }
-        .pilot-position-group-card:hover {
-          box-shadow: 0 22px 44px rgba(0, 0, 0, 0.82);
-          filter: brightness(1.05);
         }
 
         .pilot-position-group-header {
@@ -1669,17 +1652,6 @@ export default function Home() {
           border-top-color: rgba(255, 255, 255, 0.045);
         }
 
-        .pilot-drawer-chevron {
-          color: #64748b;
-          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
-          flex-shrink: 0;
-        }
-        .pilot-position-group-card:hover .pilot-drawer-chevron,
-        .pilot-position-group-card.open .pilot-drawer-chevron {
-          transform: rotate(180deg);
-          color: #38bdf8;
-        }
-
         .pilot-group-member {
           display: flex;
           align-items: center;
@@ -1687,14 +1659,10 @@ export default function Home() {
           gap: 0.85rem;
           padding: 0.88rem 1.25rem;
           border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-          transition: background 0.32s ease;
           cursor: default;
         }
         .pilot-group-member:last-child {
           border-bottom: none;
-        }
-        .pilot-group-member:hover {
-          background: rgba(14, 165, 233, 0.05);
         }
 
         .agenda-month-header {
@@ -1717,13 +1685,8 @@ export default function Home() {
           align-items: center;
           gap: 0.85rem;
           flex-wrap: wrap;
-          background: #09101e;
           border-radius: 8px;
           padding: 0.78rem 1.15rem;
-          transition: background 0.28s ease;
-        }
-        .agenda-card:hover {
-          background: #0c1526;
         }
 
         .agenda-status-tag {
@@ -1820,27 +1783,16 @@ export default function Home() {
           text-transform: uppercase;
           text-decoration: none !important;
           white-space: nowrap;
-          transition: background 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
         }
 
         .youtube-equal-btn.sub {
           background: #dc2626;
           color: #ffffff !important;
-          box-shadow: 0 12px 28px rgba(220, 38, 38, 0.32);
-        }
-        .youtube-equal-btn.sub:hover {
-          background: #e11d48;
-          transform: translateY(-1px);
         }
 
         .youtube-equal-btn.channel {
           background: #172133;
           color: #cbd5e1 !important;
-        }
-        .youtube-equal-btn.channel:hover {
-          background: #1e293b;
-          color: #f8fafc !important;
-          transform: translateY(-1px);
         }
 
         .glass-panel {
@@ -1868,11 +1820,6 @@ export default function Home() {
           letter-spacing: 0.08em;
           text-transform: uppercase;
           white-space: nowrap;
-          transition: background 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .nb-btn-primary:hover:not(:disabled) {
-          background: #0284c7;
-          transform: translateY(-1px);
         }
         .nb-btn-primary:disabled {
           opacity: 0.35;
@@ -1896,12 +1843,6 @@ export default function Home() {
           letter-spacing: 0.08em;
           text-transform: uppercase;
           white-space: nowrap;
-          transition: background 0.35s ease, color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .nb-btn-secondary:hover:not(:disabled) {
-          background: #1a263d;
-          color: #f8fafc !important;
-          transform: translateY(-1px);
         }
         .nb-btn-secondary:disabled {
           opacity: 0.32;
@@ -1940,10 +1881,6 @@ export default function Home() {
           align-items: center;
           gap: 0.48rem;
           text-decoration: none !important;
-          transition: background 0.32s ease, color 0.32s ease;
-        }
-        .nb-tab-pill:hover {
-          color: #e2e8f0;
         }
         .nb-tab-pill.active {
           background: #132036;
@@ -1972,7 +1909,6 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: background 0.3s ease, color 0.3s ease;
         }
         .nb-choice-btn.active {
           background: #0369a1;
@@ -1989,10 +1925,6 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: background 0.3s ease;
-        }
-        .nb-icon-btn:hover {
-          background: #1e293b;
         }
 
         .nb-inline-btn {
@@ -2010,11 +1942,6 @@ export default function Home() {
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: background 0.35s ease, color 0.35s ease;
-        }
-        .nb-inline-btn:hover {
-          background: rgba(14, 165, 233, 0.22);
-          color: #7dd3fc;
         }
 
         .back-to-top-btn {
@@ -2035,16 +1962,12 @@ export default function Home() {
           opacity: 0;
           visibility: hidden;
           transform: translateY(14px);
-          transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease, filter 0.3s ease;
+          transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease;
         }
         .back-to-top-btn.visible {
           opacity: 1;
           visibility: visible;
           transform: translateY(0);
-        }
-        .back-to-top-btn:hover {
-          filter: brightness(1.12);
-          transform: translateY(-2px);
         }
 
         .share-icon-btn {
@@ -2056,11 +1979,6 @@ export default function Home() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
-        }
-        .share-icon-btn:hover {
-          transform: translateY(-1.5px);
-          filter: brightness(1.06);
         }
         .share-btn-copy {
           background: #1e293b;
@@ -2090,7 +2008,6 @@ export default function Home() {
           align-items: center;
           justify-content: center;
           font-size: 0.8rem;
-          transition: background 0.3s ease, color 0.3s ease;
         }
         .page-num-btn.active {
           background: #0369a1;
@@ -2249,15 +2166,11 @@ export default function Home() {
           gap: 0.9rem;
           padding: 0.7rem 0.95rem;
           cursor: default;
-          transition: background 0.3s ease;
           border-bottom: 1px solid rgba(255, 255, 255, 0.035);
           white-space: nowrap;
         }
         .bio-multi-item:last-child {
           border-bottom: none;
-        }
-        .bio-multi-item:hover {
-          background: rgba(14, 165, 233, 0.05);
         }
         .slot-left .bio-multi-item {
           flex-direction: row-reverse;
@@ -2339,11 +2252,6 @@ export default function Home() {
           overflow: hidden;
           cursor: default;
           box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
-          transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease;
-        }
-        .news-uniform-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.46);
         }
         .news-uniform-thumb {
           width: 100%;
@@ -2357,10 +2265,6 @@ export default function Home() {
           height: 100%;
           object-fit: cover;
           object-position: center;
-          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .news-uniform-card:hover .news-uniform-thumb img {
-          transform: scale(1.025);
         }
         .news-uniform-body {
           padding: 1.4rem 1.5rem 1.35rem;
@@ -2518,7 +2422,6 @@ export default function Home() {
           font-size: 0.95rem;
           font-weight: 400;
           box-sizing: border-box;
-          transition: background 0.3s ease, border-color 0.3s ease;
         }
         .modern-input:focus {
           background: rgba(14, 165, 233, 0.08);
@@ -2547,7 +2450,6 @@ export default function Home() {
           font-size: 0.95rem;
           letter-spacing: 0.02em;
           cursor: pointer;
-          transition: color 0.3s ease;
         }
         .nav-link.active { color: #38bdf8; }
 
@@ -2594,30 +2496,16 @@ export default function Home() {
           overflow: hidden;
           cursor: pointer;
           box-shadow: 0 12px 24px -6px rgba(0,0,0,0.45);
-          transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease;
-        }
-        .gallery-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 18px 34px -6px rgba(0,0,0,0.62);
-        }
-        .gallery-card img {
-          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .gallery-card:hover img {
-          transform: scale(1.03);
         }
 
         .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.06); padding: 4rem 2rem 2rem; margin-top: 5rem; background: transparent; }
         .footer-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr; gap: 3rem; max-width: 1200px; margin: 0 auto; }
         .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
-        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; transition: color 0.3s ease; }
-        .footer-link:hover { color: #e2e8f0; }
+        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; }
         .footer-pills { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
-        .footer-pill { background: #131c2e; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; transition: background 0.32s ease, transform 0.32s ease; }
-        .footer-pill:hover { background: #1a263d; transform: translateY(-1px); }
+        .footer-pill { background: #131c2e; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
         .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 4rem; padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; max-width: 1200px; margin-left: auto; margin-right: auto; }
-        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; transition: color 0.3s ease; }
-        .legal-footer-link:hover { color: #e2e8f0; }
+        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
 
         .pilot-bg-img {
           position: absolute;
@@ -2667,10 +2555,6 @@ export default function Home() {
           justify-content: center;
           cursor: pointer;
           z-index: 10;
-          transition: background 0.3s ease;
-        }
-        .nav-lightbox-btn:hover {
-          background: #1e293b;
         }
 
         .form-two-cols {
@@ -2682,7 +2566,6 @@ export default function Home() {
         @media (hover: none) {
           .pilot-trigger-btn {
             opacity: 1 !important;
-            transform: scale(1) !important;
             pointer-events: auto !important;
           }
         }
@@ -2697,7 +2580,6 @@ export default function Home() {
         @media (max-width: 900px) {
           .pilot-trigger-btn {
             opacity: 1 !important;
-            transform: scale(1) !important;
             pointer-events: auto !important;
           }
 
@@ -2969,8 +2851,7 @@ export default function Home() {
           alt="EDAFS"
           style={{
             width: '148px',
-            height: 'auto',
-            filter: 'drop-shadow(0 10px 28px rgba(0, 0, 0, 0.78))'
+            height: 'auto'
           }}
         />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
@@ -3300,20 +3181,24 @@ export default function Home() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
                         {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
                           const normalizedStatus = (dem.status || '').trim().toLowerCase();
+                          let statusColor = '#eab308';
                           let tagBackground = 'linear-gradient(135deg, #fde047 0%, #d97706 100%)';
                           let tagTextColor = '#080e1c';
                           let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
 
                           if (normalizedStatus === 'confirmado') {
+                            statusColor = '#10b981';
                             tagBackground = 'linear-gradient(135deg, #34d399 0%, #059669 100%)';
                             tagTextColor = '#04130e';
                           } else if (normalizedStatus === 'cancelado') {
+                            statusColor = '#ef4444';
                             tagBackground = 'linear-gradient(135deg, #f87171 0%, #dc2626 100%)';
                             tagTextColor = '#ffffff';
                           }
 
                           if (agendaTab === 'historico') {
-                            tagBackground = 'linear-gradient(135deg, #475569 0%, #334155 100%)';
+                            statusColor = '#475569';
+                            tagBackground = 'linear-gradient(135deg, #64748b 0%, #334155 100%)';
                             tagTextColor = '#e2e8f0';
                             statusLabel = 'REALIZADO';
                           }
@@ -3325,13 +3210,17 @@ export default function Home() {
                             <div
                               key={dem.id || idx}
                               className="agenda-card"
-                              style={{ opacity: agendaTab === 'historico' ? 0.78 : 1 }}
+                              style={{
+                                background: `linear-gradient(90deg, ${statusColor}16 0%, #09101e 65%)`,
+                                borderLeft: `3px solid ${statusColor}`,
+                                opacity: agendaTab === 'historico' ? 0.8 : 1
+                              }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
-                                <span style={{ fontSize: '0.86rem', color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
+                                <span style={{ fontSize: '0.86rem', color: '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
                                   {datePart}{timePart}
                                 </span>
-                                <span style={{ color: 'rgba(255,255,255,0.16)', fontSize: '0.8rem' }}>•</span>
+                                <span style={{ color: 'rgba(255,255,255,0.18)', fontSize: '0.8rem' }}>•</span>
                                 <span style={{ color: '#f8fafc', fontSize: '0.95rem' }}>
                                   {formatCidadeEstado(dem.cidade)}
                                 </span>
@@ -3991,7 +3880,7 @@ export default function Home() {
                 <ChevronLeft size={24} strokeWidth={2} />
               </button>
 
-              <img src={galeriaImagens[lightboxIndex]} alt={`EDAFS ${lightboxIndex + 1}`} decoding="async" style={{ maxWidth: '100%', maxHeight: '88svh', objectFit: 'contain', borderRadius: '9px', filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.85))' }} />
+              <img src={galeriaImagens[lightboxIndex]} alt={`EDAFS ${lightboxIndex + 1}`} decoding="async" style={{ maxWidth: '100%', maxHeight: '88svh', objectFit: 'contain', borderRadius: '9px' }} />
 
               <button
                 className="nav-lightbox-btn next-lb"

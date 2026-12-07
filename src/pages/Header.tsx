@@ -53,19 +53,15 @@ export default function Header({
           font-family: 'Regular', sans-serif !important;
           letter-spacing: 0.05em !important;
           font-weight: 400 !important;
-          transition: color 0.25s ease;
           user-select: none;
         }
 
-        .desktop-nav .nav-link:hover, .mobile-menu span:hover {
+        .nav-link.active, .mobile-menu .active {
           color: #38bdf8;
         }
 
         .nav-link-enlist, .mobile-menu .nav-link-enlist {
           color: #eab308 !important;
-        }
-        .nav-link-enlist:hover, .mobile-menu .nav-link-enlist:hover {
-          color: #fde047 !important;
         }
 
         .msfs-header-tag {
@@ -92,7 +88,6 @@ export default function Header({
           border-radius: 5px;
           transform: skewX(-28deg);
           z-index: -1;
-          box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
         }
       `}</style>
 
@@ -104,7 +99,6 @@ export default function Header({
           zIndex: 100, 
           background: scrolled || mobileMenuOpen ? '#080e1c' : 'rgba(8, 14, 28, 0.85)', 
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)', 
-          transition: 'background 0.3s ease, padding 0.3s ease', 
           padding: scrolled || mobileMenuOpen ? '0.45rem 0' : '0.75rem 0' 
         }}
       >
@@ -123,8 +117,6 @@ export default function Header({
                   width: 'auto',
                   display: 'block',
                   objectFit: 'contain',
-                  filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45))',
-                  transition: 'height 0.3s ease',
                   flexShrink: 0
                 }}
               />
@@ -144,7 +136,7 @@ export default function Header({
 
                 <div style={{ display: 'flex', alignItems: 'center', marginTop: '4px', paddingLeft: '3px' }}>
                   <span className="msfs-header-tag">
-                    MICROSOFT FLIGHT SIMULATOR
+                    MICROSOFT FLIGHT SIMULATOR 2024
                   </span>
                 </div>
               </div>
