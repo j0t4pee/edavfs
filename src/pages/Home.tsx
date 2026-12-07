@@ -782,7 +782,7 @@ export default function Home() {
       fav.rel = 'icon';
       document.head.appendChild(fav);
     }
-    fav.type = 'image/svg+xml';
+    fav.type = 'image/png';
     fav.href = faviconImage;
 
     const origin = window.location.origin;
@@ -1618,6 +1618,8 @@ export default function Home() {
         }
 
         .pilot-position-group-card {
+          opacity: 1 !important;
+          transform: none !important;
           display: flex;
           flex-direction: column;
           background: linear-gradient(135deg, #030b16 0%, #040811 55%, #02050b 100%);
@@ -1665,6 +1667,17 @@ export default function Home() {
           grid-template-rows: 1fr;
           opacity: 1;
           border-top-color: rgba(255, 255, 255, 0.045);
+        }
+
+        .pilot-drawer-chevron {
+          color: #64748b;
+          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+          flex-shrink: 0;
+        }
+        .pilot-position-group-card:hover .pilot-drawer-chevron,
+        .pilot-position-group-card.open .pilot-drawer-chevron {
+          transform: rotate(180deg);
+          color: #38bdf8;
         }
 
         .pilot-group-member {
@@ -3104,15 +3117,14 @@ export default function Home() {
             <div className="pilots-independent-columns">
               {distributedPilotColumns.map((colEntries, colIdx) => (
                 <div key={colIdx} className="pilots-independent-col">
-                  {colEntries.map(([pos, pilotosInPos], itemIdx) => {
+                  {colEntries.map(([pos, pilotosInPos]) => {
                     const role = getRoleByPosicao(pos);
                     const isCardOpen = activeCardPos === pos;
 
                     return (
                       <div
                         key={pos}
-                        style={{ transitionDelay: `${(colIdx + itemIdx * 2) * 50}ms` }}
-                        className={`pilot-position-group-card reveal-on-scroll ${isCardOpen ? 'open' : ''}`}
+                        className={`pilot-position-group-card ${isCardOpen ? 'open' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setActiveCardPos(prev => (prev === pos ? null : pos));
