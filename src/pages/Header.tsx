@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import logoImage from '../images/logo.png';
+import logoImage from '../images/logo.svg';
 
 interface HeaderProps {
   activeSection: string;
@@ -18,7 +18,7 @@ export default function Header({
   alistamentoAberto, 
   onOpenAlistamento, 
   hasLive, 
-  hasNoticias 
+  hasNoticias
 }: HeaderProps) {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
@@ -53,7 +53,7 @@ export default function Header({
           font-family: 'Regular', sans-serif !important;
           letter-spacing: 0.05em !important;
           font-weight: 400 !important;
-          transition: color 0.2s ease;
+          transition: color 0.25s ease;
           user-select: none;
         }
 
@@ -67,6 +67,33 @@ export default function Header({
         .nav-link-enlist:hover, .mobile-menu .nav-link-enlist:hover {
           color: #fde047 !important;
         }
+
+        .msfs-header-tag {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          padding: 3px 12px;
+          font-family: 'Regular', sans-serif;
+          font-weight: 400;
+          font-size: 0.65rem;
+          color: #ffffff;
+          letter-spacing: 0.1em;
+          font-style: italic;
+          line-height: 1.25;
+          z-index: 1;
+          -webkit-font-smoothing: antialiased;
+        }
+
+        .msfs-header-tag::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, #0ea5e9 0%, #0284c7 52%, #0369a1 100%);
+          border-radius: 5px;
+          transform: skewX(-28deg);
+          z-index: -1;
+          box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+        }
       `}</style>
 
       <nav
@@ -78,21 +105,46 @@ export default function Header({
           background: scrolled || mobileMenuOpen ? '#080e1c' : 'rgba(8, 14, 28, 0.85)', 
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)', 
           transition: 'background 0.3s ease, padding 0.3s ease', 
-          padding: scrolled || mobileMenuOpen ? '0.5rem 0' : '0.85rem 0' 
+          padding: scrolled || mobileMenuOpen ? '0.45rem 0' : '0.75rem 0' 
         }}
       >
         <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', gap: '1rem', cursor: 'pointer' }}>
-              <img src={logoImage} alt="EDAFS Logo" style={{ height: '50px', width: 'auto', display: 'block' }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0px', justifyContent: 'center' }}>
-                <span style={{ fontFamily: '"Comum", sans-serif', fontWeight: 400, fontSize: '0.95rem', color: '#f8fafc', letterSpacing: '0.05em', lineHeight: 1.2 }}>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <div
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', textDecoration: 'none', cursor: 'pointer' }}
+            >
+              <img
+                src={logoImage}
+                alt="EDAFS Logo"
+                style={{
+                  height: scrolled || mobileMenuOpen ? '50px' : '56px',
+                  width: 'auto',
+                  display: 'block',
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45))',
+                  transition: 'height 0.3s ease',
+                  flexShrink: 0
+                }}
+              />
+
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                <span style={{
+                  fontFamily: '"Comum", sans-serif',
+                  fontWeight: 400,
+                  fontSize: '0.96rem',
+                  color: '#f8fafc',
+                  letterSpacing: '0.05em',
+                  lineHeight: 1.2,
+                  WebkitFontSmoothing: 'antialiased'
+                }}>
                   ESQUADRILHA DA FUMAÇA VIRTUAL
                 </span>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '4px' }}>
-                  <span style={{ fontFamily: '"Regular", sans-serif', fontWeight: 400, fontSize: '0.65rem', background: 'linear-gradient(90deg, #0284c7 0%, #0369a1 100%)', color: '#f8fafc', padding: '2px 10px', borderRadius: '4px', letterSpacing: '0.1em', transform: 'skewX(-35deg)' }}>
-                    <span style={{ display: 'inline-block', transform: 'skewX(35deg)', fontStyle: 'italic' }}>MICROSOFT FLIGHT SIMULATOR</span>
+
+                <div style={{ display: 'flex', alignItems: 'center', marginTop: '4px', paddingLeft: '3px' }}>
+                  <span className="msfs-header-tag">
+                    MICROSOFT FLIGHT SIMULATOR
                   </span>
                 </div>
               </div>
@@ -101,7 +153,7 @@ export default function Header({
 
           <div className="desktop-nav" style={{ gap: '1.75rem' }}>
             <span onClick={() => scrollToSection('pilotos')} className={`nav-link ${activeSection === 'pilotos' ? 'active' : ''}`}>
-              Pilotos
+              Fumaceiros
             </span>
 
             {hasNoticias && (
@@ -116,10 +168,6 @@ export default function Header({
               </span>
             )}
 
-            <span onClick={() => navigate('/a29')} className="nav-link">
-              Nossa Aeronave
-            </span>
-
             <span onClick={() => scrollToSection('sobre')} className={`nav-link ${activeSection === 'sobre' ? 'active' : ''}`}>
               Sobre
             </span>
@@ -131,7 +179,7 @@ export default function Header({
             )}
           </div>
 
-          <button className="mobile-toggle" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <button className="mobile-toggle" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Menu">
             {mobileMenuOpen ? <X size={24} color="#ffffff" /> : <Menu size={24} color="#ffffff" />}
           </button>
         </div>
@@ -139,7 +187,7 @@ export default function Header({
 
       <div className={`mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
         <span className={activeSection === 'pilotos' ? 'active' : ''} onClick={() => scrollToSection('pilotos')}>
-          Pilotos
+          Fumaceiros
         </span>
 
         {hasNoticias && (
@@ -153,10 +201,6 @@ export default function Header({
             Mídias
           </span>
         )}
-
-        <span onClick={() => { setMobileMenuOpen(false); navigate('/a29'); }}>
-          Nossa Aeronave
-        </span>
 
         <span className={activeSection === 'sobre' ? 'active' : ''} onClick={() => scrollToSection('sobre')}>
           Sobre

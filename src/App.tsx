@@ -8,9 +8,10 @@ import Home from './pages/Home';
 import Intranet from './pages/Workspace';
 import Login from './pages/Login';
 import Solicitacao from './pages/Solicitacao';
-import A29 from './pages/A29'; 
+import A29 from './pages/A29';
 import Studio from './pages/Studio';
 import Briefing from './pages/Briefing';
+import NotFound from './pages/NotFound';
 
 const RotaProtegida = ({ children }: { children: React.ReactNode }) => {
   const [carregando, setCarregando] = useState(true);
@@ -21,7 +22,7 @@ const RotaProtegida = ({ children }: { children: React.ReactNode }) => {
       if (user) {
         const docRef = doc(db, 'users', user.uid);
         const docSnap = await getDoc(docRef);
-        
+
         if (docSnap.exists() && docSnap.data().status === 'ativo') {
           setAutenticado(true);
         } else {
@@ -45,18 +46,17 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<Navigate to="/" replace />} />
-        
+
         <Route path="/solicitacao" element={<Solicitacao />} />
         <Route path="/a29" element={<A29 />} />
+        <Route path="/login" element={<Login />} />
 
         <Route path="/intranet" element={<RotaProtegida><Intranet /></RotaProtegida>} />
         <Route path="/workspace" element={<Navigate to="/intranet" replace />} />
         <Route path="/studio" element={<RotaProtegida><Studio /></RotaProtegida>} />
         <Route path="/briefing" element={<RotaProtegida><Briefing /></RotaProtegida>} />
-        
-        <Route path="/login" element={<Login />} />
-        
-        <Route path="*" element={<Navigate to="/" replace />} />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

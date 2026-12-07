@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../App.css';
 import {
-  ChevronLeft, ChevronRight, ChevronDown, CheckCircle2, Calendar,
+  ChevronLeft, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Calendar,
   X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
   Play, Camera, History, Mail, Link2, Share2, Check, Info,
-  Newspaper, ExternalLink, Plane, LayoutGrid
+  Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
@@ -16,7 +16,7 @@ import { db } from '../firebase';
 import Header from './Header';
 import Footer from './Footer';
 
-import logoImage from '../images/logo.png';
+import logoImage from '../images/logo.svg';
 import faviconImage from '../images/favicon.png';
 import pilotoImg from '../images/piloto.png';
 import a29TopDown from '../images/a-29.png';
@@ -125,10 +125,10 @@ interface NoticiaItem {
   ordemTimestamp: number;
 }
 
-const FilledPlusIcon = ({ size = 20, color = 'currentColor' }: { size?: number; color?: string }) => (
+const SquareFilledPlusIcon = ({ size = 20, color = '#38bdf8', cutColor = '#071526' }: { size?: number; color?: string; cutColor?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, display: 'block' }}>
-    <circle cx="12" cy="12" r="10.5" fill={color} />
-    <path d="M12 7.5v9M7.5 12h9" stroke="#060b16" strokeWidth="2.4" strokeLinecap="round" />
+    <rect x="2" y="2" width="20" height="20" rx="4.5" fill={color} />
+    <path d="M12 7.5v9M7.5 12h9" stroke={cutColor} strokeWidth="2.4" strokeLinecap="round" />
   </svg>
 );
 
@@ -278,18 +278,40 @@ const getInitials3 = (name: string) => {
   return (words[0].substring(0, 2) + words[1].substring(0, 1)).toUpperCase();
 };
 
-const SectionHeaderEditorial = ({ title, subtitle }: { overline?: string; title: string; subtitle?: string }) => (
-  <div className="noselect reveal-on-scroll" style={{ marginBottom: '2.25rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'relative', zIndex: 10, maxWidth: '1120px', margin: '0 auto 2.25rem auto', textAlign: 'left' }}>
-    <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.7rem, 3.2vw, 2.4rem)', margin: '0 0 0.5rem 0', lineHeight: 1.12 }}>
+const animateWindowScrollTo = (targetY: number, duration = 760) => {
+  if (typeof window === 'undefined') return;
+  const startY = window.scrollY;
+  const diff = targetY - startY;
+  if (Math.abs(diff) < 4) return;
+
+  let startTime: number | null = null;
+  const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5);
+
+  const step = (timestamp: number) => {
+    if (!startTime) startTime = timestamp;
+    const elapsed = timestamp - startTime;
+    const progress = Math.min(1, elapsed / duration);
+    window.scrollTo(0, startY + diff * easeOutQuint(progress));
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    }
+  };
+
+  window.requestAnimationFrame(step);
+};
+
+const SectionHeaderEditorial = React.memo(({ title, subtitle }: { overline?: string; title: string; subtitle?: string }) => (
+  <div className="noselect reveal-on-scroll" style={{ marginBottom: '2.1rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'relative', zIndex: 10, maxWidth: '1120px', margin: '0 auto 2.1rem auto', textAlign: 'left' }}>
+    <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.7rem, 3.2vw, 2.35rem)', margin: '0 0 0.45rem 0', lineHeight: 1.12 }}>
       {title}
     </h2>
     {subtitle && (
-      <p style={{ color: '#94a3b8', fontSize: '0.94rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6, maxWidth: '640px' }}>
+      <p style={{ color: '#94a3b8', fontSize: '0.94rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6, maxWidth: '620px' }}>
         {subtitle}
       </p>
     )}
   </div>
-);
+));
 
 const galeriaImagens = [
   heroImg1Jpg, heroImg2Jpg, heroImg3Jpg, heroImg4Jpg, heroImg5Jpg, heroImg6Jpg, heroImg7Jpg,
@@ -361,7 +383,7 @@ const legalContent = {
   }
 };
 
-const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: () => void }) => {
+const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; onClose: () => void }) => {
   if (!piloto) return null;
 
   const displayName = piloto.nomeVisivel || piloto.nome;
@@ -456,7 +478,7 @@ const PilotBioModal = ({ piloto, onClose }: { piloto: Piloto | null; onClose: ()
       </div>
     </div>
   );
-};
+});
 
 export default function Home() {
   const navigate = useNavigate();
@@ -472,11 +494,13 @@ export default function Home() {
   });
 
   const [activeSection, setActiveSection] = useState('');
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
 
   const [pilotoTab, setPilotoTab] = useState<'2020' | '2024'>('2024');
   const [pilotoViewMode, setPilotoViewMode] = useState<'formacao' | 'cards'>('cards');
   const [activeCardPos, setActiveCardPos] = useState<string | null>(null);
+  const [cardsColsCount, setCardsColsCount] = useState(3);
 
   const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico' | 'observacoes'>('2024');
   const [midiaTab, setMidiaTab] = useState<'videos' | 'galeria' | 'youtube'>('galeria');
@@ -532,15 +556,35 @@ export default function Home() {
   const [disponibilidadeHorarios, setDisponibilidadeHorarios] = useState<'sim' | 'nao' | ''>('');
   const [comoConheceu, setComoConheceu] = useState('');
 
-  const heroSlides = [
+  const heroSlides = useMemo(() => [
     customHeader || heroImg1Jpg,
     heroImg2Jpg,
     heroImg3Jpg,
-    heroImg4Jpg,
-    heroImg5Jpg,
-    heroImg6Jpg,
-    heroImg7Jpg,
-  ];
+    img4,
+    img6,
+  ], [customHeader]);
+
+  useEffect(() => {
+    const nextIdx = (heroSlideIndex + 1) % heroSlides.length;
+    const preload = new Image();
+    preload.src = heroSlides[nextIdx];
+  }, [heroSlideIndex, heroSlides]);
+
+  useEffect(() => {
+    const updateColumns = () => {
+      if (typeof window === 'undefined') return;
+      if (window.innerWidth <= 680) {
+        setCardsColsCount(1);
+      } else if (window.innerWidth <= 1020) {
+        setCardsColsCount(2);
+      } else {
+        setCardsColsCount(3);
+      }
+    };
+    updateColumns();
+    window.addEventListener('resize', updateColumns, { passive: true });
+    return () => window.removeEventListener('resize', updateColumns);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -568,12 +612,12 @@ export default function Home() {
     }
   };
 
-  const handleCloseNoticia = () => {
+  const handleCloseNoticia = useCallback(() => {
     setSelectedNoticia(null);
     if (typeof window !== 'undefined' && window.location.search.includes('noticia=')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
-  };
+  }, []);
 
   const handleShareNoticia = async (
     e: React.MouseEvent,
@@ -679,7 +723,7 @@ export default function Home() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('contextmenu', blockRightClick);
     };
-  }, [lightboxIndex, selectedNoticia]);
+  }, [lightboxIndex, selectedNoticia, handleCloseNoticia]);
 
   const aceitarCookies = () => {
     setCookiesAccepted(true);
@@ -702,7 +746,7 @@ export default function Home() {
   useEffect(() => {
     if (isAppLoading) {
       document.body.style.overflow = 'hidden';
-      const duration = 950;
+      const duration = 900;
       const intervalTime = 16;
       const totalSteps = duration / intervalTime;
       let step = 0;
@@ -718,7 +762,7 @@ export default function Home() {
           setTimeout(() => {
             setIsAppLoading(false);
             document.body.style.overflow = 'auto';
-          }, 120);
+          }, 110);
         }
       }, intervalTime);
 
@@ -738,13 +782,12 @@ export default function Home() {
       fav.rel = 'icon';
       document.head.appendChild(fav);
     }
+    fav.type = 'image/svg+xml';
     fav.href = faviconImage;
 
     const origin = window.location.origin;
     const canonicalUrl = `${origin}/`;
-    const absoluteCover = socialCoverImg.startsWith('http')
-      ? socialCoverImg
-      : `${origin}${socialCoverImg.startsWith('/') ? '' : '/'}${socialCoverImg}`;
+    const absoluteCover = `${origin}/og-cover.jpg`;
 
     const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
       let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
@@ -768,7 +811,7 @@ export default function Home() {
     upsertMeta('property', 'og:description', SEO_DESCRIPTION);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:image', absoluteCover);
-    upsertMeta('property', 'og:locale', 'pt-BR');
+    upsertMeta('property', 'og:locale', 'pt_BR');
 
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', SEO_TITLE);
@@ -829,27 +872,42 @@ export default function Home() {
       }
     });
 
-    const handleScroll = () => {
+    let ticking = false;
+    const evaluateScroll = () => {
+      const sy = window.scrollY;
+      setShowBackToTop(prev => {
+        const next = sy > 420;
+        return prev === next ? prev : next;
+      });
+
       const sections = ['pilotos', 'agenda', 'noticias', 'midias', 'sobre', 'alistamento'];
       let current = '';
 
-      for (const section of sections) {
-        const el = document.getElementById(section);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= window.innerHeight / 3) {
-            current = section;
+      if (sy >= 100) {
+        const threshold = window.innerHeight * 0.36;
+        for (const section of sections) {
+          const el = document.getElementById(section);
+          if (el) {
+            const rect = el.getBoundingClientRect();
+            if (rect.top <= threshold) {
+              current = section;
+            }
           }
         }
       }
 
-      if (window.scrollY < 100) {
-        current = '';
-      }
-
-      setActiveSection(current);
+      setActiveSection(prev => (prev === current ? prev : current));
+      ticking = false;
     };
 
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(evaluateScroll);
+        ticking = true;
+      }
+    };
+
+    evaluateScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       unsubPilotos();
@@ -866,15 +924,16 @@ export default function Home() {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
 
     const elements = document.querySelectorAll('.reveal-on-scroll');
     elements.forEach(el => observer.observe(el));
 
     return () => observer.disconnect();
-  }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias, pilotoViewMode, midiaTab]);
+  }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias, pilotoViewMode, pilotoTab, cardsColsCount, agendaTab, agendaPage, noticiaPage, videoPage, galeriaPage, midiaTab]);
 
   const hasAgenda2020 = mostrarFS20 && dbDemonstracoes.some(a => a.plataforma === '2020' || a.plataforma === 'Ambos');
   const hasAgenda2024 = mostrarFS24 && dbDemonstracoes.some(a => a.plataforma === '2024' || a.plataforma === 'Ambos');
@@ -899,14 +958,22 @@ export default function Home() {
     if (midiaTab === 'galeria' && !hasGaleria && hasVideos) setMidiaTab('videos');
   }, [hasVideos, hasGaleria, midiaTab]);
 
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollToSection = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const headerOffset = 74;
+    const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
+    animateWindowScrollTo(targetY, 760);
+  }, []);
 
-  const openLegalModal = (tab: 'privacidade' | 'termos' | 'cookies' | 'disclaimer') => {
+  const scrollToTop = useCallback(() => {
+    animateWindowScrollTo(0, 720);
+  }, []);
+
+  const openLegalModal = useCallback((tab: 'privacidade' | 'termos' | 'cookies' | 'disclaimer') => {
     setActiveLegalTab(tab);
     setLegalModalOpen(true);
-  };
+  }, []);
 
   const handleIdadeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.replace(/\D/g, '').slice(0, 2);
@@ -987,13 +1054,13 @@ export default function Home() {
     return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]), 23, 59, 59).getTime();
   };
 
-  const filteredPilotos = dbPilotos.filter(p => {
+  const filteredPilotos = useMemo(() => dbPilotos.filter(p => {
     if (pilotoTab === '2024') return (!p.plataforma || p.plataforma === '2024' || p.plataforma === 'Ambos') && mostrarFS24;
     if (pilotoTab === '2020') return (p.plataforma === '2020' || p.plataforma === 'Ambos') && mostrarFS20;
     return false;
-  });
+  }), [dbPilotos, pilotoTab, mostrarFS24, mostrarFS20]);
 
-  const groupedPilotosByPos = (() => {
+  const groupedPilotosByPos = useMemo(() => {
     const visible = filteredPilotos.filter(p => !p.oculto);
     const map = new Map<string, Piloto[]>();
     visible.forEach((p) => {
@@ -1002,35 +1069,45 @@ export default function Home() {
       map.get(pos)!.push(p);
     });
     return Array.from(map.entries()).sort((a, b) => Number(a[0]) - Number(b[0]));
-  })();
+  }, [filteredPilotos]);
 
-  const filteredAgenda = dbDemonstracoes.filter(a => {
-    if (agendaTab === 'observacoes') return false;
-    const eventTime = parseEventDate(a.dataHora);
-    const isPast = eventTime > 0 && eventTime < Date.now();
+  const distributedPilotColumns = useMemo(() => {
+    const cols: Array<Array<[string, Piloto[]]>> = Array.from({ length: cardsColsCount }, () => []);
+    groupedPilotosByPos.forEach((entry, index) => {
+      cols[index % cardsColsCount].push(entry);
+    });
+    return cols;
+  }, [groupedPilotosByPos, cardsColsCount]);
 
-    if (agendaTab === 'historico') {
-      return isPast;
-    } else {
-      if (isPast) return false;
-      if (agendaTab === '2024') return (!a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
-      if (agendaTab === '2020') return (a.plataforma === '2020' || a.plataforma === 'Ambos') && mostrarFS20;
-      return false;
-    }
-  });
+  const sortedAgenda = useMemo(() => {
+    const filtered = dbDemonstracoes.filter(a => {
+      if (agendaTab === 'observacoes') return false;
+      const eventTime = parseEventDate(a.dataHora);
+      const isPast = eventTime > 0 && eventTime < Date.now();
 
-  const sortedAgenda = [...filteredAgenda].sort((a, b) => {
-    const timeA = parseEventDate(a.dataHora);
-    const timeB = parseEventDate(b.dataHora);
-    return agendaTab === 'historico' ? timeB - timeA : timeA - timeB;
-  });
+      if (agendaTab === 'historico') {
+        return isPast;
+      } else {
+        if (isPast) return false;
+        if (agendaTab === '2024') return (!a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
+        if (agendaTab === '2020') return (a.plataforma === '2020' || a.plataforma === 'Ambos') && mostrarFS20;
+        return false;
+      }
+    });
+
+    return [...filtered].sort((a, b) => {
+      const timeA = parseEventDate(a.dataHora);
+      const timeB = parseEventDate(b.dataHora);
+      return agendaTab === 'historico' ? timeB - timeA : timeA - timeB;
+    });
+  }, [dbDemonstracoes, agendaTab, mostrarFS24, mostrarFS20]);
 
   const totalAgendaPages = Math.ceil(sortedAgenda.length / AGENDA_GLOBAL_PER_PAGE) || 1;
   const safeAgendaPage = Math.min(agendaPage, totalAgendaPages);
   const startIndex = (safeAgendaPage - 1) * AGENDA_GLOBAL_PER_PAGE;
   const currentAgendaItems = sortedAgenda.slice(startIndex, startIndex + AGENDA_GLOBAL_PER_PAGE);
 
-  const groupedAgenda = currentAgendaItems.reduce((acc: Record<string, Demonstracao[]>, dem) => {
+  const groupedAgenda = useMemo(() => currentAgendaItems.reduce((acc: Record<string, Demonstracao[]>, dem) => {
     const parts = dem.dataHora.split('/');
     let monthName = "EVENTOS";
     if (parts.length >= 3) {
@@ -1044,7 +1121,7 @@ export default function Home() {
     if (!acc[monthName]) acc[monthName] = [];
     acc[monthName].push(dem);
     return acc;
-  }, {});
+  }, {}), [currentAgendaItems]);
 
   const toggleMonthCollapse = (monthKey: string, defaultCollapsed: boolean) => {
     setCollapsedMonths(prev => {
@@ -1077,7 +1154,7 @@ export default function Home() {
     const isOccupied = pilotosSlot.length > 0;
     const canEnlistSlot = !isOccupied && alistamentoAberto;
     const role = getRoleByPosicao(posicao);
-    const opensToLeft = posicao === '3' || posicao === '5';
+    const opensToLeft = posicao === '2' || posicao === '6' || posicao === '4';
 
     return (
       <div
@@ -1094,7 +1171,7 @@ export default function Home() {
           display: 'flex',
           alignItems: 'center',
           position: 'relative',
-          width: '300px',
+          width: '215px',
           justifyContent: 'center',
           height: '180px',
           cursor: isOccupied || canEnlistSlot ? 'pointer' : 'default'
@@ -1105,9 +1182,10 @@ export default function Home() {
             src={a29TopDown}
             alt={`Posição ${posicao}`}
             className="tatic-plane"
+            decoding="async"
             style={{
-              width: '180px',
-              height: '180px',
+              width: '172px',
+              height: '172px',
               objectFit: 'contain'
             }}
           />
@@ -1115,9 +1193,9 @@ export default function Home() {
             className="slot-number-badge"
             style={{
               position: 'absolute',
-              bottom: '12px',
-              right: '-14px',
-              fontSize: '2.6rem',
+              bottom: '10px',
+              right: '-12px',
+              fontSize: '2.5rem',
               fontFamily: '"PosicaoFont", sans-serif',
               background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
               WebkitBackgroundClip: 'text',
@@ -1164,7 +1242,7 @@ export default function Home() {
                       aria-label={`Ver perfil de ${displayName}`}
                       title="Abrir perfil do piloto"
                     >
-                      <FilledPlusIcon size={22} color="#38bdf8" />
+                      <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
                     </button>
                   </div>
                 );
@@ -1201,7 +1279,7 @@ export default function Home() {
                         aria-label={`Ver perfil de ${displayName}`}
                         title="Abrir perfil do piloto"
                       >
-                        <FilledPlusIcon size={21} color="#38bdf8" />
+                        <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
                       </button>
                     </div>
                   );
@@ -1223,7 +1301,7 @@ export default function Home() {
                 </span>
               </div>
               <div className="bio-plus-badge" style={{ background: 'rgba(234, 179, 8, 0.16)', color: '#fde047' }}>
-                <FileText size={15} strokeWidth={2} />
+                <ClipboardCheck size={16} strokeWidth={2} style={{ flexShrink: 0, display: 'block' }} />
               </div>
             </div>
           ) : (
@@ -1261,6 +1339,7 @@ export default function Home() {
           src: url('/fonts/comum.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
+          font-display: swap;
         }
 
         @font-face {
@@ -1268,6 +1347,7 @@ export default function Home() {
           src: local('posicao'), url('/fonts/posicao.otf') format('opentype'), url('../fonts/posicao.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
+          font-display: swap;
         }
 
         @font-face {
@@ -1275,6 +1355,12 @@ export default function Home() {
           src: local('NormalFont'), url('/fonts/normal.otf') format('opentype'), url('../fonts/normal.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
+          font-display: swap;
+        }
+
+        html {
+          scroll-behavior: smooth;
+          scroll-padding-top: 76px;
         }
 
         body, html {
@@ -1283,13 +1369,13 @@ export default function Home() {
           font-weight: 400;
           max-width: 100vw;
           overflow-x: hidden;
-          scroll-behavior: smooth;
           color: #e2e8f0;
           -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
         }
 
         @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(14px); }
+          from { opacity: 0; transform: translateY(12px); }
           to { opacity: 1; transform: translateY(0); }
         }
 
@@ -1347,12 +1433,12 @@ export default function Home() {
         }
 
         .hero-modern-stage {
-          min-height: 92svh;
+          min-height: 78svh;
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
           position: relative;
-          padding: 7.5rem 0 1.25rem;
+          padding: 6.75rem 0 1.45rem;
           overflow: hidden;
         }
 
@@ -1361,13 +1447,14 @@ export default function Home() {
           inset: 0;
           background-size: cover;
           background-position: center;
-          filter: brightness(0.98) contrast(1.03);
-          transition: opacity 1.5s ease-in-out, transform 10s ease-out;
-          transform: scale(1.04);
+          filter: brightness(0.99) contrast(1.03);
+          transition: opacity 1.6s cubic-bezier(0.22, 1, 0.36, 1), transform 10s ease-out;
+          transform: scale(1.035) translateZ(0);
+          will-change: opacity, transform;
           z-index: 0;
         }
         .hero-slide-layer.active {
-          transform: scale(1);
+          transform: scale(1) translateZ(0);
         }
 
         .hero-bottom-hud {
@@ -1383,6 +1470,14 @@ export default function Home() {
           gap: 2rem;
         }
 
+        .hero-left-column {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          width: 100%;
+          max-width: 330px;
+        }
+
         .hero-stacked-dock {
           display: flex;
           flex-direction: column;
@@ -1395,14 +1490,14 @@ export default function Home() {
         .hero-stripes-bar {
           display: flex;
           align-items: center;
-          gap: 0.5rem;
+          gap: 0.55rem;
           padding-bottom: 0.45rem;
           flex-wrap: wrap;
         }
 
         .hero-stripe-btn {
           position: relative;
-          width: 36px;
+          width: 40px;
           height: 5px;
           border-radius: 999px;
           background: rgba(255, 255, 255, 0.38);
@@ -1410,19 +1505,19 @@ export default function Home() {
           padding: 0;
           border: none;
           cursor: pointer;
-          transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.25s ease;
+          transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
         }
         .hero-stripe-btn:hover {
-          background: rgba(255, 255, 255, 0.58);
+          background: rgba(255, 255, 255, 0.56);
         }
         .hero-stripe-btn.active {
-          width: 76px;
+          width: 82px;
           background: rgba(255, 255, 255, 0.26);
         }
         .hero-stripe-fill {
           display: block;
           height: 100%;
-          background: linear-gradient(90deg, #0284c7 0%, #facc15 52%, #10b981 100%);
+          background: linear-gradient(90deg, #0369a1 0%, #0ea5e9 55%, #7dd3fc 100%);
           border-radius: 999px;
           animation: slideStripeFill 10s linear forwards;
         }
@@ -1443,11 +1538,7 @@ export default function Home() {
           position: relative;
           overflow: hidden;
           box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
-          transition: transform 0.22s ease, filter 0.22s ease;
-        }
-        .bf-action-card:hover {
-          transform: translateX(4px);
-          filter: brightness(1.08);
+          transition: none;
         }
 
         .bf-action-card.card-green {
@@ -1476,26 +1567,29 @@ export default function Home() {
         }
         .bf-card-icon {
           flex-shrink: 0;
+          display: block;
         }
 
         .pilot-trigger-btn {
-          background: transparent;
+          width: 28px;
+          height: 28px;
+          background: transparent !important;
           border: none;
-          padding: 4px;
-          border-radius: 50%;
+          padding: 0;
+          border-radius: 0;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
           opacity: 0;
-          transform: scale(0.88);
+          transform: scale(0.92);
           pointer-events: none;
-          transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+          transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
           flex-shrink: 0;
         }
         .pilot-trigger-btn:hover {
-          transform: scale(1.1) !important;
-          filter: brightness(1.15);
+          transform: scale(1.12) !important;
+          background: transparent !important;
         }
 
         .bio-card:hover .pilot-trigger-btn,
@@ -1506,66 +1600,71 @@ export default function Home() {
           pointer-events: auto;
         }
 
-        .pilots-cards-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-          align-items: start;
+        .pilots-independent-columns {
+          display: flex;
+          align-items: flex-start;
           gap: 1.15rem;
           max-width: 1120px;
           margin: 0 auto;
-          animation: fadeIn 0.35s ease;
+          width: 100%;
+        }
+
+        .pilots-independent-col {
+          flex: 1 1 0;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 1.15rem;
         }
 
         .pilot-position-group-card {
           display: flex;
           flex-direction: column;
-          background: linear-gradient(135deg, #08243f 0%, #0a1b32 48%, #091222 100%);
-          border-left: 3px solid #0284c7;
+          background: linear-gradient(135deg, #030b16 0%, #040811 55%, #02050b 100%);
+          border-left: 3px solid #0369a1;
           border-radius: 10px;
           overflow: hidden;
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.48);
-          transition: box-shadow 0.25s ease, filter 0.25s ease;
+          box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72);
+          transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
         }
         .pilot-position-group-card:hover {
-          box-shadow: 0 18px 38px rgba(0, 0, 0, 0.65);
-          filter: brightness(1.06);
+          box-shadow: 0 22px 44px rgba(0, 0, 0, 0.82);
+          filter: brightness(1.05);
         }
 
         .pilot-position-group-header {
           display: flex;
           align-items: center;
-          justify-content: space-between;
+          justify-content: flex-start;
           gap: 0.95rem;
           padding: 1.1rem 1.25rem;
-          background: linear-gradient(90deg, rgba(2, 132, 199, 0.16) 0%, rgba(8, 25, 48, 0) 100%);
+          background: linear-gradient(90deg, rgba(3, 105, 161, 0.1) 0%, rgba(2, 5, 11, 0) 100%);
           cursor: pointer;
           user-select: none;
         }
 
         .pilot-position-drawer {
-          max-height: 0;
+          display: grid;
+          grid-template-rows: 0fr;
           opacity: 0;
+          background: rgba(2, 4, 10, 0.78);
+          border-top: 1px solid rgba(255, 255, 255, 0);
+          transition:
+            grid-template-rows 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 0.42s ease;
+        }
+
+        .pilot-position-drawer-inner {
           overflow: hidden;
-          background: rgba(5, 11, 22, 0.42);
-          transition: max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+          min-height: 0;
         }
 
         .pilot-position-group-card:hover .pilot-position-drawer,
         .pilot-position-group-card.open .pilot-position-drawer {
-          max-height: 360px;
+          grid-template-rows: 1fr;
           opacity: 1;
-          border-top: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .pilot-drawer-chevron {
-          color: #64748b;
-          transition: transform 0.25s ease, color 0.25s ease;
-          flex-shrink: 0;
-        }
-        .pilot-position-group-card:hover .pilot-drawer-chevron,
-        .pilot-position-group-card.open .pilot-drawer-chevron {
-          transform: rotate(180deg);
-          color: #38bdf8;
+          border-top-color: rgba(255, 255, 255, 0.045);
         }
 
         .pilot-group-member {
@@ -1574,15 +1673,76 @@ export default function Home() {
           justify-content: space-between;
           gap: 0.85rem;
           padding: 0.88rem 1.25rem;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-          transition: background 0.18s ease;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+          transition: background 0.32s ease;
           cursor: default;
         }
         .pilot-group-member:last-child {
           border-bottom: none;
         }
         .pilot-group-member:hover {
-          background: rgba(14, 165, 233, 0.1);
+          background: rgba(14, 165, 233, 0.05);
+        }
+
+        .agenda-month-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0.35rem 0.15rem;
+          background: transparent;
+          border: none;
+          margin-bottom: 0.4rem;
+          user-select: none;
+        }
+        .agenda-month-header.collapsible {
+          cursor: pointer;
+        }
+
+        .agenda-card {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 0.85rem;
+          flex-wrap: wrap;
+          background: #09101e;
+          border-radius: 8px;
+          padding: 0.78rem 1.15rem;
+          transition: background 0.28s ease;
+        }
+        .agenda-card:hover {
+          background: #0c1526;
+        }
+
+        .agenda-status-tag {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.36rem 0.82rem;
+          border-radius: 6px;
+          font-family: "Regular", sans-serif !important;
+          font-weight: 400 !important;
+          font-size: 0.68rem;
+          letter-spacing: 0.09em;
+          text-transform: uppercase;
+          line-height: 1;
+          white-space: nowrap;
+        }
+
+        .agenda-obs-panel {
+          background: #09101e;
+          border-radius: 9px;
+          padding: 1.75rem 2rem;
+          animation: fadeIn 0.35s ease;
+        }
+        .agenda-obs-list {
+          margin: 0;
+          padding-left: 1.2rem;
+          color: #cbd5e1;
+          font-size: 0.94rem;
+          line-height: 1.8;
+          display: flex;
+          flex-direction: column;
+          gap: 0.55rem;
         }
 
         .youtube-feature-box {
@@ -1597,7 +1757,7 @@ export default function Home() {
           display: flex;
           align-items: center;
           box-shadow: 0 22px 50px rgba(0, 0, 0, 0.58);
-          animation: fadeIn 0.35s ease;
+          animation: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .youtube-feature-bg {
@@ -1647,17 +1807,17 @@ export default function Home() {
           text-transform: uppercase;
           text-decoration: none !important;
           white-space: nowrap;
-          transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease;
+          transition: background 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
         }
 
         .youtube-equal-btn.sub {
           background: #dc2626;
           color: #ffffff !important;
-          box-shadow: 0 12px 28px rgba(220, 38, 38, 0.35);
+          box-shadow: 0 12px 28px rgba(220, 38, 38, 0.32);
         }
         .youtube-equal-btn.sub:hover {
-          background: #ef4444;
-          transform: translateY(-2px);
+          background: #e11d48;
+          transform: translateY(-1px);
         }
 
         .youtube-equal-btn.channel {
@@ -1667,38 +1827,39 @@ export default function Home() {
         .youtube-equal-btn.channel:hover {
           background: #1e293b;
           color: #f8fafc !important;
-          transform: translateY(-2px);
+          transform: translateY(-1px);
         }
 
         .glass-panel {
-          background: #0d1526;
+          background: #0a1220;
           border: none !important;
           outline: none !important;
           border-radius: 10px;
-          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
         }
 
         .nb-btn-primary {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 0.65rem;
-          padding: 0.85rem 1.4rem;
+          gap: 0.6rem;
+          padding: 0.85rem 1.25rem;
           background: #0369a1;
           color: #ffffff !important;
           text-decoration: none !important;
           border: none;
           border-radius: 8px;
           font-family: "Regular", sans-serif;
-          font-size: 0.84rem;
+          font-size: 0.82rem;
           font-weight: 400;
           letter-spacing: 0.08em;
           text-transform: uppercase;
           white-space: nowrap;
-          transition: background 0.2s ease;
+          transition: background 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .nb-btn-primary:hover:not(:disabled) {
           background: #0284c7;
+          transform: translateY(-1px);
         }
         .nb-btn-primary:disabled {
           opacity: 0.35;
@@ -1710,23 +1871,24 @@ export default function Home() {
           align-items: center;
           justify-content: center;
           gap: 0.6rem;
-          padding: 0.85rem 1.4rem;
-          background: #172133;
+          padding: 0.85rem 1.25rem;
+          background: #131c2e;
           color: #cbd5e1 !important;
           text-decoration: none !important;
           border: none;
           border-radius: 8px;
           font-family: "Regular", sans-serif;
-          font-size: 0.84rem;
+          font-size: 0.82rem;
           font-weight: 400;
           letter-spacing: 0.08em;
           text-transform: uppercase;
           white-space: nowrap;
-          transition: background 0.2s ease, color 0.2s ease;
+          transition: background 0.35s ease, color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .nb-btn-secondary:hover:not(:disabled) {
-          background: #1e293b;
+          background: #1a263d;
           color: #f8fafc !important;
+          transform: translateY(-1px);
         }
         .nb-btn-secondary:disabled {
           opacity: 0.32;
@@ -1735,42 +1897,43 @@ export default function Home() {
 
         .about-actions-row {
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 0.85rem;
+          grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+          gap: 0.8rem;
           width: 100%;
+          max-width: 640px;
         }
 
         .nb-tab-group {
           display: inline-flex;
           align-items: center;
-          gap: 0.45rem;
-          background: #0d1526;
-          padding: 0.35rem;
-          border-radius: 10px;
+          gap: 0.35rem;
+          background: #09101e;
+          padding: 0.32rem;
+          border-radius: 9px;
           flex-wrap: wrap;
         }
         .nb-tab-pill {
           background: transparent;
           color: #94a3b8;
           border: none;
-          padding: 0.58rem 1.15rem;
+          padding: 0.55rem 1.1rem;
           border-radius: 7px;
           font-family: "Regular", sans-serif;
-          font-size: 0.82rem;
+          font-size: 0.8rem;
           font-weight: 400;
           letter-spacing: 0.08em;
           text-transform: uppercase;
           display: inline-flex;
           align-items: center;
-          gap: 0.5rem;
+          gap: 0.48rem;
           text-decoration: none !important;
-          transition: background 0.2s ease, color 0.2s ease;
+          transition: background 0.32s ease, color 0.32s ease;
         }
         .nb-tab-pill:hover {
           color: #e2e8f0;
         }
         .nb-tab-pill.active {
-          background: #18253d;
+          background: #132036;
           color: #38bdf8;
         }
         .nb-tab-pill.youtube-tab {
@@ -1796,6 +1959,7 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
+          transition: background 0.3s ease, color 0.3s ease;
         }
         .nb-choice-btn.active {
           background: #0369a1;
@@ -1812,12 +1976,16 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: center;
+          transition: background 0.3s ease;
+        }
+        .nb-icon-btn:hover {
+          background: #1e293b;
         }
 
         .nb-inline-btn {
-          background: rgba(14, 165, 233, 0.14);
+          background: rgba(14, 165, 233, 0.12);
           border: none;
-          padding: 0.5rem 1.05rem;
+          padding: 0.48rem 1.05rem;
           border-radius: 7px;
           color: #38bdf8;
           font-family: "Regular", sans-serif;
@@ -1829,11 +1997,41 @@ export default function Home() {
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: background 0.2s ease, color 0.2s ease;
+          transition: background 0.35s ease, color 0.35s ease;
         }
         .nb-inline-btn:hover {
-          background: rgba(14, 165, 233, 0.26);
+          background: rgba(14, 165, 233, 0.22);
           color: #7dd3fc;
+        }
+
+        .back-to-top-btn {
+          position: fixed;
+          bottom: 1.65rem;
+          right: 1.65rem;
+          z-index: 950;
+          width: 44px;
+          height: 44px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #082f49 0%, #0369a1 100%);
+          color: #f8fafc;
+          border: none;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+          opacity: 0;
+          visibility: hidden;
+          transform: translateY(14px);
+          transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease, filter 0.3s ease;
+        }
+        .back-to-top-btn.visible {
+          opacity: 1;
+          visibility: visible;
+          transform: translateY(0);
+        }
+        .back-to-top-btn:hover {
+          filter: brightness(1.12);
+          transform: translateY(-2px);
         }
 
         .share-icon-btn {
@@ -1845,11 +2043,11 @@ export default function Home() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          transition: transform 0.2s ease, filter 0.2s ease;
+          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
         }
         .share-icon-btn:hover {
-          transform: translateY(-2px);
-          filter: brightness(1.08);
+          transform: translateY(-1.5px);
+          filter: brightness(1.06);
         }
         .share-btn-copy {
           background: #1e293b;
@@ -1872,13 +2070,14 @@ export default function Home() {
           width: 34px;
           height: 34px;
           border-radius: 7px;
-          background: #0f172a;
+          background: #09101e;
           color: #94a3b8;
           border: none;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           font-size: 0.8rem;
+          transition: background 0.3s ease, color 0.3s ease;
         }
         .page-num-btn.active {
           background: #0369a1;
@@ -1895,7 +2094,7 @@ export default function Home() {
         }
 
         .tatic-plane {
-          transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease;
+          transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), filter 0.48s ease;
         }
         .tatic-slot.occupied .tatic-plane {
           filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.65));
@@ -1905,12 +2104,12 @@ export default function Home() {
         }
 
         .tatic-slot.occupied:hover .tatic-plane {
-          transform: translateY(-6px) scale(1.04);
-          filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.8));
+          transform: translateY(-4px) scale(1.025);
+          filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.78));
         }
         .tatic-slot.vacant:hover .tatic-plane {
-          transform: translateY(-3px) scale(1.02);
-          filter: grayscale(80%) opacity(38%);
+          transform: translateY(-2px) scale(1.015);
+          filter: grayscale(80%) opacity(36%);
         }
 
         .slot-number-badge {
@@ -1920,8 +2119,8 @@ export default function Home() {
         .slot-info {
           opacity: 0;
           visibility: hidden;
-          transform: translateY(-50%) scale(0.97);
-          transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s ease;
+          transform: translateY(-50%) scale(0.98);
+          transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.34s ease;
           position: absolute;
           top: 50%;
           z-index: 120;
@@ -1950,10 +2149,10 @@ export default function Home() {
           pointer-events: auto;
         }
 
-        .slot-right { left: calc(50% + 108px); }
+        .slot-right { left: calc(50% + 102px); }
         .slot-right::before { left: -48px; }
 
-        .slot-left { right: calc(50% + 108px); }
+        .slot-left { right: calc(50% + 102px); }
         .slot-left::before { right: -48px; }
 
         .bio-card {
@@ -1963,15 +2162,15 @@ export default function Home() {
           gap: 1rem;
           width: 100%;
           min-width: 245px;
-          background: #0d1526;
+          background: #030914;
           border: none !important;
           outline: none !important;
-          border-left: 3px solid #38bdf8 !important;
+          border-left: 3px solid #0369a1 !important;
           border-radius: 9px;
           padding: 0.8rem 1rem 0.8rem 1.15rem;
           white-space: nowrap;
           pointer-events: auto;
-          box-shadow: 0 18px 38px rgba(0, 0, 0, 0.65);
+          box-shadow: 0 18px 38px rgba(0, 0, 0, 0.78);
           cursor: default;
         }
 
@@ -1988,7 +2187,7 @@ export default function Home() {
           min-width: 200px;
           border: none !important;
           border-left: 3px solid #475569 !important;
-          background: #0d1526;
+          background: #030914;
           padding: 0.7rem 1.1rem;
         }
 
@@ -1997,7 +2196,7 @@ export default function Home() {
           flex-direction: row-reverse;
           padding: 0.8rem 1.15rem 0.8rem 1rem;
           border: none !important;
-          border-right: 3px solid #38bdf8 !important;
+          border-right: 3px solid #0369a1 !important;
         }
 
         .bio-multi-panel {
@@ -2005,16 +2204,16 @@ export default function Home() {
           flex-direction: column;
           width: 100%;
           min-width: 260px;
-          background: #0d1526;
-          border-left: 3px solid #38bdf8;
+          background: #030914;
+          border-left: 3px solid #0369a1;
           border-radius: 10px;
           overflow: hidden;
-          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72);
+          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.82);
           pointer-events: auto;
         }
         .slot-left .bio-multi-panel {
           border-left: none;
-          border-right: 3px solid #38bdf8;
+          border-right: 3px solid #0369a1;
         }
         .bio-multi-header {
           display: flex;
@@ -2022,8 +2221,8 @@ export default function Home() {
           justify-content: space-between;
           gap: 0.75rem;
           padding: 0.55rem 0.95rem;
-          background: rgba(56, 189, 248, 0.1);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          background: rgba(3, 105, 161, 0.12);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.045);
           font-size: 0.68rem;
           color: #38bdf8;
           text-transform: uppercase;
@@ -2037,15 +2236,15 @@ export default function Home() {
           gap: 0.9rem;
           padding: 0.7rem 0.95rem;
           cursor: default;
-          transition: background 0.18s ease;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          transition: background 0.3s ease;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.035);
           white-space: nowrap;
         }
         .bio-multi-item:last-child {
           border-bottom: none;
         }
         .bio-multi-item:hover {
-          background: rgba(56, 189, 248, 0.08);
+          background: rgba(14, 165, 233, 0.05);
         }
         .slot-left .bio-multi-item {
           flex-direction: row-reverse;
@@ -2086,8 +2285,8 @@ export default function Home() {
           flex-direction: column;
           align-items: center;
           transform-origin: top center;
-          transition: all 0.3s ease;
-          width: 750px;
+          transition: all 0.35s ease;
+          width: 900px;
           flex-shrink: 0;
           margin: 0 auto;
         }
@@ -2110,43 +2309,6 @@ export default function Home() {
           pointer-events: none;
         }
 
-        .agenda-month-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0.48rem 0.85rem;
-          background: transparent;
-          border-left: 2px solid rgba(56, 189, 248, 0.45);
-          margin-bottom: 0.45rem;
-          user-select: none;
-        }
-        .agenda-month-header.collapsible {
-          cursor: pointer;
-        }
-
-        .agenda-card {
-          border-radius: 7px;
-        }
-
-        .agenda-obs-panel {
-          background: #0d1526;
-          border-left: 3px solid #38bdf8;
-          border-radius: 9px;
-          padding: 1.75rem 2rem;
-          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
-          animation: fadeIn 0.25s ease;
-        }
-        .agenda-obs-list {
-          margin: 0;
-          padding-left: 1.2rem;
-          color: #cbd5e1;
-          font-size: 0.94rem;
-          line-height: 1.8;
-          display: flex;
-          flex-direction: column;
-          gap: 0.55rem;
-        }
-
         .news-uniform-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -2157,19 +2319,24 @@ export default function Home() {
         .news-uniform-card {
           display: flex;
           flex-direction: column;
-          background: #0d1526;
+          background: #09101e;
           border: none !important;
           outline: none !important;
           border-radius: 10px;
           overflow: hidden;
           cursor: default;
-          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+          transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease;
+        }
+        .news-uniform-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.46);
         }
         .news-uniform-thumb {
           width: 100%;
           aspect-ratio: 16 / 9;
           overflow: hidden;
-          background: #090d16;
+          background: #060a13;
           flex-shrink: 0;
         }
         .news-uniform-thumb img {
@@ -2177,6 +2344,10 @@ export default function Home() {
           height: 100%;
           object-fit: cover;
           object-position: center;
+          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .news-uniform-card:hover .news-uniform-thumb img {
+          transform: scale(1.025);
         }
         .news-uniform-body {
           padding: 1.4rem 1.5rem 1.35rem;
@@ -2210,7 +2381,7 @@ export default function Home() {
           display: grid;
           grid-template-columns: 1.1fr 0.9fr;
           box-shadow: 0 32px 75px rgba(0, 0, 0, 0.82);
-          animation: scaleIn 0.25s ease;
+          animation: scaleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .news-reader-text-col {
           position: relative;
@@ -2281,39 +2452,45 @@ export default function Home() {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           gap: 1.35rem;
-          animation: fadeIn 0.5s ease;
         }
 
         .about-bento-shell {
-          display: grid;
-          grid-template-columns: 0.75fr 1.25fr;
-          gap: 2.5rem;
-          align-items: center;
-          background: #0d1526;
-          border-radius: 12px;
-          padding: 2.5rem;
           position: relative;
-          box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+          display: flex;
+          align-items: center;
+          min-height: 370px;
+          background: #08101e;
+          border-radius: 12px;
+          padding: 2.85rem 3rem;
+          box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
           width: 100%;
           overflow: hidden;
         }
 
-        .about-crest-box {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 280px;
-          width: 100%;
-          border-radius: 10px;
-          background: radial-gradient(circle at center, rgba(14, 165, 233, 0.1) 0%, rgba(3, 7, 18, 0.35) 75%);
+        .about-bg-fade {
+          position: absolute;
+          top: 0;
+          right: 0;
+          width: 64%;
+          height: 100%;
+          background-size: cover;
+          background-position: center;
+          mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 52%, rgba(0, 0, 0, 0) 100%);
+          -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 52%, rgba(0, 0, 0, 0) 100%);
+          opacity: 0.85;
+          z-index: 0;
+          pointer-events: none;
         }
 
-        .about-hero-crest {
-          width: 195px !important;
-          height: 195px !important;
-          object-fit: contain !important;
-          filter: drop-shadow(0 16px 35px rgba(0, 0, 0, 0.8));
-          pointer-events: none;
+        .about-content-col {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 1.85rem;
+          max-width: 620px;
+          width: 100%;
         }
 
         .modern-input {
@@ -2328,6 +2505,7 @@ export default function Home() {
           font-size: 0.95rem;
           font-weight: 400;
           box-sizing: border-box;
+          transition: background 0.3s ease, border-color 0.3s ease;
         }
         .modern-input:focus {
           background: rgba(14, 165, 233, 0.08);
@@ -2335,7 +2513,18 @@ export default function Home() {
         }
         .modern-input::placeholder { color: #64748b !important; opacity: 0.6 !important; }
 
-        .section-container { padding: 4rem 2rem; max-width: 1200px; margin: 0 auto; position: relative; z-index: 10; }
+        .section-container {
+          padding: 4rem 2rem;
+          max-width: 1200px;
+          margin: 0 auto;
+          position: relative;
+          z-index: 10;
+        }
+
+        #agenda, #noticias, #midias, #sobre {
+          content-visibility: auto;
+          contain-intrinsic-size: 1px 650px;
+        }
 
         .desktop-nav { display: flex; align-items: center; gap: 2rem; }
         .nav-link {
@@ -2345,6 +2534,7 @@ export default function Home() {
           font-size: 0.95rem;
           letter-spacing: 0.02em;
           cursor: pointer;
+          transition: color 0.3s ease;
         }
         .nav-link.active { color: #38bdf8; }
 
@@ -2363,7 +2553,7 @@ export default function Home() {
           align-items: center;
           gap: 1.4rem;
           transform: translateY(-100%);
-          transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
           border-radius: 0 0 10px 10px;
           box-shadow: 0 20px 50px rgba(0,0,0,0.55);
           overflow-y: auto;
@@ -2372,8 +2562,16 @@ export default function Home() {
         .mobile-menu a, .mobile-menu span { color: #f8fafc; font-size: 1.2rem; text-decoration: none; font-weight: 400; cursor: pointer; }
         .mobile-menu .active { color: #38bdf8; }
 
-        .reveal-on-scroll { opacity: 0; transform: translateY(28px); transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1); }
-        .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); }
+        .reveal-on-scroll {
+          opacity: 0;
+          transform: translateY(24px);
+          transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
+        }
+        .reveal-on-scroll.visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
 
         .gallery-card {
           position: relative;
@@ -2383,16 +2581,30 @@ export default function Home() {
           overflow: hidden;
           cursor: pointer;
           box-shadow: 0 12px 24px -6px rgba(0,0,0,0.45);
+          transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease;
+        }
+        .gallery-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 18px 34px -6px rgba(0,0,0,0.62);
+        }
+        .gallery-card img {
+          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .gallery-card:hover img {
+          transform: scale(1.03);
         }
 
         .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.06); padding: 4rem 2rem 2rem; margin-top: 5rem; background: transparent; }
         .footer-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr; gap: 3rem; max-width: 1200px; margin: 0 auto; }
         .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
-        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; }
+        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; transition: color 0.3s ease; }
+        .footer-link:hover { color: #e2e8f0; }
         .footer-pills { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
-        .footer-pill { background: #172133; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
+        .footer-pill { background: #131c2e; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; transition: background 0.32s ease, transform 0.32s ease; }
+        .footer-pill:hover { background: #1a263d; transform: translateY(-1px); }
         .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 4rem; padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; max-width: 1200px; margin-left: auto; margin-right: auto; }
-        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
+        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; transition: color 0.3s ease; }
+        .legal-footer-link:hover { color: #e2e8f0; }
 
         .pilot-bg-img {
           position: absolute;
@@ -2420,7 +2632,7 @@ export default function Home() {
           padding: 1rem;
           opacity: 0;
           visibility: hidden;
-          transition: all 0.25s ease;
+          transition: all 0.28s ease;
         }
         .modal-overlay.active {
           opacity: 1;
@@ -2442,6 +2654,10 @@ export default function Home() {
           justify-content: center;
           cursor: pointer;
           z-index: 10;
+          transition: background 0.3s ease;
+        }
+        .nav-lightbox-btn:hover {
+          background: #1e293b;
         }
 
         .form-two-cols {
@@ -2473,14 +2689,17 @@ export default function Home() {
           }
 
           .hero-modern-stage {
-            min-height: 82svh;
-            padding: 6.5rem 0 1.25rem;
+            min-height: 72svh;
+            padding: 5.75rem 0 1.25rem;
           }
           .hero-bottom-hud {
             flex-direction: column;
             align-items: stretch;
             padding: 0 1.15rem;
             gap: 1.15rem;
+          }
+          .hero-left-column {
+            max-width: 100%;
           }
           .hero-stacked-dock {
             max-width: 100%;
@@ -2491,15 +2710,13 @@ export default function Home() {
             justify-content: center;
             padding-bottom: 0;
           }
-          .bf-action-card:hover {
-            transform: translateY(-1px);
-          }
 
-          .youtube-feature-bg {
+          .youtube-feature-bg,
+          .about-bg-fade {
             width: 100%;
-            opacity: 0.34;
-            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 5%, rgba(0, 0, 0, 0.85) 100%);
-            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 5%, rgba(0, 0, 0, 0.85) 100%);
+            opacity: 0.32;
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.85) 100%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.85) 100%);
           }
           .youtube-feature-content {
             padding: 1.85rem 1.4rem;
@@ -2559,11 +2776,11 @@ export default function Home() {
             padding: 0.75rem 1rem !important;
             white-space: nowrap !important;
             border: none !important;
-            border-left: 3px solid #38bdf8 !important;
+            border-left: 3px solid #0369a1 !important;
           }
           .slot-left .bio-multi-panel {
             border-right: none !important;
-            border-left: 3px solid #38bdf8 !important;
+            border-left: 3px solid #0369a1 !important;
           }
           .slot-left .bio-multi-item {
             flex-direction: row !important;
@@ -2582,25 +2799,16 @@ export default function Home() {
           .section-container { padding: 2.75rem 1.15rem !important; }
 
           .about-bento-shell {
-            display: flex;
-            flex-direction: column;
-            padding: 1.5rem 1.35rem;
-            gap: 1.5rem;
-          }
-          .about-crest-box {
-            min-height: 190px;
-          }
-          .about-hero-crest {
-            width: 145px !important;
-            height: 145px !important;
+            padding: 1.85rem 1.4rem;
+            min-height: auto;
           }
 
           .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
 
           .formacao-wrapper {
-            transform: scale(0.65) !important;
-            margin-bottom: -150px !important;
+            transform: scale(0.62) !important;
+            margin-bottom: -155px !important;
           }
 
           .pilot-bg-img {
@@ -2627,7 +2835,14 @@ export default function Home() {
         }
 
         @media (max-width: 640px) {
-          .pilots-cards-grid,
+          .pilots-independent-columns {
+            flex-direction: column;
+            gap: 1rem;
+          }
+          .pilots-independent-col {
+            width: 100%;
+            gap: 1rem;
+          }
           .news-uniform-grid,
           .gallery-grid {
             grid-template-columns: 1fr;
@@ -2636,8 +2851,8 @@ export default function Home() {
           .form-two-cols { grid-template-columns: 1fr; }
           .bf-action-card { height: 48px; padding: 0 1rem; }
           .bf-action-card-title { font-size: 0.8rem; }
-          .hero-stripe-btn { width: 28px; }
-          .hero-stripe-btn.active { width: 56px; }
+          .hero-stripe-btn { width: 32px; }
+          .hero-stripe-btn.active { width: 64px; }
           .nb-tab-group {
             width: 100%;
             justify-content: center;
@@ -2657,12 +2872,19 @@ export default function Home() {
           }
           .about-actions-row {
             grid-template-columns: 1fr;
+            max-width: 100%;
           }
           .about-actions-row .nb-btn-primary,
           .about-actions-row .nb-btn-secondary {
             width: 100%;
             padding: 0.85rem 1rem;
             font-size: 0.8rem;
+          }
+          .back-to-top-btn {
+            bottom: 1.15rem;
+            right: 1.15rem;
+            width: 40px;
+            height: 40px;
           }
           .nav-lightbox-btn {
             width: 38px;
@@ -2671,15 +2893,15 @@ export default function Home() {
           .nav-lightbox-btn.prev-lb { left: 8px !important; }
           .nav-lightbox-btn.next-lb { right: 8px !important; }
           .formacao-wrapper {
-            transform: scale(0.45) !important;
-            margin-bottom: -220px !important;
+            transform: scale(0.41) !important;
+            margin-bottom: -230px !important;
           }
         }
 
         @media (max-width: 400px) {
           .formacao-wrapper {
-            transform: scale(0.38) !important;
-            margin-bottom: -250px !important;
+            transform: scale(0.35) !important;
+            margin-bottom: -255px !important;
           }
         }
       `}</style>
@@ -2690,6 +2912,16 @@ export default function Home() {
           <span>{shareToast}</span>
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={scrollToTop}
+        className={`back-to-top-btn ${showBackToTop ? 'visible' : ''}`}
+        aria-label="Voltar ao topo"
+        title="Voltar ao topo"
+      >
+        <ChevronUp size={20} strokeWidth={2.2} />
+      </button>
 
       {!cookiesAccepted && (
         <div style={{ position: 'fixed', bottom: '1rem', left: '50%', transform: 'translateX(-50%)', zIndex: 99999, background: '#0f172a', borderLeft: '3px solid #38bdf8', borderRadius: '10px', padding: '1.15rem 1.35rem', display: 'flex', alignItems: 'center', gap: '1.25rem', boxShadow: '0 18px 45px rgba(0,0,0,0.65)', width: '94%', maxWidth: '820px', flexWrap: 'wrap' }}>
@@ -2734,7 +2966,7 @@ export default function Home() {
               style={{
                 width: `${loadingProgress}%`,
                 height: '100%',
-                background: 'linear-gradient(90deg, #0284c7 0%, #facc15 52%, #10b981 100%)',
+                background: 'linear-gradient(90deg, #0369a1 0%, #0ea5e9 55%, #7dd3fc 100%)',
                 transition: 'width 0.05s linear'
               }}
             />
@@ -2762,31 +2994,33 @@ export default function Home() {
             position: 'absolute',
             inset: 0,
             background:
-              'linear-gradient(180deg, rgba(3, 7, 18, 0.12) 0%, rgba(3, 7, 18, 0.05) 55%, rgba(3, 7, 18, 0.88) 88%, #030712 100%), radial-gradient(circle at 15% 88%, rgba(3, 7, 18, 0.55) 0%, transparent 55%)',
+              'linear-gradient(180deg, rgba(3, 7, 18, 0.14) 0%, rgba(3, 7, 18, 0) 18%, rgba(3, 7, 18, 0) 78%, rgba(3, 7, 18, 0.72) 93%, #030712 100%)',
             pointerEvents: 'none',
             zIndex: 1,
           }}
         />
 
         <div className="hero-bottom-hud">
-          <div className="hero-stacked-dock">
-            {hasNoticias && (
-              <div className="bf-action-card card-green" onClick={() => scrollToSection('noticias')}>
-                <span className="bf-action-card-title">Notícias</span>
-                <Newspaper size={21} color="#10b981" strokeWidth={2} className="bf-card-icon" />
-              </div>
-            )}
+          <div className="hero-left-column">
+            <div className="hero-stacked-dock">
+              {hasNoticias && (
+                <div className="bf-action-card card-green" onClick={() => scrollToSection('noticias')}>
+                  <span className="bf-action-card-title">Notícias</span>
+                  <Newspaper size={20} color="#10b981" strokeWidth={2} className="bf-card-icon" />
+                </div>
+              )}
 
-            {solicitacaoAberta && (
-              <div className="bf-action-card card-blue" onClick={() => navigate('/solicitacao')}>
-                <span className="bf-action-card-title">Solicitar Demonstração</span>
-                <FilledPlusIcon size={22} color="#38bdf8" />
-              </div>
-            )}
+              {solicitacaoAberta && (
+                <div className="bf-action-card card-blue" onClick={() => navigate('/solicitacao')}>
+                  <span className="bf-action-card-title">Solicitar Demonstração</span>
+                  <SquareFilledPlusIcon size={20} color="#38bdf8" cutColor="#082038" />
+                </div>
+              )}
 
-            <div className="bf-action-card card-yellow" onClick={() => scrollToSection('agenda')}>
-              <span className="bf-action-card-title">Agenda Oficial</span>
-              <Calendar size={21} color="#eab308" strokeWidth={2} className="bf-card-icon" />
+              <div className="bf-action-card card-yellow" onClick={() => scrollToSection('agenda')}>
+                <span className="bf-action-card-title">Agenda Oficial</span>
+                <Calendar size={20} color="#eab308" strokeWidth={2} className="bf-card-icon" />
+              </div>
             </div>
           </div>
 
@@ -2847,109 +3081,116 @@ export default function Home() {
           </div>
 
           {pilotoViewMode === 'formacao' ? (
-            <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '1.5rem', transition: 'all 0.3s ease' }}>
+            <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '1.5rem', transition: 'all 0.35s ease' }}>
               <div className="formacao-wrapper">
-                <div style={{ display: 'flex', justifyContent: 'center' }}>{renderFormationSlot('1')}</div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '7rem', marginTop: '-15px' }}>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  {renderFormationSlot('1')}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '7.5rem', marginTop: '-26px' }}>
                   {renderFormationSlot('3')}
                   {renderFormationSlot('2')}
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '2.5rem', marginTop: '-15px' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '27.5rem', marginTop: '-26px' }}>
                   {renderFormationSlot('5')}
-                  {renderFormationSlot('4')}
                   {renderFormationSlot('6')}
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>{renderFormationSlot('7')}</div>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '7.5rem', marginTop: '-68px' }}>
+                  {renderFormationSlot('7')}
+                  {renderFormationSlot('4')}
+                </div>
               </div>
             </div>
-          ) : (
-            <div className="pilots-cards-grid">
-              {groupedPilotosByPos.length > 0 ? (
-                groupedPilotosByPos.map(([pos, pilotosInPos]) => {
-                  const role = getRoleByPosicao(pos);
-                  const isCardOpen = activeCardPos === pos;
+          ) : groupedPilotosByPos.length > 0 ? (
+            <div className="pilots-independent-columns">
+              {distributedPilotColumns.map((colEntries, colIdx) => (
+                <div key={colIdx} className="pilots-independent-col">
+                  {colEntries.map(([pos, pilotosInPos], itemIdx) => {
+                    const role = getRoleByPosicao(pos);
+                    const isCardOpen = activeCardPos === pos;
 
-                  return (
-                    <div
-                      key={pos}
-                      className={`pilot-position-group-card ${isCardOpen ? 'open' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveCardPos(prev => (prev === pos ? null : pos));
-                      }}
-                    >
-                      <div className="pilot-position-group-header">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem', minWidth: 0 }}>
-                          <span style={{
-                            fontSize: '2.2rem',
-                            fontFamily: '"PosicaoFont", sans-serif',
-                            background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
-                            WebkitBackgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            color: 'transparent',
-                            lineHeight: 1,
-                            flexShrink: 0,
-                            minWidth: '30px',
-                            textAlign: 'center'
-                          }}>
-                            {pos}
-                          </span>
+                    return (
+                      <div
+                        key={pos}
+                        style={{ transitionDelay: `${(colIdx + itemIdx * 2) * 50}ms` }}
+                        className={`pilot-position-group-card reveal-on-scroll ${isCardOpen ? 'open' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveCardPos(prev => (prev === pos ? null : pos));
+                        }}
+                      >
+                        <div className="pilot-position-group-header">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem', minWidth: 0 }}>
+                            <span style={{
+                              fontSize: '2.2rem',
+                              fontFamily: '"PosicaoFont", sans-serif',
+                              background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
+                              WebkitBackgroundClip: 'text',
+                              WebkitTextFillColor: 'transparent',
+                              color: 'transparent',
+                              lineHeight: 1,
+                              flexShrink: 0,
+                              minWidth: '30px',
+                              textAlign: 'center'
+                            }}>
+                              {pos}
+                            </span>
 
-                          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                            <span style={{ fontSize: '0.94rem', color: '#f8fafc', letterSpacing: '0.03em' }}>
-                              {role}
-                            </span>
-                            <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '2px' }}>
-                              Fumaça #{pos} {pilotosInPos.length > 1 ? `• ${pilotosInPos.length} pilotos` : ''}
-                            </span>
+                            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                              <span style={{ fontSize: '0.94rem', color: '#f8fafc', letterSpacing: '0.03em' }}>
+                                {role}
+                              </span>
+                              <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '2px' }}>
+                                Fumaça #{pos} {pilotosInPos.length > 1 ? `• ${pilotosInPos.length} pilotos` : ''}
+                              </span>
+                            </div>
                           </div>
                         </div>
 
-                        <ChevronDown size={17} className="pilot-drawer-chevron" />
+                        <div className="pilot-position-drawer" onClick={(e) => e.stopPropagation()}>
+                          <div className="pilot-position-drawer-inner">
+                            {pilotosInPos.map((piloto, idx) => {
+                              const patenteAbbr = getPatenteAbbr(piloto.patente);
+                              const displayName = piloto.nomeVisivel || piloto.nome;
+
+                              return (
+                                <div key={piloto.id || idx} className="pilot-group-member">
+                                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                    <span style={{ fontSize: '1rem', color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {patenteAbbr ? `${patenteAbbr} ` : ''}{displayName}
+                                    </span>
+                                    {piloto.cidade && (
+                                      <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px' }}>
+                                        {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    className="pilot-trigger-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedPiloto(piloto);
+                                    }}
+                                    aria-label={`Ver perfil de ${displayName}`}
+                                    title="Abrir perfil do piloto"
+                                  >
+                                    <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
-
-                      <div className="pilot-position-drawer" onClick={(e) => e.stopPropagation()}>
-                        {pilotosInPos.map((piloto, idx) => {
-                          const patenteAbbr = getPatenteAbbr(piloto.patente);
-                          const displayName = piloto.nomeVisivel || piloto.nome;
-
-                          return (
-                            <div key={piloto.id || idx} className="pilot-group-member">
-                              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                                <span style={{ fontSize: '1rem', color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  {patenteAbbr ? `${patenteAbbr} ` : ''}{displayName}
-                                </span>
-                                {piloto.cidade && (
-                                  <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px' }}>
-                                    {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
-                                  </span>
-                                )}
-                              </div>
-
-                              <button
-                                type="button"
-                                className="pilot-trigger-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedPiloto(piloto);
-                                }}
-                                aria-label={`Ver perfil de ${displayName}`}
-                                title="Abrir perfil do piloto"
-                              >
-                                <FilledPlusIcon size={24} color="#38bdf8" />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="glass-panel" style={{ gridColumn: '1 / -1', padding: '2.5rem', textAlign: 'center', color: '#94a3b8' }}>
-                  Nenhum piloto ativo cadastrado nesta plataforma no momento.
+                    );
+                  })}
                 </div>
-              )}
+              ))}
+            </div>
+          ) : (
+            <div className="glass-panel reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', padding: '2.5rem', textAlign: 'center', color: '#94a3b8' }}>
+              Nenhum piloto ativo cadastrado nesta plataforma no momento.
             </div>
           )}
         </section>
@@ -2962,8 +3203,8 @@ export default function Home() {
             subtitle="Datas e locais das nossas próximas exibições."
           />
 
-          <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '0.75rem' }}>
+          <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '0.5rem' }}>
               <div className="nb-tab-group">
                 {hasAgenda2024 && hasAgenda2020 ? (
                   <>
@@ -3020,25 +3261,23 @@ export default function Home() {
                     );
 
                 return (
-                  <div key={month} style={{ marginBottom: '0.85rem' }}>
+                  <div key={month} className="reveal-on-scroll" style={{ marginBottom: '0.8rem' }}>
                     <div
                       className={`agenda-month-header ${canCollapse ? 'collapsible' : ''}`}
                       onClick={() => { if (canCollapse) toggleMonthCollapse(month, true); }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <h3 style={{ fontSize: '0.86rem', color: '#cbd5e1', textTransform: 'uppercase', margin: 0, letterSpacing: '0.14em' }}>
-                          {month}
-                        </h3>
-                      </div>
+                      <h3 style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', margin: 0, letterSpacing: '0.14em' }}>
+                        {month}
+                      </h3>
 
                       {canCollapse && (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#38bdf8', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748b', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                           <span>{isCollapsed ? 'Expandir' : 'Recolher'}</span>
                           <ChevronDown
-                            size={16}
+                            size={15}
                             style={{
                               transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-                              transition: 'transform 0.25s ease'
+                              transition: 'transform 0.3s ease'
                             }}
                           />
                         </div>
@@ -3046,12 +3285,26 @@ export default function Home() {
                     </div>
 
                     {!isCollapsed && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.38rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
                         {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
-                          let statusColor = '#eab308';
-                          if (dem.status === 'Confirmado') statusColor = '#10b981';
-                          if (dem.status === 'Cancelado') statusColor = '#ef4444';
-                          if (agendaTab === 'historico') statusColor = '#64748b';
+                          const normalizedStatus = (dem.status || '').trim().toLowerCase();
+                          let tagBackground = 'linear-gradient(135deg, #fde047 0%, #d97706 100%)';
+                          let tagTextColor = '#080e1c';
+                          let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
+
+                          if (normalizedStatus === 'confirmado') {
+                            tagBackground = 'linear-gradient(135deg, #34d399 0%, #059669 100%)';
+                            tagTextColor = '#04130e';
+                          } else if (normalizedStatus === 'cancelado') {
+                            tagBackground = 'linear-gradient(135deg, #f87171 0%, #dc2626 100%)';
+                            tagTextColor = '#ffffff';
+                          }
+
+                          if (agendaTab === 'historico') {
+                            tagBackground = 'linear-gradient(135deg, #475569 0%, #334155 100%)';
+                            tagTextColor = '#e2e8f0';
+                            statusLabel = 'REALIZADO';
+                          }
 
                           const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
                           const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
@@ -3060,31 +3313,27 @@ export default function Home() {
                             <div
                               key={dem.id || idx}
                               className="agenda-card"
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                gap: '0.75rem',
-                                flexWrap: 'wrap',
-                                background: `linear-gradient(90deg, ${statusColor}14 0%, rgba(15,23,42,0.5) 100%)`,
-                                borderLeft: `3px solid ${statusColor}`,
-                                padding: '0.68rem 1.05rem',
-                                opacity: agendaTab === 'historico' ? 0.75 : 1
-                              }}
+                              style={{ opacity: agendaTab === 'historico' ? 0.78 : 1 }}
                             >
-                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.55rem' }}>
-                                <span style={{ fontSize: '0.86rem', color: '#ffffff' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
+                                <span style={{ fontSize: '0.86rem', color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
                                   {datePart}{timePart}
                                 </span>
-                                <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.8rem' }}>•</span>
-                                <span style={{ color: '#f8fafc', fontSize: '0.94rem' }}>
+                                <span style={{ color: 'rgba(255,255,255,0.16)', fontSize: '0.8rem' }}>•</span>
+                                <span style={{ color: '#f8fafc', fontSize: '0.95rem' }}>
                                   {formatCidadeEstado(dem.cidade)}
                                 </span>
                               </div>
 
-                              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginLeft: 'auto' }}>
-                                <span style={{ color: statusColor, fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                                  {agendaTab === 'historico' ? 'REALIZADO' : (dem.status === 'Planejamento' ? 'PREVISTO' : dem.status)}
+                              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginLeft: 'auto' }}>
+                                <span
+                                  className="agenda-status-tag"
+                                  style={{
+                                    background: tagBackground,
+                                    color: tagTextColor
+                                  }}
+                                >
+                                  {statusLabel}
                                 </span>
                               </div>
                             </div>
@@ -3123,12 +3372,12 @@ export default function Home() {
               })
             ) : (
               <div className="glass-panel" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.9rem' }}>
-                <Calendar size={32} color={agendaTab === 'historico' ? "#64748b" : "#38bdf8"} style={{ opacity: 0.6 }} />
+                <Calendar size={30} color={agendaTab === 'historico' ? "#64748b" : "#38bdf8"} style={{ opacity: 0.6 }} />
                 <div>
-                  <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.1rem', color: '#f8fafc' }}>
+                  <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.08rem', color: '#f8fafc' }}>
                     {agendaTab === 'historico' ? 'Nenhuma apresentação anterior registrada' : 'Sem demonstrações agendadas no momento'}
                   </h4>
-                  <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', maxWidth: '520px' }}>
+                  <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', maxWidth: '500px' }}>
                     {agendaTab === 'historico'
                       ? 'As apresentações já realizadas aparecerão listadas neste histórico.'
                       : 'Nosso calendário está aberto para novos eventos no Flight Simulator. Convide o EDAFS para participar do seu evento.'}
@@ -3136,14 +3385,14 @@ export default function Home() {
                 </div>
                 {agendaTab !== 'historico' && solicitacaoAberta && (
                   <button type="button" className="nb-btn-primary" style={{ marginTop: '0.4rem' }} onClick={() => navigate('/solicitacao')}>
-                    Solicitar Demonstração <FilledPlusIcon size={18} color="#ffffff" />
+                    <SquareFilledPlusIcon size={17} color="#ffffff" cutColor="#0369a1" /> Solicitar Demonstração
                   </button>
                 )}
               </div>
             )}
 
             {agendaTab !== 'observacoes' && totalAgendaPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <button className="nb-btn-secondary" style={{ padding: '0.52rem 1rem', fontSize: '0.74rem' }} onClick={() => setAgendaPage(p => Math.max(1, p - 1))} disabled={safeAgendaPage === 1}>
                   <ChevronLeft size={14} /> Anterior
                 </button>
@@ -3165,14 +3414,19 @@ export default function Home() {
               subtitle="Novidades, comunicados e últimas apresentações."
             />
 
-            <div className="reveal-on-scroll news-uniform-grid">
+            <div className="news-uniform-grid">
               {currentNoticias.map((item, idx) => (
-                <article key={item.id || idx} className="news-uniform-card">
+                <article
+                  key={item.id || idx}
+                  style={{ transitionDelay: `${idx * 75}ms` }}
+                  className="news-uniform-card reveal-on-scroll"
+                >
                   <div className="news-uniform-thumb">
                     <img
                       src={item.imagem || (idx % 3 === 0 ? img5 : idx % 3 === 1 ? tucano10png : img6)}
                       alt={item.titulo}
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <div className="news-uniform-body">
@@ -3189,13 +3443,13 @@ export default function Home() {
                       </p>
                     </div>
 
-                    <div style={{ paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'flex-end' }}>
+                    <div style={{ paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'flex-end' }}>
                       <button
                         type="button"
                         className="nb-inline-btn"
                         onClick={() => handleOpenNoticia(item)}
                       >
-                        Ler matéria
+                        LER MATÉRIA
                       </button>
                     </div>
                   </div>
@@ -3204,7 +3458,7 @@ export default function Home() {
             </div>
 
             {totalNoticiaPages > 1 && (
-              <div style={{ maxWidth: '1120px', margin: '2rem auto 0 auto', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '2rem auto 0 auto', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="nb-btn-secondary"
@@ -3277,7 +3531,7 @@ export default function Home() {
             </div>
 
             {midiaTab === 'youtube' && (
-              <div className="youtube-feature-box">
+              <div className="youtube-feature-box reveal-on-scroll">
                 <div className="youtube-feature-bg" style={{ backgroundImage: `url(${heroImg2Jpg})` }} />
 
                 <div className="youtube-feature-content">
@@ -3314,11 +3568,12 @@ export default function Home() {
                 <div className="videos-showcase-list">
                   {currentVideos.length > 0 ? (
                     currentVideos.map((vid, idx) => (
-                      <div key={vid.id || idx} className="video-theater-frame">
+                      <div key={vid.id || idx} className="video-theater-frame reveal-on-scroll">
                         <iframe
                           width="100%"
                           height="100%"
                           src={vid.url}
+                          loading="lazy"
                           frameBorder="0"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
@@ -3330,7 +3585,7 @@ export default function Home() {
                   )}
                 </div>
                 {totalVideoPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                     <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={safeVideoPage === 1}>
                       <ChevronLeft size={14} /> Anterior
                     </button>
@@ -3347,13 +3602,18 @@ export default function Home() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
                 <div className="gallery-grid">
                   {currentGaleria.map((img, idx) => (
-                    <div key={idx} className="gallery-card" onClick={() => setLightboxIndex(startGaleriaIndex + idx)}>
-                      <img src={img} alt={`EDAFS ${startGaleriaIndex + idx + 1}`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <div
+                      key={idx}
+                      style={{ transitionDelay: `${(idx % 3) * 65}ms` }}
+                      className="gallery-card reveal-on-scroll"
+                      onClick={() => setLightboxIndex(startGaleriaIndex + idx)}
+                    >
+                      <img src={img} alt={`EDAFS ${startGaleriaIndex + idx + 1}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                   ))}
                 </div>
                 {totalGaleriaPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                     <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.max(1, p - 1))} disabled={galeriaPage === 1}>
                       <ChevronLeft size={14} /> Anterior
                     </button>
@@ -3377,13 +3637,11 @@ export default function Home() {
           />
 
           <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
-            <div className="about-crest-box">
-              <img src={logoImage} alt="Brasão EDAFS" className="about-hero-crest" />
-            </div>
+            <div className="about-bg-fade" style={{ backgroundImage: `url(${heroImg4Jpg})` }} />
 
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.75rem', minWidth: 0 }}>
+            <div className="about-content-col">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <h3 style={{ fontSize: 'clamp(1.45rem, 2.8vw, 2rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
+                <h3 style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.05rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
                   Precisão, dedicação e espírito de equipe.
                 </h3>
                 <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, textAlign: 'justify' }}>
@@ -3397,15 +3655,17 @@ export default function Home() {
               <div className="about-actions-row">
                 {alistamentoAberto && (
                   <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
-                    <FileText size={16} /> Alistamento EDAFS
+                    <ClipboardCheck size={16} style={{ flexShrink: 0, display: 'block' }} /> Alistamento EDAFS
                   </button>
                 )}
+                <button type="button" className="nb-btn-primary" onClick={() => navigate('/a29')}>
+                  <Plane size={16} style={{ flexShrink: 0, display: 'block' }} /> Nossa Aeronave
+                </button>
                 <a
                   href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Contato - Site EDAFS')}`}
                   className="nb-btn-secondary"
-                  style={{ gridColumn: alistamentoAberto ? 'auto' : '1 / -1' }}
                 >
-                  <Mail size={16} /> Entrar em Contato
+                  <Mail size={16} style={{ flexShrink: 0, display: 'block' }} /> Entrar em Contato
                 </a>
               </div>
             </div>
@@ -3451,14 +3711,14 @@ export default function Home() {
                     style={{ padding: '0.68rem 1.35rem', fontSize: '0.78rem' }}
                     onClick={() => window.open(selectedNoticia.linkExterno, '_blank', 'noopener,noreferrer')}
                   >
-                    <ExternalLink size={14} /> Acessar Link
+                    <ExternalLink size={14} style={{ flexShrink: 0 }} /> Acessar Link
                   </button>
                 </div>
               )}
             </div>
 
             <div className="news-reader-media-col">
-              <img src={selectedNoticia.imagem || img5} alt={selectedNoticia.titulo} />
+              <img src={selectedNoticia.imagem || img5} alt={selectedNoticia.titulo} decoding="async" />
               <div className="news-reader-fade" />
             </div>
 
@@ -3625,7 +3885,7 @@ export default function Home() {
                   style={{ width: '100%', marginTop: '0.75rem', padding: '0.95rem' }}
                 >
                   {isSubmitting ? 'ENVIANDO...' : (
-                    <><FileText size={16} /> Enviar Inscrição</>
+                    <><ClipboardCheck size={16} style={{ flexShrink: 0, display: 'block' }} /> Enviar Inscrição</>
                   )}
                 </button>
               </form>
@@ -3719,7 +3979,7 @@ export default function Home() {
                 <ChevronLeft size={24} strokeWidth={2} />
               </button>
 
-              <img src={galeriaImagens[lightboxIndex]} alt={`EDAFS ${lightboxIndex + 1}`} style={{ maxWidth: '100%', maxHeight: '88svh', objectFit: 'contain', borderRadius: '9px', filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.85))' }} />
+              <img src={galeriaImagens[lightboxIndex]} alt={`EDAFS ${lightboxIndex + 1}`} decoding="async" style={{ maxWidth: '100%', maxHeight: '88svh', objectFit: 'contain', borderRadius: '9px', filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.85))' }} />
 
               <button
                 className="nav-lightbox-btn next-lb"
