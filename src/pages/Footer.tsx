@@ -26,7 +26,7 @@ export default function Footer({ hasNoticias, onOpenLegal }: FooterProps) {
               <span style={{ fontFamily: '"Comum", sans-serif', fontWeight: 'bold', fontSize: '1.2rem', color: '#fff', lineHeight: 1.1 }}>ESQUADRILHA DA FUMAÇA VIRTUAL</span>
               <div style={{ display: 'flex' }}>
                 <span style={{ fontFamily: '"Regular", sans-serif', fontWeight: 500, fontSize: '0.65rem', background: 'linear-gradient(90deg, #0ea5e9 0%, #0284c7 100%)', color: '#f8fafc', padding: '3px 12px', borderRadius: '4px', letterSpacing: '0.1em', transform: 'skewX(-35deg)', display: 'inline-block' }}>
-                  <span style={{ display: 'inline-block', transform: 'skewX(35deg)', fontStyle: 'italic', fontWeight: 500 }}>MICROSOFT FLIGHT SIMULATOR</span>
+                  <span style={{ display: 'inline-block', transform: 'skewX(35deg)', fontStyle: 'italic', fontWeight: 500 }}>MICROSOFT FLIGHT SIMULATOR 2024</span>
                 </span>
               </div>
             </div>

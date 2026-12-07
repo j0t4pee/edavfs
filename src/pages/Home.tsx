@@ -1237,7 +1237,7 @@ export default function Home() {
                         setActiveSlotPos(null);
                       }}
                       aria-label={`Ver perfil de ${displayName}`}
-                      title="Abrir perfil do piloto"
+                      title=""
                     >
                       <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
                     </button>
