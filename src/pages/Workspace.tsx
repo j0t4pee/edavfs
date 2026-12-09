@@ -10,10 +10,10 @@ import { signOut } from 'firebase/auth';
 
 import {
   LayoutDashboard, Users, CalendarCheck2, Settings, LogOut, Plus, Trash2, Edit2, X, AlertTriangle,
-  Link2, Unlink, ChevronDown, CheckCircle2, UserCircle, Menu, Calendar, Globe, Shield, Clock, Cloud,
-  Search, Wind, Thermometer, Gauge, Briefcase, Map as MapIcon, Inbox, Check, Play, PlaneTakeoff,
+  Link2, Unlink, ChevronDown, CheckCircle2, UserCircle, Menu, Calendar, Globe, Shield, Clock,
+  Search, Briefcase, Map as MapIcon, Inbox, Check, Play, PlaneTakeoff, Plane,
   FileText, Eye, Phone, MessageSquare, Palette, GitCommit, ChevronUp,
-  ExternalLink, Newspaper, Image as ImageIcon, EyeOff, Compass, BookOpen, Presentation
+  ExternalLink, Newspaper, Image as ImageIcon, EyeOff, BookOpen, Presentation
 } from 'lucide-react';
 
 import logoImage from '../images/logo.svg';
@@ -307,16 +307,27 @@ const getPatenteAbbr = (patente?: string) => {
   return '';
 };
 
-const calcularDuracaoVoo = (inicio: string, fim: string): string => {
-  if (!inicio || !fim || !inicio.includes(':') || !fim.includes(':')) return '--';
-  const [h1, m1] = inicio.split(':').map(Number);
-  const [h2, m2] = fim.split(':').map(Number);
-  if ([h1, m1, h2, m2].some(isNaN)) return '--';
+const calcularMinutosVoo = (inicio: string, fim: string): number | null => {
+  if (!inicio || !fim || !inicio.includes(':') || !fim.includes(':')) return null;
+  const [rawH1, m1] = inicio.split(':').map(Number);
+  const [rawH2, m2] = fim.split(':').map(Number);
+  if ([rawH1, m1, rawH2, m2].some(isNaN)) return null;
+  const h1 = rawH1 === 24 ? 0 : rawH1;
+  const h2 = rawH2 === 24 ? 0 : rawH2;
   let totalMin = (h2 * 60 + m2) - (h1 * 60 + m1);
   if (totalMin < 0) totalMin += 24 * 60;
+  return totalMin;
+};
+
+const formatarMinutos = (totalMin: number): string => {
   const hh = Math.floor(totalMin / 60);
   const mm = totalMin % 60;
   return `${String(hh).padStart(2, '0')}h${String(mm).padStart(2, '0')}m`;
+};
+
+const calcularDuracaoVoo = (inicio: string, fim: string): string => {
+  const mins = calcularMinutosVoo(inicio, fim);
+  return mins === null ? '--' : formatarMinutos(mins);
 };
 
 const isPilotProfileIncomplete = (p?: Piloto | null): boolean => {
@@ -570,14 +581,175 @@ const CustomDatePicker = ({ value, onChange }: { value: string; onChange: (val: 
   );
 };
 
+const HOURS_1_TO_24 = Array.from({ length: 24 }, (_, i) => String(i + 1).padStart(2, '0'));
+const MINUTES_0_TO_59 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+
+const CustomTimePicker = ({
+  value,
+  onChange,
+  placeholder = '--:--'
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const parsedHour = value && value.includes(':') ? value.split(':')[0] : '14';
+  const parsedMin = value && value.includes(':') ? value.split(':')[1] : '00';
+
+  const [selHour, setSelHour] = useState(HOURS_1_TO_24.includes(parsedHour) ? parsedHour : '14');
+  const [selMin, setSelMin] = useState(MINUTES_0_TO_59.includes(parsedMin) ? parsedMin : '00');
+
+  useEffect(() => {
+    if (value && value.includes(':')) {
+      const [h, m] = value.split(':');
+      if (HOURS_1_TO_24.includes(h)) setSelHour(h);
+      if (MINUTES_0_TO_59.includes(m)) setSelMin(m);
+    }
+  }, [value]);
+
+  const applyTime = (h: string, m: string) => {
+    setSelHour(h);
+    setSelMin(m);
+    onChange(`${h}:${m}`);
+  };
+
+  return (
+    <div style={{ position: 'relative', width: '100%' }}>
+      {isOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 10040 }} onClick={() => setIsOpen(false)} />}
+
+      <div
+        onClick={() => setIsOpen(!isOpen)}
+        className="form-input"
+        style={{
+          padding: '0.78rem 1rem',
+          background: 'rgba(3, 7, 18, 0.55)',
+          border: isOpen ? '1px solid #0284c7' : '1px solid var(--fs-border)',
+          color: value ? '#f8fafc' : '#64748b',
+          borderRadius: '10px',
+          fontSize: '0.92rem',
+          cursor: 'pointer',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontVariantNumeric: 'tabular-nums',
+          zIndex: isOpen ? 10050 : 1,
+          position: 'relative'
+        }}
+      >
+        <span>{value || placeholder}</span>
+        <Clock size={15} color={value ? '#38bdf8' : '#64748b'} />
+      </div>
+
+      {isOpen && (
+        <div
+          className="modal-modern"
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 5px)',
+            left: 0,
+            right: 0,
+            minWidth: '215px',
+            background: '#0a101f',
+            border: '1px solid rgba(56, 189, 248, 0.25)',
+            borderRadius: '12px',
+            zIndex: 10060,
+            padding: '0.85rem',
+            boxShadow: '0 16px 36px rgba(0,0,0,0.75)'
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.4rem', textAlign: 'center', fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            <span>Hora (01–24)</span>
+            <span>Min (00–59)</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+            <div style={{ height: '175px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px', background: 'rgba(3,7,18,0.45)', borderRadius: '8px', padding: '4px' }}>
+              {HOURS_1_TO_24.map((h) => {
+                const active = selHour === h && Boolean(value);
+                return (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => applyTime(h, selMin)}
+                    style={{
+                      padding: '6px 0',
+                      textAlign: 'center',
+                      cursor: 'pointer',
+                      borderRadius: '6px',
+                      border: 'none',
+                      background: active ? '#0284c7' : 'transparent',
+                      color: active ? '#ffffff' : '#cbd5e1',
+                      fontSize: '0.86rem',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
+                    {h}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ height: '175px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px', background: 'rgba(3,7,18,0.45)', borderRadius: '8px', padding: '4px' }}>
+              {MINUTES_0_TO_59.map((m) => {
+                const active = selMin === m && Boolean(value);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => applyTime(selHour, m)}
+                    style={{
+                      padding: '6px 0',
+                      textAlign: 'center',
+                      cursor: 'pointer',
+                      borderRadius: '6px',
+                      border: 'none',
+                      background: active ? '#0284c7' : 'transparent',
+                      color: active ? '#ffffff' : '#cbd5e1',
+                      fontSize: '0.86rem',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.45rem', marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid var(--fs-border)' }}>
+            <button
+              type="button"
+              onClick={() => { onChange(''); setIsOpen(false); }}
+              style={{ background: 'transparent', border: 'none', color: '#ef4444', padding: '0.42rem 0.5rem', borderRadius: '6px', fontSize: '0.75rem', cursor: 'pointer' }}
+            >
+              Limpar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!value) applyTime(selHour, selMin);
+                setIsOpen(false);
+              }}
+              style={{ background: '#0369a1', border: 'none', color: '#ffffff', padding: '0.42rem 0.9rem', borderRadius: '6px', fontSize: '0.75rem', cursor: 'pointer' }}
+            >
+              Confirmar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const CustomDateTimePicker = ({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const now = new Date();
 
   const [viewDate, setViewDate] = useState(value ? new Date(value.split('T')[0] + 'T12:00:00') : new Date());
   const [selDate, setSelDate] = useState<Date | null>(value ? new Date(value.split('T')[0] + 'T12:00:00') : new Date());
-  const [hour, setHour] = useState(value ? value.split('T')[1].split(':')[0] : String(now.getHours()).padStart(2, '0'));
-  const [minute, setMinute] = useState(value ? value.split('T')[1].split(':')[1] : String(now.getMinutes()).padStart(2, '0'));
+  const [hour, setHour] = useState(value ? value.split('T')[1].split(':')[0] : '16');
+  const [minute, setMinute] = useState(value ? value.split('T')[1].split(':')[1] : '00');
 
   const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   const diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -684,20 +856,14 @@ const CustomDateTimePicker = ({ value, onChange }: { value: string; onChange: (v
           <div style={{ flex: 1, borderLeft: '1px solid var(--fs-border)', paddingLeft: '1rem', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', gap: '0.4rem', flex: 1, marginBottom: '0.75rem' }}>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '190px', overflowY: 'auto', gap: '2px' }} className="time-scroll">
-                {Array.from({ length: 24 }).map((_, i) => {
-                  const h = String(i).padStart(2, '0');
-                  return (
-                    <div key={h} onClick={() => setHour(h)} style={{ padding: '5px 0', textAlign: 'center', cursor: 'pointer', borderRadius: '4px', background: hour === h ? 'rgba(14,165,233,0.16)' : 'transparent', color: hour === h ? '#38bdf8' : '#64748b', fontSize: '0.84rem' }}>{h}</div>
-                  );
-                })}
+                {HOURS_1_TO_24.map((h) => (
+                  <div key={h} onClick={() => setHour(h)} style={{ padding: '5px 0', textAlign: 'center', cursor: 'pointer', borderRadius: '4px', background: hour === h ? 'rgba(14,165,233,0.16)' : 'transparent', color: hour === h ? '#38bdf8' : '#64748b', fontSize: '0.84rem' }}>{h}</div>
+                ))}
               </div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '190px', overflowY: 'auto', gap: '2px' }} className="time-scroll">
-                {Array.from({ length: 60 }).map((_, i) => {
-                  const m = String(i).padStart(2, '0');
-                  return (
-                    <div key={m} onClick={() => setMinute(m)} style={{ padding: '5px 0', textAlign: 'center', cursor: 'pointer', borderRadius: '4px', background: minute === m ? 'rgba(14,165,233,0.16)' : 'transparent', color: minute === m ? '#38bdf8' : '#64748b', fontSize: '0.84rem' }}>{m}</div>
-                  );
-                })}
+                {MINUTES_0_TO_59.map((m) => (
+                  <div key={m} onClick={() => setMinute(m)} style={{ padding: '5px 0', textAlign: 'center', cursor: 'pointer', borderRadius: '4px', background: minute === m ? 'rgba(14,165,233,0.16)' : 'transparent', color: minute === m ? '#38bdf8' : '#64748b', fontSize: '0.84rem' }}>{m}</div>
+                ))}
               </div>
             </div>
             <button type="button" onClick={handleConfirm} style={{ background: '#0369a1', border: 'none', color: '#fff', padding: '0.55rem', borderRadius: '8px', cursor: 'pointer', fontSize: '0.82rem', width: '100%' }}>Confirmar</button>
@@ -719,8 +885,6 @@ export default function Workspace() {
   const [briefingMenuAberto, setBriefingMenuAberto] = useState(true);
   const [gerenciaisAberto, setGerenciaisAberto] = useState(true);
   const navigate = useNavigate();
-
-  const [agora, setAgora] = useState(new Date());
 
   const [pilotos, setPilotos] = useState<Piloto[]>([]);
   const [agendas, setAgendas] = useState<Demonstracao[]>([]);
@@ -744,14 +908,12 @@ export default function Workspace() {
   const [loadingGeocode, setLoadingGeocode] = useState(false);
   const [currentUserInfo, setCurrentUserInfo] = useState<Usuario | null>(null);
 
-  // Vínculo de cadastro manual com e-mail
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkTargetPilot, setLinkTargetPilot] = useState<Piloto | null>(null);
   const [linkSelectedUserId, setLinkSelectedUserId] = useState('');
   const [pullFullNameFromEmail, setPullFullNameFromEmail] = useState(true);
   const [pullDisplayNameFromEmail, setPullDisplayNameFromEmail] = useState(false);
 
-  // Aviso de perfil/bio incompleto ao logar
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [onboardingDismissedThisView, setOnboardingDismissedThisView] = useState(false);
   const [onbNome, setOnbNome] = useState('');
@@ -772,11 +934,8 @@ export default function Workspace() {
   const [vooHoraInicial, setVooHoraInicial] = useState('');
   const [vooHoraFinal, setVooHoraFinal] = useState('');
   const [savingVoo, setSavingVoo] = useState(false);
-
-  // Meteorologia
-  const [metarIcao, setMetarIcao] = useState('');
-  const [metarData, setMetarData] = useState<any>(null);
-  const [metarLoading, setMetarLoading] = useState(false);
+  const [filtroVoosEscopo, setFiltroVoosEscopo] = useState<'todos' | 'meus'>('todos');
+  const [buscaVooTexto, setBuscaVooTexto] = useState('');
 
   // A-29 Patch Notes
   const [a29Version, setA29Version] = useState(DEFAULT_A29_RELEASE.version);
@@ -827,11 +986,6 @@ export default function Workspace() {
     setToast({ show: true, msg, type });
     setTimeout(() => setToast(prev => ({ ...prev, show: false })), 3500);
   };
-
-  useEffect(() => {
-    const timer = setInterval(() => setAgora(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     document.title = "Workspace | EDAFS";
@@ -1180,7 +1334,7 @@ export default function Workspace() {
     if (!vooPartida.trim()) return showToast("Informe o aeródromo ou local de partida.", "error");
     if (vooTemDestino && !vooDestino.trim()) return showToast("Informe o destino da missão.", "error");
     if (vooTemDestino && !vooTipoPrecursora) return showToast("Selecione o tipo de missão precursora.", "error");
-    if (!vooHoraInicial || !vooHoraFinal) return showToast("Informe a hora inicial e a hora final.", "error");
+    if (!vooHoraInicial || !vooHoraFinal) return showToast("Selecione a hora inicial e a hora final.", "error");
 
     setSavingVoo(true);
     try {
@@ -1263,42 +1417,6 @@ export default function Workspace() {
       showToast("Erro ao salvar.", "error");
     } finally {
       setSavingA29(false);
-    }
-  };
-
-  const handleBuscarMetar = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!metarIcao || metarIcao.length < 4) return showToast("Digite um código ICAO válido.", "error");
-    setMetarLoading(true);
-    setMetarData(null);
-    try {
-      const response = await fetch(`https://metar.vatsim.net/metar.php?id=${metarIcao.toUpperCase()}`);
-      if (!response.ok) throw new Error("Erro de rede");
-      const rawMetar = await response.text();
-      if (!rawMetar || rawMetar.trim() === '') return setMetarData({ error: 'Nenhum METAR atual encontrado para este ICAO.' });
-
-      let temp = "N/A"; let wdir = "N/A"; let wspd = "N/A"; let altim = "N/A";
-      const windMatch = rawMetar.match(/(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?(KT|MPS)/);
-      if (windMatch) { wdir = windMatch[1]; wspd = windMatch[2]; }
-      const tempMatch = rawMetar.match(/\s(M?\d{2})\/(M?\d{2})?(?:\s|$)/);
-      if (tempMatch) temp = tempMatch[1].replace('M', '-');
-      const qnhMatch = rawMetar.match(/Q(\d{4})/);
-      const altMatch = rawMetar.match(/A(\d{4})/);
-      if (qnhMatch) altim = qnhMatch[1] + " hPa";
-      else if (altMatch) altim = altMatch[1].slice(0, 2) + "." + altMatch[1].slice(2) + " inHg";
-
-      setMetarData({
-        icaoId: metarIcao.toUpperCase(),
-        rawOb: rawMetar,
-        temp: temp !== "N/A" ? parseInt(temp) : null,
-        wdir: wdir !== "N/A" ? wdir : null,
-        wspd: wspd !== "N/A" ? parseInt(wspd) : null,
-        altim: altim !== "N/A" ? altim : null,
-      });
-    } catch {
-      setMetarData({ error: 'Falha ao conectar com o serviço meteorológico.' });
-    } finally {
-      setMetarLoading(false);
     }
   };
 
@@ -1578,14 +1696,6 @@ export default function Workspace() {
     );
   };
 
-  const horaAtual = agora.getHours();
-  let saudacao = 'Boa noite';
-  if (horaAtual >= 5 && horaAtual < 12) saudacao = 'Bom dia';
-  else if (horaAtual >= 12 && horaAtual < 18) saudacao = 'Boa tarde';
-
-  const dataFormatada = agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-  const horaFormatada = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
   const selectedLinkUserObj = useMemo(
     () => usuarios.find(u => u.id === linkSelectedUserId) || null,
     [usuarios, linkSelectedUserId]
@@ -1600,6 +1710,28 @@ export default function Workspace() {
       u.role?.toLowerCase().includes(q)
     );
   }, [usuarios, buscaUsuario]);
+
+  const filteredVoos = useMemo(() => {
+    const q = buscaVooTexto.trim().toLowerCase();
+    return voos.filter(v => {
+      if (filtroVoosEscopo === 'meus' && v.pilotoUid !== currentUserInfo?.uid) return false;
+      if (!q) return true;
+      return (
+        v.partida?.toLowerCase().includes(q) ||
+        v.destino?.toLowerCase().includes(q) ||
+        v.pilotoNome?.toLowerCase().includes(q) ||
+        v.tipoMissaoPrecursora?.toLowerCase().includes(q) ||
+        v.dataVoo?.toLowerCase().includes(q)
+      );
+    });
+  }, [voos, filtroVoosEscopo, buscaVooTexto, currentUserInfo]);
+
+  const totalMinutosRegistrados = useMemo(() => {
+    return filteredVoos.reduce((acc, v) => {
+      const m = calcularMinutosVoo(v.horaInicial, v.horaFinal);
+      return acc + (m || 0);
+    }, 0);
+  }, [filteredVoos]);
 
   const DashboardCard = ({ title, value, subtitle, icon, color, onClick }: { title: string; value: string | number; subtitle?: string; icon: React.ReactNode; color: string; onClick?: () => void }) => (
     <div
@@ -1653,7 +1785,6 @@ export default function Workspace() {
     'briefing-apresentacao': { title: 'Briefing • Sala de Apresentação', subtitle: 'Ambiente tático para coordenação de voo, mapa interativo e alinhamento da esquadrilha.' },
     'briefing-registro': { title: 'Briefing • Sala de Registro de Voos', subtitle: 'Diário operacional de partidas, deslocamentos e missões precursoras.' },
     formacoes: { title: 'Quadro de Formações', subtitle: 'Visualização espacial das 12 formações táticas de demonstração.' },
-    meteorologia: { title: 'Meteorologia Aeronáutica', subtitle: 'Consulta METAR em tempo real para planejamento de voo.' },
     pilotos: { title: 'Efetivo de Pilotos', subtitle: 'Posições da esquadrilha, dados públicos e vínculo de contas.' },
     agenda: { title: 'Agenda Oficial', subtitle: 'Programação pública de demonstrações aéreas.' },
     noticias: { title: 'Aconteceu no EDAFS', subtitle: 'Publicação editorial da seção de notícias na página inicial.' },
@@ -1704,7 +1835,7 @@ export default function Workspace() {
           font-display: swap;
         }
 
-        * {
+        *, *::before, *::after, input, button, select, textarea {
           box-sizing: border-box;
           font-family: 'Regular', system-ui, -apple-system, sans-serif;
           font-weight: 400;
@@ -1810,7 +1941,6 @@ export default function Workspace() {
           border-color: rgba(255, 255, 255, 0.12);
         }
 
-        /* Lista limpa de pilotos */
         .pilot-clean-row {
           display: grid;
           grid-template-columns: 165px 1.6fr 1.1fr auto;
@@ -1827,7 +1957,6 @@ export default function Workspace() {
           background: #0b1324;
         }
 
-        /* Lista limpa de acessos e permissões */
         .access-user-row {
           display: grid;
           grid-template-columns: 1.4fr 175px 1.8fr 40px;
@@ -1904,7 +2033,6 @@ export default function Workspace() {
           outline: none;
           font-size: 0.9rem;
           width: 100%;
-          
         }
 
         .form-input:focus { border-color: #0284c7; }
@@ -1988,20 +2116,6 @@ export default function Workspace() {
           transition: transform 0.25s;
         }
         .toggle-switch.active::after { transform: translateX(18px); }
-
-        input[type="time"] {
-  color-scheme: dark;
-}
-
-input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.75) brightness(1.2);
-  cursor: pointer;
-  opacity: 0.85;
-}
-
-input[type="time"]::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
-}
 
         @keyframes briefFloatA {
           0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
@@ -2145,8 +2259,8 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 
         .flight-log-layout {
           display: grid;
-          grid-template-columns: 380px 1fr;
-          gap: 1.4rem;
+          grid-template-columns: 375px 1fr;
+          gap: 1.35rem;
           align-items: start;
         }
 
@@ -2435,7 +2549,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 
       {/* Barra Lateral */}
       <aside className={`workspace-sidebar ${mobileSidebarOpen ? 'open' : ''}`}>
-        <div style={{ padding: '0 0.45rem 1.1rem', borderBottom: '1px solid var(--fs-border)', marginBottom: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ padding: '0 0.45rem 1.15rem', borderBottom: '1px solid var(--fs-border)', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <img src={logoImage} alt="EDAFS" style={{ height: '36px', width: 'auto' }} />
             <div>
@@ -2448,14 +2562,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
             </div>
           </div>
           <button type="button" onClick={() => setMobileSidebarOpen(false)} style={{ display: window.innerWidth <= 900 ? 'block' : 'none', background: 'transparent', border: 'none', color: 'var(--fs-muted)', cursor: 'pointer' }}><X size={20} /></button>
-        </div>
-
-        <div style={{ padding: '0.7rem 0.9rem', background: '#09101e', borderRadius: '10px', border: '1px solid var(--fs-border)', marginBottom: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <span style={{ display: 'block', fontSize: '0.94rem', color: '#f8fafc', fontFamily: '"Comum", sans-serif', fontVariantNumeric: 'tabular-nums' }}>{horaFormatada}</span>
-            <span style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'capitalize' }}>{dataFormatada}</span>
-          </div>
-          <Clock size={15} color="#38bdf8" />
         </div>
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', flexGrow: 1, overflowY: 'auto' }}>
@@ -2519,10 +2625,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
               )}
 
               <button type="button" className={`nav-item ${effectiveTab === 'formacoes' ? 'active' : ''}`} onClick={() => handleMenuClick('formacoes')}>
-                <Compass size={16} color="#eab308" /> Formações
-              </button>
-              <button type="button" className={`nav-item ${effectiveTab === 'meteorologia' ? 'active' : ''}`} onClick={() => handleMenuClick('meteorologia')}>
-                <Cloud size={16} color="#38bdf8" /> Meteorologia
+                <Plane size={16} color="#eab308" /> Formações
               </button>
 
               <span className="sidebar-section-label">Institucional</span>
@@ -2643,7 +2746,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                 <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(14,165,233,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38bdf8' }}><UserCircle size={17} /></div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '0.8rem', color: '#f8fafc', lineHeight: 1.15 }}>{saudacao}, {currentUserInfo ? currentUserInfo.nome.split(' ')[0] : 'Piloto'}</span>
+                <span style={{ fontSize: '0.8rem', color: '#f8fafc', lineHeight: 1.15 }}>{currentUserInfo ? currentUserInfo.nome.split(' ')[0] : 'Piloto'}</span>
                 <span style={{ fontSize: '0.66rem', color: isRpSim ? '#38bdf8' : '#10b981' }}>
                   {myLinkedPilot ? `Fumaça #${myLinkedPilot.posicao}` : (isAdmin ? 'Administrador' : isRpSim ? 'RPSIMULATIONS' : 'Piloto')}
                 </span>
@@ -2769,7 +2872,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                   title="Formações"
                   value="12"
                   subtitle="Quadro interativo"
-                  icon={<Compass size={20} />}
+                  icon={<Plane size={20} />}
                   color="#eab308"
                   onClick={() => handleMenuClick('formacoes')}
                 />
@@ -2878,7 +2981,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                     <Presentation size={15} /> Abrir Sala de Apresentação
                   </button>
                   <button type="button" onClick={() => handleMenuClick('formacoes')} className="ws-btn-secondary">
-                    <Compass size={15} color="#eab308" /> Ver Formações
+                    <Plane size={15} color="#eab308" /> Ver Formações
                   </button>
                 </div>
               </div>
@@ -2887,9 +2990,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                 <h4 style={{ margin: '0 0 0.35rem 0', color: '#f8fafc', fontSize: '1rem' }}>Acesso Rápido</h4>
                 <button type="button" onClick={() => handleMenuClick('briefing-registro')} className="ws-btn-secondary" style={{ justifyContent: 'flex-start', padding: '0.78rem 1rem' }}>
                   <BookOpen size={15} color="#38bdf8" /> Sala de Registro de Voos
-                </button>
-                <button type="button" onClick={() => handleMenuClick('meteorologia')} className="ws-btn-secondary" style={{ justifyContent: 'flex-start', padding: '0.78rem 1rem' }}>
-                  <Cloud size={15} color="#38bdf8" /> Consultar METAR
                 </button>
                 <button type="button" onClick={() => handleMenuClick('agenda')} className="ws-btn-secondary" style={{ justifyContent: 'flex-start', padding: '0.78rem 1rem' }}>
                   <CalendarCheck2 size={15} color="#10b981" /> Conferir Agenda Oficial
@@ -2900,142 +3000,246 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 
           {/* ABA: BRIEFING -> SALA DE REGISTRO DE VOOS */}
           {!isRpSim && effectiveTab === 'briefing-registro' && (
-            <div className="flight-log-layout">
-              <form onSubmit={handleRegistrarVoo} className="fs-card" style={{ padding: '1.45rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ borderBottom: '1px solid var(--fs-border)', paddingBottom: '0.8rem' }}>
-                  <h3 style={{ margin: '0 0 0.2rem 0', fontSize: '1.05rem', color: '#f8fafc' }}>Lançar Voo</h3>
-                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                    {myLinkedPilot ? `#${myLinkedPilot.posicao} • ${myLinkedPilot.nomeVisivel || myLinkedPilot.nome}` : currentUserInfo?.nome}
-                  </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem' }}>
+                <div className="fs-card" style={{ padding: '1.1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Voos Listados</span>
+                    <span style={{ fontSize: '1.45rem', color: '#f8fafc', fontFamily: '"Comum", sans-serif' }}>{filteredVoos.length}</span>
+                  </div>
+                  <div style={{ width: 38, height: 38, borderRadius: 9, background: 'rgba(56,189,248,0.12)', color: '#38bdf8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <BookOpen size={18} />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="form-label">Data *</label>
-                  <CustomDatePicker value={vooData} onChange={setVooData} />
+                <div className="fs-card" style={{ padding: '1.1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Tempo Total em Voo</span>
+                    <span style={{ fontSize: '1.45rem', color: '#34d399', fontFamily: '"Comum", sans-serif' }}>{formatarMinutos(totalMinutosRegistrados)}</span>
+                  </div>
+                  <div style={{ width: 38, height: 38, borderRadius: 9, background: 'rgba(16,185,129,0.12)', color: '#34d399', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Clock size={18} />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="form-label">Partida (ICAO ou Cidade) *</label>
-                  <input
-                    required
-                    type="text"
-                    value={vooPartida}
-                    onChange={e => setVooPartida(e.target.value)}
-                    placeholder="Ex: SBMY"
-                    className="form-input"
-                    style={{ textTransform: 'uppercase' }}
-                  />
+                <div className="fs-card" style={{ padding: '1.1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Missões com Destino</span>
+                    <span style={{ fontSize: '1.45rem', color: '#fde047', fontFamily: '"Comum", sans-serif' }}>{filteredVoos.filter(v => v.temDestino).length}</span>
+                  </div>
+                  <div style={{ width: 38, height: 38, borderRadius: 9, background: 'rgba(234,179,8,0.12)', color: '#fde047', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <PlaneTakeoff size={18} />
+                  </div>
                 </div>
+              </div>
 
-                <div style={{ background: 'rgba(3, 7, 18, 0.45)', border: '1px solid var(--fs-border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+              <div className="flight-log-layout">
+                <form onSubmit={handleRegistrarVoo} className="fs-card" style={{ padding: '1.45rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--fs-border)', paddingBottom: '0.85rem' }}>
                     <div>
-                      <span style={{ display: 'block', color: '#f8fafc', fontSize: '0.85rem' }}>Possui destino?</span>
-                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Habilita destino e missão precursora</span>
+                      <h3 style={{ margin: '0 0 0.2rem 0', fontSize: '1.06rem', color: '#f8fafc' }}>Novo Registro</h3>
+                      <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>
+                        {myLinkedPilot ? `${getPatenteAbbr(myLinkedPilot.patente)} ${myLinkedPilot.nomeVisivel || myLinkedPilot.nome}`.trim() : currentUserInfo?.nome}
+                      </span>
                     </div>
-                    <div className={`toggle-switch ${vooTemDestino ? 'active' : ''}`} onClick={() => setVooTemDestino(!vooTemDestino)} />
+                    {myLinkedPilot && (
+                      <span style={{
+                        fontSize: '1.35rem',
+                        fontFamily: '"PosicaoFont", sans-serif',
+                        background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        lineHeight: 1
+                      }}>
+                        #{myLinkedPilot.posicao}
+                      </span>
+                    )}
                   </div>
 
-                  {vooTemDestino && (
-                    <>
-                      <div>
-                        <label className="form-label">Destino *</label>
-                        <input
-                          required
-                          type="text"
-                          value={vooDestino}
-                          onChange={e => setVooDestino(e.target.value)}
-                          placeholder="Ex: SBBR"
-                          className="form-input"
-                          style={{ textTransform: 'uppercase' }}
-                        />
-                      </div>
+                  <div>
+                    <label className="form-label">Data da Operação *</label>
+                    <CustomDatePicker value={vooData} onChange={setVooData} />
+                  </div>
 
+                  <div>
+                    <label className="form-label">Partida (ICAO ou Localidade) *</label>
+                    <input
+                      required
+                      type="text"
+                      value={vooPartida}
+                      onChange={e => setVooPartida(e.target.value)}
+                      placeholder="Ex: SBYS ou Pirassununga"
+                      className="form-input"
+                      style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                    />
+                  </div>
+
+                  <div style={{ background: 'rgba(3, 7, 18, 0.48)', border: '1px solid var(--fs-border)', borderRadius: '10px', padding: '0.95rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
                       <div>
-                        <label className="form-label">Tipo de Missão Precursora *</label>
-                        <CustomSelect value={vooTipoPrecursora} onChange={setVooTipoPrecursora} options={TIPOS_MISSAO_PRECURSORA} />
+                        <span style={{ display: 'block', color: '#f8fafc', fontSize: '0.86rem' }}>Voo com destino?</span>
+                        <span style={{ fontSize: '0.73rem', color: '#64748b' }}>Habilita chegada e tipo de missão</span>
                       </div>
-                    </>
+                      <div className={`toggle-switch ${vooTemDestino ? 'active' : ''}`} onClick={() => setVooTemDestino(!vooTemDestino)} />
+                    </div>
+
+                    {vooTemDestino && (
+                      <>
+                        <div>
+                          <label className="form-label">Destino (ICAO ou Cidade) *</label>
+                          <input
+                            required
+                            type="text"
+                            value={vooDestino}
+                            onChange={e => setVooDestino(e.target.value)}
+                            placeholder="Ex: SBBR ou Brasília"
+                            className="form-input"
+                            style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="form-label">Tipo de Missão Precursora *</label>
+                          <CustomSelect value={vooTipoPrecursora} onChange={setVooTipoPrecursora} options={TIPOS_MISSAO_PRECURSORA} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                    <div>
+                      <label className="form-label">Hora Inicial *</label>
+                      <CustomTimePicker value={vooHoraInicial} onChange={setVooHoraInicial} placeholder="01:00" />
+                    </div>
+                    <div>
+                      <label className="form-label">Hora Final *</label>
+                      <CustomTimePicker value={vooHoraFinal} onChange={setVooHoraFinal} placeholder="24:00" />
+                    </div>
+                  </div>
+
+                  {vooHoraInicial && vooHoraFinal && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.62rem 0.9rem', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.22)', borderRadius: '8px', fontSize: '0.82rem' }}>
+                      <span style={{ color: '#cbd5e1' }}>Tempo de voo calculado</span>
+                      <span style={{ color: '#34d399', fontVariantNumeric: 'tabular-nums' }}>{calcularDuracaoVoo(vooHoraInicial, vooHoraFinal)}</span>
+                    </div>
+                  )}
+
+                  <button type="submit" disabled={savingVoo} className="ws-btn-primary" style={{ width: '100%', padding: '0.82rem', marginTop: '0.2rem' }}>
+                    <CheckCircle2 size={15} /> {savingVoo ? 'Registrando...' : 'Registrar no Diário'}
+                  </button>
+                </form>
+
+                <div className="fs-card" style={{ padding: '1.45rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap', marginBottom: '1.15rem', paddingBottom: '0.9rem', borderBottom: '1px solid var(--fs-border)' }}>
+                    <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <FilterTabBtn label="Todos" active={filtroVoosEscopo === 'todos'} onClick={() => setFiltroVoosEscopo('todos')} />
+                      <FilterTabBtn label="Meus Voos" active={filtroVoosEscopo === 'meus'} onClick={() => setFiltroVoosEscopo('meus')} />
+                    </div>
+
+                    <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: '280px' }}>
+                      <Search size={14} color="#64748b" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                      <input
+                        type="text"
+                        value={buscaVooTexto}
+                        onChange={e => setBuscaVooTexto(e.target.value)}
+                        placeholder="Filtrar ICAO, piloto ou data..."
+                        className="form-input"
+                        style={{ padding: '0.5rem 0.85rem 0.5rem 2.2rem', fontSize: '0.82rem', borderRadius: '8px' }}
+                      />
+                    </div>
+                  </div>
+
+                  {filteredVoos.length === 0 ? (
+                    <div style={{ padding: '3.2rem 1rem', textAlign: 'center', color: '#64748b' }}>
+                      <PlaneTakeoff size={34} style={{ margin: '0 auto 0.75rem', opacity: 0.35 }} />
+                      <p style={{ margin: 0, fontSize: '0.88rem' }}>Nenhum registro de voo encontrado.</p>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      {filteredVoos.map(v => {
+                        const canRemoveFlight = isAdmin || v.pilotoUid === currentUserInfo?.uid;
+                        const duracao = v.duracaoTexto || calcularDuracaoVoo(v.horaInicial, v.horaFinal);
+
+                        return (
+                          <div
+                            key={v.id}
+                            style={{
+                              padding: '0.95rem 1.15rem',
+                              background: 'rgba(3, 7, 18, 0.48)',
+                              border: '1px solid var(--fs-border)',
+                              borderLeft: v.temDestino ? '3px solid #eab308' : '3px solid #0284c7',
+                              borderRadius: '10px',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '1rem',
+                              flexWrap: 'wrap'
+                            }}
+                          >
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', minWidth: '220px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                                <span style={{ color: '#f8fafc', fontSize: '0.96rem', letterSpacing: '0.03em' }}>
+                                  {v.partida}
+                                </span>
+                                {v.temDestino && v.destino ? (
+                                  <>
+                                    <span style={{ color: '#38bdf8', fontSize: '0.85rem' }}>&rarr;</span>
+                                    <span style={{ color: '#f8fafc', fontSize: '0.96rem', letterSpacing: '0.03em' }}>{v.destino}</span>
+                                  </>
+                                ) : (
+                                  <span style={{ color: '#64748b', fontSize: '0.82rem' }}>• Operação Local</span>
+                                )}
+
+                                <span style={{
+                                  fontSize: '0.68rem',
+                                  padding: '2px 8px',
+                                  borderRadius: '5px',
+                                  background: v.temDestino ? 'rgba(234,179,8,0.12)' : 'rgba(14,165,233,0.1)',
+                                  color: v.temDestino ? '#fde047' : '#38bdf8'
+                                }}>
+                                  {v.temDestino ? v.tipoMissaoPrecursora : 'Treinamento / Sede'}
+                                </span>
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+                                {v.pilotoPosicao && (
+                                  <span style={{ color: '#fde047', background: 'rgba(234,179,8,0.1)', padding: '1px 6px', borderRadius: '4px', fontSize: '0.7rem' }}>
+                                    #{v.pilotoPosicao}
+                                  </span>
+                                )}
+                                <span>{v.pilotoNome}</span>
+                                <span style={{ color: '#475569' }}>•</span>
+                                <span>{v.dataVoo}</span>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginLeft: 'auto' }}>
+                              <div style={{ textAlign: 'right' }}>
+                                <span style={{ display: 'block', fontSize: '0.85rem', color: '#e2e8f0', fontVariantNumeric: 'tabular-nums' }}>
+                                  {v.horaInicial} – {v.horaFinal}
+                                </span>
+                                <span style={{ display: 'inline-block', marginTop: '2px', fontSize: '0.72rem', color: '#34d399', fontVariantNumeric: 'tabular-nums' }}>
+                                  {duracao}
+                                </span>
+                              </div>
+
+                              {canRemoveFlight && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletarItem(v.id, 'voos', `o voo ${v.partida}${v.destino ? ` → ${v.destino}` : ''}`)}
+                                  className="icon-action-btn danger"
+                                  title="Excluir registro"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
-                  <div>
-                    <label className="form-label">Hora Inicial *</label>
-                    <input required type="time" value={vooHoraInicial} onChange={e => setVooHoraInicial(e.target.value)} className="form-input" />
-                  </div>
-                  <div>
-                    <label className="form-label">Hora Final *</label>
-                    <input required type="time" value={vooHoraFinal} onChange={e => setVooHoraFinal(e.target.value)} className="form-input" />
-                  </div>
-                </div>
-
-                {vooHoraInicial && vooHoraFinal && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.55rem 0.85rem', background: 'rgba(14, 165, 233, 0.08)', borderRadius: '8px', fontSize: '0.8rem' }}>
-                    <span style={{ color: '#94a3b8' }}>Duração estimada:</span>
-                    <span style={{ color: '#38bdf8' }}>{calcularDuracaoVoo(vooHoraInicial, vooHoraFinal)}</span>
-                  </div>
-                )}
-
-                <button type="submit" disabled={savingVoo} className="ws-btn-primary" style={{ width: '100%', padding: '0.78rem' }}>
-                  <CheckCircle2 size={15} /> {savingVoo ? 'Salvando...' : 'Registrar Voo'}
-                </button>
-              </form>
-
-              <div className="fs-card" style={{ padding: '1.45rem' }}>
-                <h3 style={{ margin: '0 0 1.1rem 0', fontSize: '1.05rem', color: '#f8fafc' }}>Diário de Voos ({voos.length})</h3>
-
-                {voos.length === 0 ? (
-                  <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#64748b' }}>
-                    <PlaneTakeoff size={34} style={{ margin: '0 auto 0.7rem', opacity: 0.35 }} />
-                    <p style={{ margin: 0, fontSize: '0.88rem' }}>Nenhum voo registrado até o momento.</p>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                    {voos.map(v => {
-                      const canRemoveFlight = isAdmin || v.pilotoUid === currentUserInfo?.uid;
-                      return (
-                        <div key={v.id} style={{ padding: '0.95rem 1.1rem', background: 'rgba(3,7,18,0.45)', border: '1px solid var(--fs-border)', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-                              <span style={{ color: '#f8fafc', fontSize: '0.94rem' }}>
-                                {v.partida} {v.temDestino && v.destino ? `→ ${v.destino}` : '• Local'}
-                              </span>
-                              <span style={{ fontSize: '0.68rem', padding: '2px 7px', borderRadius: '5px', background: v.temDestino ? 'rgba(234,179,8,0.12)' : 'rgba(14,165,233,0.1)', color: v.temDestino ? '#fde047' : '#38bdf8' }}>
-                                {v.temDestino ? v.tipoMissaoPrecursora : 'Voo Local'}
-                              </span>
-                            </div>
-                            <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                              {v.pilotoPosicao ? `#${v.pilotoPosicao} ` : ''}{v.pilotoNome} • {v.dataVoo}
-                            </span>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginLeft: 'auto' }}>
-                            <div style={{ textAlign: 'right' }}>
-                              <span style={{ display: 'block', fontSize: '0.84rem', color: '#f8fafc', fontVariantNumeric: 'tabular-nums' }}>
-                                {v.horaInicial} – {v.horaFinal}
-                              </span>
-                              <span style={{ fontSize: '0.72rem', color: '#34d399' }}>
-                                {v.duracaoTexto || calcularDuracaoVoo(v.horaInicial, v.horaFinal)}
-                              </span>
-                            </div>
-
-                            {canRemoveFlight && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeletarItem(v.id, 'voos', `o voo ${v.partida}`)}
-                                className="icon-action-btn danger"
-                                title="Excluir registro"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
           )}
@@ -3081,7 +3285,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
             </div>
           )}
 
-          {/* ABA: PILOTOS (LAYOUT LIMPO E DESCONGESTIONADO) */}
+          {/* ABA: PILOTOS */}
           {!isRpSim && effectiveTab === 'pilotos' && (
             <div>
               {showForm && (
@@ -3204,7 +3408,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                 </div>
               )}
 
-              {/* Legenda sutil de status */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', padding: '0 0.35rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
                   {pilotos.filter(p => !p.oculto).length} ativos • {pilotos.filter(p => p.oculto).length} na reserva
@@ -3229,7 +3432,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 
                   return (
                     <div key={p.id} className="pilot-clean-row" style={{ opacity: p.oculto ? 0.52 : 1 }}>
-                      {/* Coluna 1: Número + Função */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <span style={{
                           width: '30px',
@@ -3250,7 +3452,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                         </span>
                       </div>
 
-                      {/* Coluna 2: Nome + E-mail discreto */}
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <span
@@ -3277,13 +3478,11 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                         </span>
                       </div>
 
-                      {/* Coluna 3: Cidade / UF / Idade */}
                       <div style={{ color: '#94a3b8', fontSize: '0.83rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {p.cidade ? `${p.cidade}${p.uf ? ` - ${p.uf}` : ''}` : '--'}
                         {p.idade ? <span style={{ color: '#64748b' }}> • {p.idade} anos</span> : null}
                       </div>
 
-                      {/* Coluna 4: Ações Limpas */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', justifyContent: 'flex-end' }}>
                         {canEdit && (
                           <button
@@ -3577,47 +3776,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
             </div>
           )}
 
-          {/* ABA: METEOROLOGIA */}
-          {!isRpSim && effectiveTab === 'meteorologia' && (
-            <div className="fs-card" style={{ padding: '1.65rem', maxWidth: '740px' }}>
-              <form onSubmit={handleBuscarMetar} style={{ display: 'flex', gap: '0.7rem', marginBottom: '1.25rem' }}>
-                <div style={{ position: 'relative', flexGrow: 1 }}>
-                  <Search size={16} color="#64748b" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-                  <input type="text" maxLength={4} value={metarIcao} onChange={e => setMetarIcao(e.target.value)} placeholder="Código ICAO (ex: SBMY, SBBR)" className="form-input" style={{ paddingLeft: '2.55rem', textTransform: 'uppercase' }} />
-                </div>
-                <button type="submit" disabled={metarLoading} className="ws-btn-primary">Consultar</button>
-              </form>
-              {metarData && metarData.error && (
-                <div style={{ padding: '0.9rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#ef4444', borderRadius: '8px', fontSize: '0.86rem' }}>{metarData.error}</div>
-              )}
-              {metarData && !metarData.error && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
-                  <div style={{ background: 'rgba(3,7,18,0.55)', border: '1px solid var(--fs-border)', padding: '1.1rem', borderRadius: '9px' }}>
-                    <span style={{ display: 'block', margin: '0 0 0.4rem 0', color: '#38bdf8', fontSize: '0.76rem' }}>METAR {metarData.icaoId}</span>
-                    <p style={{ margin: 0, color: '#f8fafc', fontFamily: 'monospace', fontSize: '0.94rem', lineHeight: 1.5 }}>{metarData.rawOb}</p>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.85rem' }}>
-                    <div style={{ background: 'rgba(3,7,18,0.55)', border: '1px solid var(--fs-border)', padding: '0.95rem', borderRadius: '9px', textAlign: 'center' }}>
-                      <Thermometer size={18} color="#ef4444" style={{ marginBottom: '0.35rem' }} />
-                      <div style={{ color: '#64748b', fontSize: '0.7rem' }}>TEMPERATURA</div>
-                      <div style={{ color: '#f8fafc', fontSize: '1.05rem' }}>{metarData.temp !== null ? `${metarData.temp} °C` : 'N/A'}</div>
-                    </div>
-                    <div style={{ background: 'rgba(3,7,18,0.55)', border: '1px solid var(--fs-border)', padding: '0.95rem', borderRadius: '9px', textAlign: 'center' }}>
-                      <Wind size={18} color="#38bdf8" style={{ marginBottom: '0.35rem' }} />
-                      <div style={{ color: '#64748b', fontSize: '0.7rem' }}>VENTO</div>
-                      <div style={{ color: '#f8fafc', fontSize: '1.05rem' }}>{metarData.wdir !== null ? (metarData.wdir === 'VRB' ? 'VRB' : `${metarData.wdir}°`) : 'N/A'} / {metarData.wspd !== null ? `${metarData.wspd} KT` : 'N/A'}</div>
-                    </div>
-                    <div style={{ background: 'rgba(3,7,18,0.55)', border: '1px solid var(--fs-border)', padding: '0.95rem', borderRadius: '9px', textAlign: 'center' }}>
-                      <Gauge size={18} color="#10b981" style={{ marginBottom: '0.35rem' }} />
-                      <div style={{ color: '#64748b', fontSize: '0.7rem' }}>QNH</div>
-                      <div style={{ color: '#f8fafc', fontSize: '1.05rem' }}>{metarData.altim !== null ? metarData.altim : 'N/A'}</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* ABA: A-29 PATCH NOTES */}
           {effectiveTab === 'a29' && canEditA29 && (
             <form onSubmit={handleSalvarA29Config} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', maxWidth: '860px' }}>
@@ -3776,7 +3934,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
             </div>
           )}
 
-          {/* ABA: CONFIGURAÇÕES E ACESSOS (REFEITA COM CHIPS LIMPOS) */}
+          {/* ABA: CONFIGURAÇÕES E ACESSOS */}
           {!isRpSim && effectiveTab === 'config' && isAdmin && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', maxWidth: '1120px' }}>
               <div className="fs-card" style={{ padding: '1.5rem' }}>
@@ -3837,7 +3995,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 
                     return (
                       <div key={u.id} className="access-user-row">
-                        {/* Membro */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
                           {u.foto ? (
                             <img src={u.foto} alt="" style={{ width: 34, height: 34, borderRadius: '50%', flexShrink: 0 }} />
@@ -3856,7 +4013,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                           </div>
                         </div>
 
-                        {/* Cargo */}
                         <div>
                           <CustomSelect
                             inline
@@ -3872,7 +4028,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                           />
                         </div>
 
-                        {/* Permissões Limpas em Chips */}
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
                           {uRole === 'admin' ? (
                             <span style={{ fontSize: '0.75rem', color: '#10b981', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.22)', padding: '0.32rem 0.75rem', borderRadius: '6px' }}>
@@ -3904,7 +4059,6 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
                           )}
                         </div>
 
-                        {/* Remover */}
                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                           {!isSelf && (
                             <button

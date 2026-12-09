@@ -15,8 +15,8 @@ import a29SpecsImg from '../images/a29.png';
 import socialCoverImg from '../images/1.jpg';
 
 const RP_DISCORD_URL = "https://discord.gg/nFkEd8vpHs";
-const PAGE_TITLE = "RP Simulation | A-29";
-const PAGE_DESCRIPTION = "Conheça o A-29 Super Tucano oficial da RP Simulation para Microsoft Flight Simulator 2020 e 2024. Aviônica completa, modelo de voo avançado, especificações e notas de atualização.";
+const PAGE_TITLE = "RPSIMULATIONS | A-29";
+const PAGE_DESCRIPTION = "Conheça o A-29 Super Tucano oficial da RPSIMULATIONS para Microsoft Flight Simulator 2020 e 2024. Aviônica completa, modelo de voo avançado, especificações e notas de atualização.";
 
 interface ReleaseData {
   version: string;
@@ -62,19 +62,19 @@ export default function A29Page() {
     };
 
     upsertMeta('name', 'description', PAGE_DESCRIPTION);
-    upsertMeta('name', 'keywords', 'RP Simulation, RP Simulations, A-29 Super Tucano, EMB-314, MSFS 2020, MSFS 2024, Microsoft Flight Simulator, Add-on A-29, Tucano simulador');
+    upsertMeta('name', 'keywords', 'RPSIMULATIONS, A-29 Super Tucano, EMB-314, MSFS 2020, MSFS 2024, Microsoft Flight Simulator, Add-on A-29, Tucano simulador');
     upsertMeta('name', 'robots', 'index, follow');
-    upsertMeta('name', 'author', 'RP Simulation');
+    upsertMeta('name', 'author', 'RPSIMULATIONS');
     upsertMeta('name', 'theme-color', '#0ea5e9');
 
     upsertMeta('property', 'og:type', 'website');
-    upsertMeta('property', 'og:site_name', 'RP Simulation');
+    upsertMeta('property', 'og:site_name', 'RPSIMULATIONS');
     upsertMeta('property', 'og:title', PAGE_TITLE);
     upsertMeta('property', 'og:description', PAGE_DESCRIPTION);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:image', absoluteCoverUrl);
-    upsertMeta('property', 'og:image:alt', 'RP Simulation | A-29 Super Tucano');
-    upsertMeta('property', 'og:locale', 'pt_BR');
+    upsertMeta('property', 'og:image:alt', 'RPSIMULATIONS | A-29 Super Tucano');
+    upsertMeta('property', 'og:locale', 'pt-BR');
 
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', PAGE_TITLE);
@@ -100,7 +100,7 @@ export default function A29Page() {
     scriptLd.textContent = JSON.stringify({
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      "name": "RP Simulation | A-29 Super Tucano",
+      "name": "RPSIMULATIONS | A-29 Super Tucano",
       "operatingSystem": "Windows, Xbox",
       "applicationCategory": "GameApplication",
       "description": PAGE_DESCRIPTION,
@@ -108,7 +108,7 @@ export default function A29Page() {
       "url": canonicalUrl,
       "author": {
         "@type": "Organization",
-        "name": "RP Simulation",
+        "name": "RPSIMULATIONS",
         "sameAs": [RP_DISCORD_URL]
       }
     });
@@ -651,7 +651,7 @@ export default function A29Page() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.8rem' }}>
             <img
               src={rpLogo}
-              alt="RP Simulation"
+              alt="RPSIMULATIONS"
               style={{
                 height: '84px',
                 objectFit: 'contain',
@@ -668,7 +668,7 @@ export default function A29Page() {
           <div className="subtle-divider-line" />
 
           <p style={{ fontSize: '1.06rem', color: '#e2e8f0', fontWeight: 400, lineHeight: 1.65, margin: '0 auto 2.4rem', maxWidth: '640px', textShadow: '0 2px 14px rgba(0,0,0,0.85)' }}>
-            Projeto oficial desenvolvido pela <span style={{ color: '#ffffff', fontWeight: 500 }}>RP Simulation</span> com fidelidade avançada de sistemas, aviônica e envelope de voo para o Microsoft Flight Simulator. Disponível exclusivamente no Marketplace oficial.
+            Projeto oficial desenvolvido pela <span style={{ color: '#ffffff', fontWeight: 500 }}>RPSIMULATIONS</span> com fidelidade avançada de sistemas, aviônica e envelope de voo para o Microsoft Flight Simulator. Disponível exclusivamente no Marketplace oficial.
           </p>
 
           <div className="hero-actions" style={{ display: 'flex', gap: '0.95rem', justifyContent: 'center' }}>
@@ -750,7 +750,7 @@ export default function A29Page() {
 
       <section className="section-container reveal-on-scroll">
         <div style={{ marginBottom: '2.8rem', borderRadius: '20px', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.09)', boxShadow: '0 24px 48px rgba(0,0,0,0.6)' }}>
-          <img src={a29Feature} alt="A-29 Super Tucano RP Simulation em voo" style={{ width: '100%', display: 'block', maxHeight: '510px', objectFit: 'cover' }} />
+          <img src={a29Feature} alt="A-29 Super Tucano RPSIMULATIONS em voo" style={{ width: '100%', display: 'block', maxHeight: '510px', objectFit: 'cover' }} />
         </div>
 
         <div style={{ marginBottom: '1.8rem' }}>
@@ -839,7 +839,7 @@ export default function A29Page() {
             <div className="aircraft-glow-orb" />
             <img
               src={a29SpecsImg}
-              alt="Ficha técnica A-29 Super Tucano RP Simulation"
+              alt="Ficha técnica A-29 Super Tucano RPSIMULATIONS"
               style={{
                 position: 'relative',
                 zIndex: 2,
@@ -859,7 +859,7 @@ export default function A29Page() {
             <div className="specs-rows">
               <div className="spec-row-card">
                 <span className="spec-row-label">Desenvolvedor</span>
-                <span className="spec-row-val" style={{ color: '#38bdf8' }}>RP SIMULATION</span>
+                <span className="spec-row-val" style={{ color: '#38bdf8' }}>RPSIMULATIONS</span>
               </div>
               <div className="spec-row-card">
                 <span className="spec-row-label">Disponibilidade</span>
@@ -902,7 +902,7 @@ export default function A29Page() {
         >
           <div>
             <h3 className="section-heading-metallic" style={{ fontSize: 'clamp(1.4rem, 2.4vw, 1.8rem)' }}>
-              COMUNIDADE OFICIAL RP SIMULATION
+              COMUNIDADE OFICIAL RPSIMULATIONS
             </h3>
             <p style={{ color: '#94a3b8', fontSize: '0.94rem', fontWeight: 400, margin: '0.4rem 0 0' }}>
               Suporte direto com os desenvolvedores, avisos de atualizações e canal de feedback no Discord.

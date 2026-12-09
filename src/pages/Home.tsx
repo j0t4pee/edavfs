@@ -87,6 +87,7 @@ interface Piloto {
   plataforma?: string;
   idade?: number;
   descricao?: string;
+  ocultarBio?: boolean;
   simulador?: string;
   patente?: string;
   ocultarSimulador?: boolean;
@@ -387,6 +388,7 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
   if (!piloto) return null;
 
   const displayName = piloto.nomeVisivel || piloto.nome;
+  const hideBioSection = Boolean(piloto.ocultarBio);
 
   return (
     <div className="modal-overlay active" style={{ zIndex: 100000 }} onClick={onClose}>
@@ -400,7 +402,7 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
           overflow: 'hidden',
           animation: 'scaleIn 0.25s ease',
           display: 'flex',
-          minHeight: '420px',
+          minHeight: hideBioSection ? '320px' : '420px',
           maxHeight: '90svh',
           borderRadius: '10px',
           border: 'none',
@@ -448,7 +450,7 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
 
           <div style={{ height: '1px', background: 'linear-gradient(90deg, rgba(56,189,248,0.35) 0%, transparent 100%)', marginBottom: '1.75rem' }} />
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2.25rem', textAlign: 'left', marginBottom: '1.75rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2.25rem', textAlign: 'left', marginBottom: hideBioSection ? 0 : '1.75rem' }}>
             <div>
               <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Idade</span>
               <div style={{ color: '#f8fafc', marginTop: '4px', fontSize: '1.05rem' }}>{piloto.idade || '--'} anos</div>
@@ -465,12 +467,14 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
             )}
           </div>
 
-          <div style={{ textAlign: 'left' }}>
-            <span style={{ fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', display: 'block', marginBottom: '0.5rem' }}>Perfil do Piloto</span>
-            <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, textAlign: 'justify' }}>
-              {piloto.descricao || 'Integrante da Esquadrilha da Fumaça no Flight Simulator (EDAFS). A biografia completa deste piloto estará disponível em breve.'}
-            </p>
-          </div>
+          {!hideBioSection && (
+            <div style={{ textAlign: 'left' }}>
+              <span style={{ fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', display: 'block', marginBottom: '0.5rem' }}>Perfil do Piloto</span>
+              <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, textAlign: 'justify' }}>
+                {piloto.descricao?.trim() || 'Integrante da Esquadrilha da Fumaça no Flight Simulator (EDAFS). A biografia completa deste piloto estará disponível em breve.'}
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -808,7 +812,7 @@ export default function Home() {
     upsertMeta('property', 'og:description', SEO_DESCRIPTION);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:image', absoluteCover);
-    upsertMeta('property', 'og:locale', 'pt_BR');
+    upsertMeta('property', 'og:locale', 'pt-BR');
 
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', SEO_TITLE);
@@ -877,7 +881,7 @@ export default function Home() {
         return prev === next ? prev : next;
       });
 
-      const sections = ['pilotos', 'agenda', 'noticias', 'midias', 'sobre', 'alistamento'];
+      const sections = ['pilotos', 'agenda', 'noticias', 'sobre', 'midias', 'alistamento'];
       let current = '';
 
       if (sy >= 100) {
@@ -3401,6 +3405,50 @@ export default function Home() {
         </div>
       )}
 
+      <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
+        <section id="sobre" className="section-container">
+          <SectionHeaderEditorial
+            title="Esquadrilha da Fumaça no Flight Simulator."
+            subtitle="Nossa história, treinos e paixão pela acrobacia aérea."
+          />
+
+          <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
+            <div className="about-bg-fade" style={{ backgroundImage: `url(${heroImg4Jpg})` }} />
+
+            <div className="about-content-col">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <h3 style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.05rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
+                  Precisão, dedicação e espírito de equipe.
+                </h3>
+                <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, textAlign: 'justify' }}>
+                  O EDAFS é a Esquadrilha da Fumaça no Flight Simulator. Reunimos amigos e entusiastas da aviação que gostam de voar em grupo, unindo treinos semanais, organização e sincronia em cada apresentação.
+                </p>
+                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.93rem', lineHeight: 1.75, textAlign: 'justify' }}>
+                  Voamos no Microsoft Flight Simulator 2024 com o Embraer A-29 Super Tucano da RPSIMULATIONS, marcando presença em eventos virtuais, transmissões ao vivo e encontros da comunidade.
+                </p>
+              </div>
+
+              <div className="about-actions-row">
+                {alistamentoAberto && (
+                  <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
+                    <ClipboardCheck size={16} style={{ flexShrink: 0, display: 'block' }} /> Alistamento EDAFS
+                  </button>
+                )}
+                <button type="button" className="nb-btn-primary" onClick={() => navigate('/a29')}>
+                  <Plane size={16} style={{ flexShrink: 0, display: 'block' }} /> Nossa Aeronave
+                </button>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Contato - Site EDAFS')}`}
+                  className="nb-btn-secondary"
+                >
+                  <Mail size={16} style={{ flexShrink: 0, display: 'block' }} /> Entrar em Contato
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
       {(hasVideos || hasGaleria) && (
         <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
           <section id="midias" className="section-container">
@@ -3529,50 +3577,6 @@ export default function Home() {
           </section>
         </div>
       )}
-
-      <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
-        <section id="sobre" className="section-container">
-          <SectionHeaderEditorial
-            title="Esquadrilha da Fumaça no Flight Simulator."
-            subtitle="Nossa história, treinos e paixão pela acrobacia aérea."
-          />
-
-          <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
-            <div className="about-bg-fade" style={{ backgroundImage: `url(${heroImg4Jpg})` }} />
-
-            <div className="about-content-col">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <h3 style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.05rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
-                  Precisão, dedicação e espírito de equipe.
-                </h3>
-                <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, textAlign: 'justify' }}>
-                  O EDAFS é a Esquadrilha da Fumaça no Flight Simulator. Reunimos amigos e entusiastas da aviação que gostam de voar em grupo, unindo treinos semanais, organização e sincronia em cada apresentação.
-                </p>
-                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.93rem', lineHeight: 1.75, textAlign: 'justify' }}>
-                  Voamos no Microsoft Flight Simulator 2024 com o Embraer A-29 Super Tucano da RPSIMULATIONS, marcando presença em eventos virtuais, transmissões ao vivo e encontros da comunidade.
-                </p>
-              </div>
-
-              <div className="about-actions-row">
-                {alistamentoAberto && (
-                  <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
-                    <ClipboardCheck size={16} style={{ flexShrink: 0, display: 'block' }} /> Alistamento EDAFS
-                  </button>
-                )}
-                <button type="button" className="nb-btn-primary" onClick={() => navigate('/a29')}>
-                  <Plane size={16} style={{ flexShrink: 0, display: 'block' }} /> Nossa Aeronave
-                </button>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Contato - Site EDAFS')}`}
-                  className="nb-btn-secondary"
-                >
-                  <Mail size={16} style={{ flexShrink: 0, display: 'block' }} /> Entrar em Contato
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
 
       <Footer hasNoticias={hasNoticias} onOpenLegal={openLegalModal} />
 
