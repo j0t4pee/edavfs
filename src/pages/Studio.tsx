@@ -16,12 +16,12 @@ import mfLogo24 from '../images/mf24.png';
 import a29Cutout from '../images/a-29.png';
 import a29Alt from '../images/a29.png';
 import pilotoPng from '../images/piloto.png';
-import tkLogo from '../images/tk.png';
-import twLogo from '../images/tw.png';
+
+import site1Png from '../images/site1.png';
+import site2Png from '../images/site2.png';
+import site3Png from '../images/site3.png';
 
 import socialCover1 from '../images/1.jpg';
-import a29SmokeJpg from '../images/a-29.jpg';
-import headerJpg from '../images/header.jpg';
 
 import img1 from '../images/1.png';
 import img2 from '../images/2.png';
@@ -33,13 +33,7 @@ import img7 from '../images/7.png';
 import img8 from '../images/8.png';
 import img9 from '../images/9.png';
 
-import tucano1 from '../images/tucano.jpg';
-import tucano2 from '../images/tucano2.jpg';
-import tucano3 from '../images/tucano3.jpg';
-import tucano4 from '../images/tucano4.jpg';
-import tucano5 from '../images/tucano5.jpg';
 import tucano6 from '../images/tucano6.jpeg';
-import tucano7 from '../images/tucano7.jpeg';
 import tucano8Jpg from '../images/tucano8.jpg';
 import tucano8 from '../images/tucano8.png';
 import tucano9 from '../images/tucano9.png';
@@ -189,28 +183,25 @@ interface TemplateDef {
 }
 
 const GALLERY_PRESETS = [
-  { name: 'Tucano 01', src: tucano1 }, { name: 'Tucano 02', src: tucano2 }, { name: 'Tucano 03', src: tucano3 },
-  { name: 'Tucano 04', src: tucano4 }, { name: 'Tucano 05', src: tucano5 }, { name: 'Tucano 06', src: tucano6 },
-  { name: 'Tucano 07', src: tucano7 }, { name: 'Tucano 08 Pátio', src: tucano8Jpg }, { name: 'Tucano 08 Voo', src: tucano8 },
+  { name: 'Destaque Site 01', src: site1Png }, { name: 'Destaque Site 02', src: site2Png }, { name: 'Destaque Site 03', src: site3Png },
+  { name: 'Tucano 06', src: tucano6 }, { name: 'Tucano 08 Pátio', src: tucano8Jpg }, { name: 'Tucano 08 Voo', src: tucano8 },
   { name: 'Tucano 09', src: tucano9 }, { name: 'Tucano 10', src: tucano10 }, { name: 'Tucano 11', src: tucano11 },
   { name: 'Tucano 12', src: tucano12 }, { name: 'Tucano 13', src: tucano13 }, { name: 'Tucano 14', src: tucano14 },
   { name: 'Tucano 15', src: tucano15 }, { name: 'Tucano 16', src: tucano16 }, { name: 'Tucano 17', src: tucano17 },
   { name: 'Formação 01', src: img1 }, { name: 'Formação 02', src: img2 }, { name: 'Formação 03', src: img3 },
   { name: 'Formação 04', src: img4 }, { name: 'Formação 05', src: img5 }, { name: 'Formação 06', src: img6 },
   { name: 'Hangar 07', src: img7 }, { name: 'Alinhamento 08', src: img8 }, { name: 'Pôr do Sol 09', src: img9 },
-  { name: 'Capa Social', src: socialCover1 }, { name: 'Fumaça Cores', src: a29SmokeJpg }, { name: 'Esquadrão Topo', src: headerJpg },
+  { name: 'Capa Social', src: socialCover1 },
 ];
 
 const STICKER_PRESETS = [
   { name: 'Brasão EDAFS', src: logoEdafs, previewH: 22, scale: 0.09 },
-  { name: 'Logo RPSimulations', src: rpLogo, previewH: 18, scale: 0.11 },
+  { name: 'Logo RPSIMULATIONS', src: rpLogo, previewH: 18, scale: 0.11 },
   { name: 'Piloto EDAFS (PNG)', src: pilotoPng, previewH: 24, scale: 0.45 },
   { name: 'A-29 Vista Topo', src: a29Cutout, previewH: 22, scale: 0.2 },
   { name: 'A-29 Perfil', src: a29Alt, previewH: 20, scale: 0.25 },
   { name: 'Logo MSFS 2024', src: mfLogo24, previewH: 18, scale: 0.12 },
   { name: 'Logo MSFS 2020', src: mfLogo, previewH: 14, scale: 0.12 },
-  { name: 'Ícone Twitch', src: twLogo, previewH: 18, scale: 0.07 },
-  { name: 'Ícone TikTok', src: tkLogo, previewH: 18, scale: 0.07 },
 ];
 
 const FONT_OPTIONS = [
@@ -291,7 +282,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cal_02', category: 'agenda', format: 'landscape', badge: 'PAINEL 16:9', title: '02 • Painel de Voos Aeroporto', desc: 'Quadro panorâmico tabular com colunas separadas e scanlines',
     apply: () => ({
-      bg: headerJpg, fx: { bottomShadow: 92, bottomShadowHeight: 82, topGradient: 48, scanlines: 34, footerBand: true, footerBandHeight: 11 },
+      bg: site1Png, fx: { bottomShadow: 92, bottomShadowHeight: 82, topGradient: 48, scanlines: 34, footerBand: true, footerBandHeight: 11 },
       layers: [
         stk('c2_lg', 'Brasão', logoEdafs, 6.5, 11.5, 0.09),
         txt('c2_tt', 'Título', 'CRONOGRAMA DE DEMONSTRAÇÕES', 12, 10, { fontFamily: 'Chakra Petch', fontSize: 38, align: 'left', letterSpacing: 2 }),
@@ -330,7 +321,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cal_04', category: 'agenda', format: 'square', badge: 'AGENDA 1:1', title: '04 • Coluna Lateral Direita Limpa', desc: 'Aeronaves à esquerda e coluna estruturada à direita',
     apply: () => ({
-      bg: tucano2, fx: { bottomShadow: 65, diagLines: 36, footerBand: true, footerBandHeight: 12 },
+      bg: tucano8, fx: { bottomShadow: 65, diagLines: 36, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('c4_lg', 'Brasão', logoEdafs, 10, 10, 0.09),
         gls('c4_pn', 'Coluna', 72, 50, 48, 82, { glassTint: '#050B16', glassOpacity: 78, borderRadius: 20 }),
@@ -360,7 +351,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cal_06', category: 'agenda', format: 'portrait', badge: 'SAVE THE DATE', title: '06 • Folha de Calendário Próxima Data', desc: 'Dia gigante à esquerda e localidade à direita',
     apply: () => ({
-      bg: tucano4, fx: { bottomShadow: 86, sunflare: 40, footerBand: true, footerBandHeight: 12 },
+      bg: tucano9, fx: { bottomShadow: 86, sunflare: 40, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('c6_lg', 'Brasão', logoEdafs, 10, 8, 0.088),
         gls('c6_bx', 'Folha', 50, 77, 86, 27, { borderRadius: 22, glassOpacity: 68 }),
@@ -414,7 +405,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cal_10', category: 'agenda', format: 'portrait', badge: 'MENSAL', title: '10 • Card Único de Agenda Consolidada', desc: 'Bloco único inferior em vidro fosco equilibrado',
     apply: () => ({
-      bg: tucano1, fx: { bottomShadow: 88, scanlines: 24, footerBand: true, footerBandHeight: 12 },
+      bg: tucano11, fx: { bottomShadow: 88, scanlines: 24, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('c10_lg', 'Brasão', logoEdafs, 10, 8, 0.088),
         txt('c10_tp', 'Tag', 'TEMPORADA 2026', 90, 8, { fontFamily: 'Quantico', fontSize: 19, align: 'right', color: '#7DD3FC', letterSpacing: 4 }),
@@ -440,7 +431,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'dia_12', category: 'diagonal', format: 'portrait', badge: 'DIAGONAL', title: '12 • BRASIL Recortado Atrás do Avião', desc: 'Palavra monumental no céu atrás do A-29',
     apply: () => ({
-      bg: tucano2, fx: { diagLines: 44, diagSpacing: 14, bottomShadow: 86, footerBand: true, footerBandHeight: 12 },
+      bg: tucano8, fx: { diagLines: 44, diagSpacing: 14, bottomShadow: 86, footerBand: true, footerBandHeight: 12 },
       layers: [
         txt('d12_bg', 'Atrás', 'BRASIL', 50, 23, { fontFamily: 'Archivo Black', fontSize: 205, behindSubject: true, depthSensitivity: 42, letterSpacing: 6 }),
         stk('d12_lg', 'Brasão', logoEdafs, 11, 83.5, 0.09),
@@ -502,7 +493,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'dia_17', category: 'diagonal', format: 'landscape', badge: '16:9', title: '17 • Feixe Anamórfico & Diagonais', desc: 'Arte widescreen moderna com feixe luminoso sob o título',
     apply: () => ({
-      bg: tucano5, fx: { diagLines: 45, diagSpacing: 12, bottomShadow: 78, footerBand: true, footerBandHeight: 11 },
+      bg: site2Png, fx: { diagLines: 45, diagSpacing: 12, bottomShadow: 78, footerBand: true, footerBandHeight: 11 },
       layers: [
         stk('d17_lg', 'Brasão', logoEdafs, 6.5, 11.5, 0.09),
         stk('d17_ms', 'MSFS', mfLogo24, 92, 11.5, 0.12),
@@ -514,7 +505,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'dia_18', category: 'diagonal', format: 'square', badge: 'CONTAGEM', title: '18 • Contagem Regressiva Limpa (1:1)', desc: 'Destaque numérico forte sem colisão com o topo',
     apply: () => ({
-      bg: a29SmokeJpg, fx: { diagLines: 45, diagSpacing: 12, bottomShadow: 88, footerBand: true, footerBandHeight: 12 },
+      bg: site3Png, fx: { diagLines: 45, diagSpacing: 12, bottomShadow: 88, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('d18_lg', 'Brasão', logoEdafs, 10, 10, 0.088),
         txt('d18_tg', 'Tag', 'PREPAREM-SE', 89, 10, { fontFamily: 'Quantico', fontSize: 19, align: 'right', color: '#FFDF00', letterSpacing: 4 }),
@@ -550,7 +541,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'hor_21', category: 'horizontal', format: 'portrait', badge: 'HUD SCAN', title: '21 • HUD Aviônica Verde + Scanlines', desc: 'Linhas horizontais de monitor militar, mira central e cantoneiras',
     apply: () => ({
-      bg: tucano7, fx: { scanlines: 48, scanSpacing: 5, hudReticle: 68, hudColor: '#10B981', bottomShadow: 86, frameEnabled: true, frameCornersOnly: true, frameColor: '#10B981', frameInset: 30, frameThickness: 2.5 },
+      bg: tucano6, fx: { scanlines: 48, scanSpacing: 5, hudReticle: 68, hudColor: '#10B981', bottomShadow: 86, frameEnabled: true, frameCornersOnly: true, frameColor: '#10B981', frameInset: 30, frameThickness: 2.5 },
       layers: [
         txt('h21_tp', 'HUD', 'SYS // A-29B HUD // REC ●', 50, 7.5, { fontFamily: 'Chakra Petch', fontSize: 19, color: '#34D399', letterSpacing: 5 }),
         txt('h21_tt', 'Título', 'NA MIRA DO\nLÍDER', 50, 80, { fontFamily: 'Quantico', fontSize: 88, lineHeight: 0.94, glow: true, glowColor: '#10B981', glowBlur: 22 }),
@@ -571,7 +562,7 @@ const TEMPLATES: TemplateDef[] = [
     }),
   },
   {
-    id: 'hor_23', category: 'horizontal', format: 'square', badge: 'SPECS 1:1', title: '23 • Ficha Técnica A-29B (Scanlines)', desc: 'Especificações organizadas da aeronave com logo RPSimulations',
+    id: 'hor_23', category: 'horizontal', format: 'square', badge: 'SPECS 1:1', title: '23 • Ficha Técnica A-29B (Scanlines)', desc: 'Especificações organizadas da aeronave com logo RPSIMULATIONS',
     apply: () => ({
       bg: tucano8, fx: { scanlines: 40, scanSpacing: 6, techGrid: 26, bottomShadow: 88, footerBand: true, footerBandHeight: 12 },
       layers: [
@@ -656,7 +647,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'hor_30', category: 'horizontal', format: 'square', badge: 'ESQUADRÃO', title: '30 • Alinhamento de Pista 7 Aviões', desc: 'Composição simétrica com linhas horizontais sutis',
     apply: () => ({
-      bg: headerJpg, fx: { scanlines: 34, scanSpacing: 6, bottomShadow: 88, footerBand: true, footerBandHeight: 12 },
+      bg: site1Png, fx: { scanlines: 34, scanSpacing: 6, bottomShadow: 88, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('h30_lg', 'Brasão', logoEdafs, 50, 10.5, 0.095),
         txt('h30_tt', 'Título', 'ESQUADRÃO EDAFS', 50, 79, { fontFamily: 'Russo One', fontSize: 76, letterSpacing: 2 }),
@@ -667,7 +658,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cap_31', category: 'capas', format: 'landscape', badge: 'YOUTUBE', title: '31 • Thumbnail Impacto Lateral Limpa', desc: 'Selo no topo esquerdo, título forte embaixo e logos discretos',
     apply: () => ({
-      bg: tucano5, fx: { bottomShadow: 84, topGradient: 26, sunflare: 48, sunflareColor: '#FFDF00', footerBand: true, footerBandHeight: 11 },
+      bg: site2Png, fx: { bottomShadow: 84, topGradient: 26, sunflare: 48, sunflareColor: '#FFDF00', footerBand: true, footerBandHeight: 11 },
       layers: [
         stk('cp31_lg', 'Brasão', logoEdafs, 6, 11.5, 0.09),
         txt('cp31_bg', 'Badge', '● VOO COMPLETO 4K', 19, 11.5, { fontFamily: 'Quantico', fontSize: 21, color: '#FFFFFF', textBgSolid: true, textBgColor: '#DC2626', textBgPadding: 10, textBgRadius: 8, shadow: false }),
@@ -723,7 +714,7 @@ const TEMPLATES: TemplateDef[] = [
     }),
   },
   {
-    id: 'cap_36', category: 'capas', format: 'landscape', badge: 'REVIEW', title: '36 • Showcase A-29B RPSimulations', desc: 'Card lateral esquerdo organizado com especificações da aeronave',
+    id: 'cap_36', category: 'capas', format: 'landscape', badge: 'REVIEW', title: '36 • Showcase A-29B RPSIMULATIONS', desc: 'Card lateral esquerdo organizado com especificações da aeronave',
     apply: () => ({
       bg: tucano8, fx: { bottomShadow: 72, techGrid: 26, footerBand: true, footerBandHeight: 11 },
       layers: [
@@ -747,7 +738,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cap_38', category: 'capas', format: 'landscape', badge: 'STARTING', title: '38 • Tela "A Live Já Vai Começar"', desc: 'Painel centralizado espaçado com brasão acima do card',
     apply: () => ({
-      bg: headerJpg, fx: { bottomShadow: 86, radialVignette: 42, scanlines: 22, footerBand: true, footerBandHeight: 11 },
+      bg: site1Png, fx: { bottomShadow: 86, radialVignette: 42, scanlines: 22, footerBand: true, footerBandHeight: 11 },
       layers: [
         stk('cp38_lg', 'Brasão', logoEdafs, 50, 22, 0.115),
         gls('cp38_bx', 'Centro', 50, 58, 68, 36, { borderRadius: 24, glassOpacity: 70 }),
@@ -759,7 +750,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'cap_39', category: 'capas', format: 'landscape', badge: 'SÉRIE', title: '39 • Episódio Diário de Treino', desc: 'Moldura interna fina com título editorial à esquerda',
     apply: () => ({
-      bg: tucano1, fx: { bottomShadow: 80, frameEnabled: true, frameInset: 34, frameRadius: 22, frameColor: '#FFFFFF', frameOpacity: 28 },
+      bg: site3Png, fx: { bottomShadow: 80, frameEnabled: true, frameInset: 34, frameRadius: 22, frameColor: '#FFFFFF', frameOpacity: 28 },
       layers: [
         stk('cp39_lg', 'Brasão', logoEdafs, 7.5, 14.5, 0.088),
         txt('cp39_tg', 'Série', 'DIÁRIO DE TREINO  •  EPISÓDIO 01', 8, 70, { fontFamily: 'Quantico', fontSize: 23, align: 'left', color: '#FFDF00', letterSpacing: 4 }),
@@ -782,7 +773,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'edi_41', category: 'editorial', format: 'portrait', badge: 'CLEAN 4:5', title: '41 • Editorial Contemporâneo + Faixa Cores', desc: 'Logo discreto no topo, foto limpa e título moderno',
     apply: () => ({
-      bg: tucano2, fx: { bottomShadow: 76, bottomShadowHeight: 42, topGradient: 14, footerBand: true, footerBandHeight: 12 },
+      bg: tucano8, fx: { bottomShadow: 76, bottomShadowHeight: 42, topGradient: 14, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('e41_lg', 'Brasão', logoEdafs, 9.5, 7.5, 0.084),
         txt('e41_tp', 'Topo', 'EDAFS  —  FLIGHT SIMULATOR', 90, 7.5, { fontFamily: 'Inter', fontWeight: 500, fontSize: 16, align: 'right', letterSpacing: 4 }),
@@ -829,7 +820,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'edi_45', category: 'editorial', format: 'portrait', badge: 'CHECK-IN', title: '45 • Missão Cumprida / Obrigado Cidade', desc: 'Sigla ICAO atrás do avião e agradecimento limpo na base',
     apply: () => ({
-      bg: tucano3, fx: { bottomShadow: 86, footerBand: true, footerBandHeight: 12 },
+      bg: tucano10, fx: { bottomShadow: 86, footerBand: true, footerBandHeight: 12 },
       layers: [
         txt('e45_ic', 'ICAO', 'SBUL', 50, 21, { fontWeight: 800, fontSize: 220, behindSubject: true, depthSensitivity: 42, letterSpacing: 8 }),
         stk('e45_lg', 'Brasão', logoEdafs, 50, 71.5, 0.086),
@@ -851,7 +842,7 @@ const TEMPLATES: TemplateDef[] = [
     }),
   },
   {
-    id: 'edi_47', category: 'editorial', format: 'square', badge: 'PARCEIROS', title: '47 • Co-Branding EDAFS & RPSimulations', desc: 'Logos discretos nos cantos superiores e chamada embaixo',
+    id: 'edi_47', category: 'editorial', format: 'square', badge: 'PARCEIROS', title: '47 • Co-Branding EDAFS & RPSIMULATIONS', desc: 'Logos discretos nos cantos superiores e chamada embaixo',
     apply: () => ({
       bg: tucano8Jpg, fx: { bottomShadow: 86, footerBand: true, footerBandHeight: 12 },
       layers: [
@@ -865,7 +856,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'edi_48', category: 'editorial', format: 'portrait', badge: 'FOTOGRAFIA', title: '48 • Screenshot Showcase Minimal', desc: 'Fotografia pura com assinatura lateral discreta na base',
     apply: () => ({
-      bg: tucano4, fx: { bottomShadow: 62, bottomShadowHeight: 30, topGradient: 0, footerBand: true, footerBandHeight: 10 },
+      bg: tucano15, fx: { bottomShadow: 62, bottomShadowHeight: 30, topGradient: 0, footerBand: true, footerBandHeight: 10 },
       layers: [
         stk('e48_lg', 'Brasão', logoEdafs, 9.5, 89.5, 0.075),
         txt('e48_tt', 'Título', 'Alinhamento Perfeito', 16.5, 88, { fontSize: 30, align: 'left', uppercase: false }),
@@ -887,7 +878,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'edi_50', category: 'editorial', format: 'portrait', badge: 'CARROSSEL CLEAN', title: '50 • Capa Carrossel Minimalista 4:5', desc: 'Tipografia limpa com indicador sutil de deslize',
     apply: () => ({
-      bg: tucano1, fx: { bottomShadow: 82, bottomShadowHeight: 48, footerBand: true, footerBandHeight: 12 },
+      bg: tucano12, fx: { bottomShadow: 82, bottomShadowHeight: 48, footerBand: true, footerBandHeight: 12 },
       layers: [
         stk('e50_lg', 'Brasão', logoEdafs, 9.5, 7.5, 0.084),
         txt('e50_pg', 'Pag', 'GALERIA  •  01/06', 90, 7.5, { fontFamily: 'Space Grotesk', fontSize: 17, align: 'right', letterSpacing: 4 }),
@@ -924,7 +915,7 @@ const TEMPLATES: TemplateDef[] = [
   {
     id: 'rel_53', category: 'reels', format: 'reels', badge: 'REELS POV', title: '53 • Reels Visão do Cockpit 1:1', desc: 'Enquadramento limpo para vídeos onboard',
     apply: () => ({
-      bg: tucano7, fx: { bottomShadow: 78, topGradient: 35, scanlines: 30 },
+      bg: tucano6, fx: { bottomShadow: 78, topGradient: 35, scanlines: 30 },
       layers: [
         txt('r53_tg', 'Tag', 'POV • NA ALA DO LÍDER', 50, 40.5, { fontFamily: 'Space Grotesk', fontSize: 23, textBgGlass: true, textBgPadding: 13, textBgRadius: 999, shadow: false }),
         txt('r53_tt', 'Título', 'DENTRO DO\nCOCKPIT', 50, 51, { fontFamily: 'Bebas Neue', fontSize: 140, lineHeight: 0.9 }),

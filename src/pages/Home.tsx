@@ -6,8 +6,8 @@ import '../App.css';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Calendar,
   X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
-  Play, Camera, History, Mail, Link2, Share2, Check, Info,
-  Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck
+  Play, Camera, History, Link2, Share2, Check, Info,
+  Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck, ArrowRight
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
@@ -24,8 +24,10 @@ import mfLogo from '../images/mf.png';
 import mfLogo24 from '../images/mf24.png';
 import socialCoverImg from '../images/1.jpg';
 import heroA291 from '../images/voo2.jpg';
-import a29SmokeJpg from '../images/a-29.jpg';
-import headerJpg from '../images/header.jpg';
+
+import site1Png from '../images/site1.png';
+import site2Png from '../images/site2.png';
+import site3Png from '../images/site3.png';
 
 import heroImg1Jpg from '../images/img1.jpg';
 import heroImg2Jpg from '../images/img2.jpg';
@@ -35,13 +37,7 @@ import heroImg5Jpg from '../images/img5.jpg';
 import heroImg6Jpg from '../images/img6.jpg';
 import heroImg7Jpg from '../images/img7.jpg';
 
-import tucano1jpg from '../images/tucano.jpg';
-import tucano2png from '../images/tucano2.jpg';
-import tucano3png from '../images/tucano3.jpg';
-import tucano4png from '../images/tucano4.jpg';
-import tucano5png from '../images/tucano5.jpg';
 import tucano6jpeg from '../images/tucano6.jpeg';
-import tucano7jpeg from '../images/tucano7.jpeg';
 import heroTucano8Jpg from '../images/tucano8.jpg';
 import tucano8png from '../images/tucano8.png';
 import tucano9png from '../images/tucano9.png';
@@ -66,10 +62,10 @@ import img9 from '../images/9.png';
 
 const SEO_TITLE = "EDAFS | Esquadrilha da Fumaça no Flight Simulator";
 const SEO_DESCRIPTION = "Conheça o EDAFS, a Esquadrilha da Fumaça no Microsoft Flight Simulator. Acompanhe nossa agenda de demonstrações aéreas, nossos pilotos e participe das nossas exibições.";
-const CONTACT_EMAIL = "contato@edafs.com.br";
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@fumacavirtualmsfs";
 const YOUTUBE_SUBSCRIBE_URL = "https://www.youtube.com/@fumacavirtualmsfs?sub_confirmation=1";
 
+const HERO_SLIDE_DURATION_MS = 10000;
 const AGENDA_GLOBAL_PER_PAGE = 12;
 const AGENDA_MONTH_PER_PAGE = 3;
 const NOTICIAS_PER_PAGE = 3;
@@ -315,12 +311,12 @@ const SectionHeaderEditorial = React.memo(({ title, subtitle }: { overline?: str
 ));
 
 const galeriaImagens = [
+  site1Png, site2Png, site3Png,
   heroImg1Jpg, heroImg2Jpg, heroImg3Jpg, heroImg4Jpg, heroImg5Jpg, heroImg6Jpg, heroImg7Jpg,
   heroA291, img1, img2, img3, img4, img5, img6, img7, img8, img9,
-  tucano1jpg, tucano2png, tucano3png, tucano4png, tucano5png, tucano6jpeg,
-  tucano7jpeg, heroTucano8Jpg, tucano8png, tucano9png, tucano10png, tucano11png,
+  tucano6jpeg, heroTucano8Jpg, tucano8png, tucano9png, tucano10png, tucano11png,
   tucano12png, tucano13png, tucano14png, tucano15png, heroTucano16, tucano17jpg,
-  a29SmokeJpg, headerJpg, socialCoverImg
+  socialCoverImg
 ];
 
 const legalContent = {
@@ -558,11 +554,9 @@ export default function Home() {
   const [comoConheceu, setComoConheceu] = useState('');
 
   const heroSlides = useMemo(() => [
-    customHeader || heroImg1Jpg,
-    heroImg2Jpg,
-    heroImg3Jpg,
-    img4,
-    img6,
+    customHeader || site1Png,
+    site2Png,
+    site3Png,
   ], [customHeader]);
 
   useEffect(() => {
@@ -590,7 +584,7 @@ export default function Home() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setHeroSlideIndex((prev) => (prev + 1) % heroSlides.length);
-    }, 10000);
+    }, HERO_SLIDE_DURATION_MS);
     return () => clearTimeout(timer);
   }, [heroSlideIndex, heroSlides.length]);
 
@@ -1385,9 +1379,9 @@ export default function Home() {
           to { opacity: 1; transform: scale(1); }
         }
 
-        @keyframes slideStripeFill {
-          from { width: 0%; }
-          to { width: 100%; }
+        @keyframes slideStripeProgressGPU {
+          0% { transform: scaleX(0); }
+          100% { transform: scaleX(1); }
         }
 
         button, a, input, textarea, span, div, p {
@@ -1449,7 +1443,7 @@ export default function Home() {
           background-size: cover;
           background-position: center;
           filter: brightness(0.99) contrast(1.03);
-          transition: opacity 1.6s cubic-bezier(0.22, 1, 0.36, 1), transform 10s ease-out;
+          transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 10.5s cubic-bezier(0.16, 1, 0.3, 1);
           transform: scale(1.035) translateZ(0);
           will-change: opacity, transform;
           z-index: 0;
@@ -1489,35 +1483,52 @@ export default function Home() {
         }
 
         .hero-stripes-bar {
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 0.55rem;
-          padding-bottom: 0.45rem;
+          gap: 0.5rem;
+          padding: 0.5rem 0.7rem;
+          background: rgba(6, 11, 22, 0.62);
+          border-radius: 999px;
+          box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
           flex-wrap: wrap;
         }
 
         .hero-stripe-btn {
           position: relative;
-          width: 40px;
-          height: 5px;
+          width: 34px;
+          height: 6px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.38);
+          background: rgba(15, 25, 44, 0.92);
+          box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.16);
           overflow: hidden;
           padding: 0;
           border: none;
           cursor: pointer;
-          transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
+          transition:
+            width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+            background-color 0.35s ease,
+            box-shadow 0.35s ease;
+        }
+        .hero-stripe-btn:hover {
+          background: rgba(24, 38, 64, 0.96);
+          box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
         }
         .hero-stripe-btn.active {
-          width: 82px;
-          background: rgba(255, 255, 255, 0.26);
+          width: 84px;
+          background: rgba(12, 22, 39, 0.96);
+          box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.28);
         }
         .hero-stripe-fill {
-          display: block;
+          position: absolute;
+          inset: 0;
+          width: 100%;
           height: 100%;
-          background: linear-gradient(90deg, #0369a1 0%, #0ea5e9 55%, #7dd3fc 100%);
+          background: linear-gradient(90deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%);
           border-radius: 999px;
-          animation: slideStripeFill 10s linear forwards;
+          transform-origin: left center;
+          transform: scaleX(0);
+          will-change: transform;
+          animation: slideStripeProgressGPU ${HERO_SLIDE_DURATION_MS}ms linear forwards;
         }
 
         .bf-action-card {
@@ -1536,7 +1547,10 @@ export default function Home() {
           position: relative;
           overflow: hidden;
           box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
-          transition: none;
+          transition: transform 0.22s ease;
+        }
+        .bf-action-card:hover {
+          transform: translateX(3px);
         }
 
         .bf-action-card.card-green {
@@ -1851,14 +1865,6 @@ export default function Home() {
         .nb-btn-secondary:disabled {
           opacity: 0.32;
           cursor: not-allowed;
-        }
-
-        .about-actions-row {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-          gap: 0.8rem;
-          width: 100%;
-          max-width: 640px;
         }
 
         .nb-tab-group {
@@ -2375,43 +2381,117 @@ export default function Home() {
           gap: 1.35rem;
         }
 
-        .about-bento-shell {
-          position: relative;
-          display: flex;
+        /* SEÇÃO SOBRE EDITORIAL & FOTOGRÁFICA */
+        .about-editorial-grid {
+          display: grid;
+          grid-template-columns: 1fr 1.15fr;
+          gap: 3.5rem;
           align-items: center;
-          min-height: 370px;
-          background: #08101e;
-          border-radius: 12px;
-          padding: 2.85rem 3rem;
-          box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
-          width: 100%;
-          overflow: hidden;
+          max-width: 1120px;
+          margin: 0 auto;
         }
 
-        .about-bg-fade {
-          position: absolute;
-          top: 0;
-          right: 0;
-          width: 64%;
-          height: 100%;
-          background-size: cover;
-          background-position: center;
-          mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 52%, rgba(0, 0, 0, 0) 100%);
-          -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 52%, rgba(0, 0, 0, 0) 100%);
-          opacity: 0.85;
-          z-index: 0;
-          pointer-events: none;
-        }
-
-        .about-content-col {
-          position: relative;
-          z-index: 2;
+        .about-editorial-copy {
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
-          gap: 1.85rem;
-          max-width: 620px;
+          align-items: flex-start;
+        }
+
+        .about-editorial-lead {
+          font-family: "Comum", Arial, sans-serif !important;
+          font-size: clamp(1.38rem, 2.3vw, 1.82rem);
+          line-height: 1.25;
+          color: #f8fafc;
+          margin: 0 0 1.15rem 0;
+          letter-spacing: -0.01em;
+        }
+
+        .about-editorial-text {
+          margin: 0 0 1rem 0;
+          color: #94a3b8;
+          font-size: 0.95rem;
+          line-height: 1.75;
+        }
+
+        .about-tech-strip {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 1.25rem;
           width: 100%;
+          margin-top: 1.15rem;
+          padding-top: 1.35rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .about-tech-label {
+          display: block;
+          font-size: 0.68rem;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.11em;
+          margin-bottom: 0.3rem;
+        }
+
+        .about-tech-val {
+          display: block;
+          font-size: 0.92rem;
+          color: #e2e8f0;
+        }
+
+        .about-editorial-actions {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 1.75rem;
+          margin-top: 1.85rem;
+        }
+
+        .about-link-action {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: transparent;
+          color: #f8fafc;
+          font-size: 0.82rem;
+          letter-spacing: 0.09em;
+          text-transform: uppercase;
+          padding: 0 0 0.35rem 0;
+          border-bottom: 1px solid rgba(56, 189, 248, 0.55) !important;
+          border-radius: 0;
+          cursor: pointer;
+          transition: color 0.2s ease, border-color 0.2s ease, gap 0.2s ease;
+        }
+        .about-link-action:hover {
+          color: #38bdf8;
+          border-bottom-color: #38bdf8 !important;
+          gap: 0.7rem;
+        }
+
+        .about-link-action.secondary {
+          color: #94a3b8;
+          border-bottom-color: rgba(148, 163, 184, 0.3) !important;
+        }
+        .about-link-action.secondary:hover {
+          color: #fde047;
+          border-bottom-color: rgba(253, 224, 71, 0.6) !important;
+        }
+
+        .about-photo-frame {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 16 / 10;
+          border-radius: 10px;
+          overflow: hidden;
+          background: #070d19;
+          box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
+        }
+
+        .about-photo-frame img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          display: block;
         }
 
         .modern-input {
@@ -2606,19 +2686,26 @@ export default function Home() {
             gap: 0.5rem;
           }
           .hero-stripes-bar {
+            align-self: center;
             justify-content: center;
-            padding-bottom: 0;
           }
 
-          .youtube-feature-bg,
-          .about-bg-fade {
+          .youtube-feature-bg {
             width: 100%;
-            opacity: 0.32;
+            opacity: 0.28;
             mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.85) 100%);
             -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.85) 100%);
           }
           .youtube-feature-content {
             padding: 1.85rem 1.4rem;
+          }
+
+          .about-editorial-grid {
+            grid-template-columns: 1fr;
+            gap: 2rem;
+          }
+          .about-photo-frame {
+            order: -1;
           }
 
           .news-reader-modal {
@@ -2697,11 +2784,6 @@ export default function Home() {
           .mobile-toggle { display: block !important; }
           .section-container { padding: 2.75rem 1.15rem !important; }
 
-          .about-bento-shell {
-            padding: 1.85rem 1.4rem;
-            min-height: auto;
-          }
-
           .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
 
@@ -2750,8 +2832,8 @@ export default function Home() {
           .form-two-cols { grid-template-columns: 1fr; }
           .bf-action-card { height: 48px; padding: 0 1rem; }
           .bf-action-card-title { font-size: 0.8rem; }
-          .hero-stripe-btn { width: 32px; }
-          .hero-stripe-btn.active { width: 64px; }
+          .hero-stripe-btn { width: 28px; }
+          .hero-stripe-btn.active { width: 66px; }
           .nb-tab-group {
             width: 100%;
             justify-content: center;
@@ -2769,15 +2851,9 @@ export default function Home() {
           .agenda-obs-panel {
             padding: 1.35rem 1.2rem;
           }
-          .about-actions-row {
-            grid-template-columns: 1fr;
-            max-width: 100%;
-          }
-          .about-actions-row .nb-btn-primary,
-          .about-actions-row .nb-btn-secondary {
-            width: 100%;
-            padding: 0.85rem 1rem;
-            font-size: 0.8rem;
+          .about-tech-strip {
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
           }
           .back-to-top-btn {
             bottom: 1.15rem;
@@ -2933,7 +3009,7 @@ export default function Home() {
                   className={`hero-stripe-btn ${isActive ? 'active' : ''}`}
                   aria-label={`Slide ${idx + 1}`}
                 >
-                  {isActive && <span key={heroSlideIndex} className="hero-stripe-fill" />}
+                  {isActive && <span key={`fill-${heroSlideIndex}`} className="hero-stripe-fill" />}
                 </button>
               );
             })}
@@ -3405,45 +3481,63 @@ export default function Home() {
         </div>
       )}
 
+      {/* SEÇÃO SOBRE EDITORIAL & FOTOGRÁFICA */}
       <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
         <section id="sobre" className="section-container">
           <SectionHeaderEditorial
-            title="Esquadrilha da Fumaça no Flight Simulator."
-            subtitle="Nossa história, treinos e paixão pela acrobacia aérea."
+            title="Sobre o Esquadrão."
+            subtitle="Voo de formação e acrobacia aérea no Microsoft Flight Simulator."
           />
 
-          <div className="reveal-on-scroll about-bento-shell" style={{ maxWidth: '1120px', margin: '0 auto' }}>
-            <div className="about-bg-fade" style={{ backgroundImage: `url(${heroImg4Jpg})` }} />
+          <div className="reveal-on-scroll about-editorial-grid">
+            <div className="about-editorial-copy">
+              <h2 className="about-editorial-lead">
+                Sete aeronaves, um objetivo: representar o Brasil nos céus virtuais do Brasil e do mundo.
+              </h2>
 
-            <div className="about-content-col">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <h3 style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.05rem)', lineHeight: 1.2, margin: 0, color: '#ffffff' }}>
-                  Precisão, dedicação e espírito de equipe.
-                </h3>
-                <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.95rem', lineHeight: 1.75, textAlign: 'justify' }}>
-                  O EDAFS é a Esquadrilha da Fumaça no Flight Simulator. Reunimos amigos e entusiastas da aviação que gostam de voar em grupo, unindo treinos semanais, organização e sincronia em cada apresentação.
-                </p>
-                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.93rem', lineHeight: 1.75, textAlign: 'justify' }}>
-                  Voamos no Microsoft Flight Simulator 2024 com o Embraer A-29 Super Tucano da RPSIMULATIONS, marcando presença em eventos virtuais, transmissões ao vivo e encontros da comunidade.
-                </p>
+              <p className="about-editorial-text">
+                O EDAFS reúne pilotos virtuais dedicados ao voo acrobático em formação cerrada. Nossas apresentações seguem procedimentos reais de briefing, separação visual e fraseologia padronizada do início da decolagem ao pouso.
+              </p>
+
+              <p className="about-editorial-text" style={{ marginBottom: 0 }}>
+                Operamos o Embraer A-29B Super Tucano desenvolvido pela RPSIMULATIONS no Microsoft Flight Simulator 2024, levando demonstrações ao vivo para eventos e encontros da comunidade.
+              </p>
+
+              <div className="about-tech-strip">
+                <div>
+                  <span className="about-tech-label">Formação</span>
+                  <span className="about-tech-val">7 Posições</span>
+                </div>
+                <div>
+                  <span className="about-tech-label">Aeronave</span>
+                  <span className="about-tech-val">A-29B Super Tucano</span>
+                </div>
+                <div>
+                  <span className="about-tech-label">Plataforma</span>
+                  <span className="about-tech-val">MSFS 2024</span>
+                </div>
               </div>
 
-              <div className="about-actions-row">
+              <div className="about-editorial-actions">
+                <button type="button" className="about-link-action" onClick={() => navigate('/a29')}>
+                  Conhecer a aeronave <ArrowRight size={15} />
+                </button>
+
                 {alistamentoAberto && (
-                  <button type="button" className="nb-btn-primary" onClick={() => setIsFormModalOpen(true)}>
-                    <ClipboardCheck size={16} style={{ flexShrink: 0, display: 'block' }} /> Alistamento EDAFS
+                  <button type="button" className="about-link-action secondary" onClick={() => setIsFormModalOpen(true)}>
+                    Inscrições abertas <ArrowRight size={15} />
                   </button>
                 )}
-                <button type="button" className="nb-btn-primary" onClick={() => navigate('/a29')}>
-                  <Plane size={16} style={{ flexShrink: 0, display: 'block' }} /> Nossa Aeronave
-                </button>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Contato - Site EDAFS')}`}
-                  className="nb-btn-secondary"
-                >
-                  <Mail size={16} style={{ flexShrink: 0, display: 'block' }} /> Entrar em Contato
-                </a>
               </div>
+            </div>
+
+            <div className="about-photo-frame">
+              <img
+                src={site2Png}
+                alt="Formação A-29B Super Tucano EDAFS"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           </div>
         </section>
