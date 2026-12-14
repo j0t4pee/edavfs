@@ -6,7 +6,7 @@ import '../App.css';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Calendar,
   X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
-  Play, Camera, History, Link2, Share2, Check, Info,
+  Play, Camera, History, Link2, Share2, Check,
   Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck, ArrowRight
 } from 'lucide-react';
 
@@ -71,6 +71,7 @@ const AGENDA_MONTH_PER_PAGE = 3;
 const NOTICIAS_PER_PAGE = 3;
 const VIDEOS_PER_PAGE = 2;
 const GALERIA_PER_PAGE = 6;
+const MESES_PT = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
 interface Piloto {
   id?: string;
@@ -174,15 +175,20 @@ const getRoleByPosicao = (posicao: string) => {
   }
 };
 
+const parseEventDate = (dataHoraStr: string) => {
+  if (!dataHoraStr) return 0;
+  const [datePart] = dataHoraStr.split(' às ');
+  const parts = datePart.split('/');
+  if (parts.length !== 3) return 0;
+  return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]), 23, 59, 59).getTime();
+};
+
 const formatWorkspaceDate = (raw: any): { label: string; timestamp: number } => {
   if (!raw) return { label: 'NOTÍCIA', timestamp: 0 };
 
   if (typeof raw === 'object' && typeof raw.seconds === 'number') {
     const d = new Date(raw.seconds * 1000);
-    return {
-      label: d.toLocaleDateString('pt-BR'),
-      timestamp: d.getTime(),
-    };
+    return { label: d.toLocaleDateString('pt-BR'), timestamp: d.getTime() };
   }
 
   if (typeof raw === 'number') {
@@ -202,10 +208,7 @@ const formatWorkspaceDate = (raw: any): { label: string; timestamp: number } => 
     }
     const parsed = Date.parse(trimmed);
     if (!isNaN(parsed)) {
-      return {
-        label: new Date(parsed).toLocaleDateString('pt-BR'),
-        timestamp: parsed,
-      };
+      return { label: new Date(parsed).toLocaleDateString('pt-BR'), timestamp: parsed };
     }
     return { label: trimmed.toUpperCase(), timestamp: 0 };
   }
@@ -227,22 +230,13 @@ const normalizeWorkspaceNoticia = (id: string, data: any): NoticiaItem | null =>
   const resumo = resumoRaw.length > 180 ? `${resumoRaw.slice(0, 177)}...` : resumoRaw;
 
   const imagem = (
-    data.imagem ||
-    data.imagemUrl ||
-    data.imageUrl ||
-    data.capa ||
-    data.capaUrl ||
-    data.banner ||
-    data.foto ||
-    data.thumbnail ||
-    data.urlImagem ||
-    ''
+    data.imagem || data.imagemUrl || data.imageUrl || data.capa || data.capaUrl ||
+    data.banner || data.foto || data.thumbnail || data.urlImagem || ''
   ).toString().trim();
 
   const categoria = (data.categoria || data.tag || data.tipo || data.secao || 'DESTAQUE').toString().trim().toUpperCase();
   const rawDate = data.dataPublicacao || data.data || data.criadoEm || data.createdAt || data.dataEnvio || data.timestamp;
   const { label: dataFormatada, timestamp } = formatWorkspaceDate(rawDate);
-
   const ordemManual = typeof data.ordem === 'number' ? -data.ordem : 0;
 
   return {
@@ -289,9 +283,7 @@ const animateWindowScrollTo = (targetY: number, duration = 760) => {
     const elapsed = timestamp - startTime;
     const progress = Math.min(1, elapsed / duration);
     window.scrollTo(0, startY + diff * easeOutQuint(progress));
-    if (progress < 1) {
-      window.requestAnimationFrame(step);
-    }
+    if (progress < 1) window.requestAnimationFrame(step);
   };
 
   window.requestAnimationFrame(step);
@@ -499,7 +491,7 @@ export default function Home() {
   const [activeCardPos, setActiveCardPos] = useState<string | null>(null);
   const [cardsColsCount, setCardsColsCount] = useState(3);
 
-  const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico' | 'observacoes'>('2024');
+  const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico'>('2024');
   const [midiaTab, setMidiaTab] = useState<'videos' | 'galeria' | 'youtube'>('galeria');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -568,13 +560,8 @@ export default function Home() {
   useEffect(() => {
     const updateColumns = () => {
       if (typeof window === 'undefined') return;
-      if (window.innerWidth <= 680) {
-        setCardsColsCount(1);
-      } else if (window.innerWidth <= 1020) {
-        setCardsColsCount(2);
-      } else {
-        setCardsColsCount(3);
-      }
+      const next = window.innerWidth <= 680 ? 1 : window.innerWidth <= 1020 ? 2 : 3;
+      setCardsColsCount(prev => (prev === next ? prev : next));
     };
     updateColumns();
     window.addEventListener('resize', updateColumns, { passive: true });
@@ -588,10 +575,10 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [heroSlideIndex, heroSlides.length]);
 
-  const showShareFeedback = (msg: string) => {
+  const showShareFeedback = useCallback((msg: string) => {
     setShareToast(msg);
     setTimeout(() => setShareToast(null), 3200);
-  };
+  }, []);
 
   const getNoticiaShareUrl = (noticia: NoticiaItem) => {
     if (typeof window === 'undefined') return '';
@@ -599,13 +586,12 @@ export default function Home() {
     return noticia.id ? `${base}?noticia=${encodeURIComponent(noticia.id)}#noticias` : `${base}#noticias`;
   };
 
-  const handleOpenNoticia = (item: NoticiaItem) => {
+  const handleOpenNoticia = useCallback((item: NoticiaItem) => {
     setSelectedNoticia(item);
     if (typeof window !== 'undefined' && item.id) {
-      const nextUrl = `${window.location.pathname}?noticia=${encodeURIComponent(item.id)}`;
-      window.history.replaceState({}, '', nextUrl);
+      window.history.replaceState({}, '', `${window.location.pathname}?noticia=${encodeURIComponent(item.id)}`);
     }
-  };
+  }, []);
 
   const handleCloseNoticia = useCallback(() => {
     setSelectedNoticia(null);
@@ -636,28 +622,20 @@ export default function Home() {
     }
 
     if (platform === 'whatsapp') {
-      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText}\n${url}`)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText}\n${url}`)}`, '_blank', 'noopener,noreferrer');
       return;
     }
 
     if (platform === 'facebook') {
-      const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-      window.open(fbUrl, '_blank', 'noopener,noreferrer');
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
       return;
     }
 
     if (platform === 'instagram') {
-      try {
-        await navigator.clipboard.writeText(`${shareText}\n${url}`);
-      } catch {}
+      try { await navigator.clipboard.writeText(`${shareText}\n${url}`); } catch {}
       if (typeof navigator !== 'undefined' && (navigator as any).share) {
         try {
-          await (navigator as any).share({
-            title: noticia.titulo,
-            text: shareText,
-            url,
-          });
+          await (navigator as any).share({ title: noticia.titulo, text: shareText, url });
           return;
         } catch {}
       }
@@ -677,8 +655,7 @@ export default function Home() {
 
   useEffect(() => {
     if (openedUrlNewsRef.current || dbNoticias.length === 0 || typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const noticiaId = params.get('noticia');
+    const noticiaId = new URLSearchParams(window.location.search).get('noticia');
     if (noticiaId) {
       const target = dbNoticias.find(n => n.id === noticiaId);
       if (target) {
@@ -695,13 +672,9 @@ export default function Home() {
       }
 
       if (lightboxIndex !== null) {
-        if (e.key === 'ArrowLeft') {
-          setLightboxIndex(prev => prev === 0 ? galeriaImagens.length - 1 : prev! - 1);
-        } else if (e.key === 'ArrowRight') {
-          setLightboxIndex(prev => prev === galeriaImagens.length - 1 ? 0 : prev! + 1);
-        } else if (e.key === 'Escape') {
-          setLightboxIndex(null);
-        }
+        if (e.key === 'ArrowLeft') setLightboxIndex(prev => prev === 0 ? galeriaImagens.length - 1 : prev! - 1);
+        else if (e.key === 'ArrowRight') setLightboxIndex(prev => prev === galeriaImagens.length - 1 ? 0 : prev! + 1);
+        else if (e.key === 'Escape') setLightboxIndex(null);
       }
 
       if (selectedNoticia !== null && e.key === 'Escape') {
@@ -720,17 +693,17 @@ export default function Home() {
     };
   }, [lightboxIndex, selectedNoticia, handleCloseNoticia]);
 
-  const aceitarCookies = () => {
+  const aceitarCookies = useCallback(() => {
     setCookiesAccepted(true);
     localStorage.setItem('edafs_cookies_accepted', 'true');
     setLegalModalOpen(false);
-  };
+  }, []);
 
-  const recusarCookies = () => {
+  const recusarCookies = useCallback(() => {
     setCookiesAccepted(false);
     localStorage.setItem('edafs_cookies_accepted', 'false');
     setLegalModalOpen(false);
-  };
+  }, []);
 
   const fecharModalClicandoFora = (e: React.MouseEvent) => {
     if (modalContentRef.current && !modalContentRef.current.contains(e.target as Node)) {
@@ -739,30 +712,26 @@ export default function Home() {
   };
 
   useEffect(() => {
-    if (isAppLoading) {
-      document.body.style.overflow = 'hidden';
-      const duration = 900;
-      const intervalTime = 16;
-      const totalSteps = duration / intervalTime;
-      let step = 0;
+    if (!isAppLoading) return;
+    document.body.style.overflow = 'hidden';
+    const totalSteps = Math.round(900 / 16);
+    let step = 0;
 
-      const timer = setInterval(() => {
-        step++;
-        const nextVal = Math.max(1, Math.min(100, Math.round((step / totalSteps) * 100)));
-        setLoadingProgress(nextVal);
+    const timer = setInterval(() => {
+      step++;
+      setLoadingProgress(Math.max(1, Math.min(100, Math.round((step / totalSteps) * 100))));
 
-        if (step >= totalSteps) {
-          clearInterval(timer);
-          setLoadingProgress(100);
-          setTimeout(() => {
-            setIsAppLoading(false);
-            document.body.style.overflow = 'auto';
-          }, 110);
-        }
-      }, intervalTime);
+      if (step >= totalSteps) {
+        clearInterval(timer);
+        setLoadingProgress(100);
+        setTimeout(() => {
+          setIsAppLoading(false);
+          document.body.style.overflow = 'auto';
+        }, 110);
+      }
+    }, 16);
 
-      return () => clearInterval(timer);
-    }
+    return () => clearInterval(timer);
   }, [isAppLoading]);
 
   useEffect(() => {
@@ -819,14 +788,14 @@ export default function Home() {
 
     const unsubPilotos = onSnapshot(collection(db, 'pilotos'), (snapshot: any) => {
       const arr: Piloto[] = [];
-      snapshot.forEach((d: any) => arr.push({ id: d.id, ...d.data() } as unknown as Piloto));
+      snapshot.forEach((d: any) => arr.push({ id: d.id, ...d.data() } as Piloto));
       arr.sort((a, b) => parseInt(a.posicao) - parseInt(b.posicao));
       setDbPilotos(arr);
     });
 
     const unsubAgenda = onSnapshot(collection(db, 'agenda'), (snapshot: any) => {
       const arr: Demonstracao[] = [];
-      snapshot.forEach((d: any) => arr.push({ id: d.id, ...d.data() } as unknown as Demonstracao));
+      snapshot.forEach((d: any) => arr.push({ id: d.id, ...d.data() } as Demonstracao));
       setDbDemonstracoes(arr);
     });
 
@@ -834,9 +803,7 @@ export default function Home() {
       const arr: Video[] = [];
       snapshot.forEach((d: any) => {
         const data = d.data();
-        if (data.ativo !== false) {
-          arr.push({ id: d.id, ...data } as unknown as Video);
-        }
+        if (data.ativo !== false) arr.push({ id: d.id, ...data } as Video);
       });
       setDbVideos(arr);
     });
@@ -845,9 +812,7 @@ export default function Home() {
       const arr: NoticiaItem[] = [];
       snapshot.forEach((d: any) => {
         const normalized = normalizeWorkspaceNoticia(d.id, d.data());
-        if (normalized) {
-          arr.push(normalized);
-        }
+        if (normalized) arr.push(normalized);
       });
       arr.sort((a, b) => b.ordemTimestamp - a.ordemTimestamp);
       setDbNoticias(arr);
@@ -861,9 +826,7 @@ export default function Home() {
         if (d.mostrarNoticias !== undefined) setMostrarNoticiasConfig(d.mostrarNoticias);
         if (d.mostrarFS20 !== undefined) setMostrarFS20(d.mostrarFS20);
         if (d.mostrarFS24 !== undefined) setMostrarFS24(d.mostrarFS24);
-        if (d.headerImageUrl) {
-          setCustomHeader(d.headerImageUrl);
-        }
+        if (d.headerImageUrl) setCustomHeader(d.headerImageUrl);
       }
     });
 
@@ -882,11 +845,8 @@ export default function Home() {
         const threshold = window.innerHeight * 0.36;
         for (const section of sections) {
           const el = document.getElementById(section);
-          if (el) {
-            const rect = el.getBoundingClientRect();
-            if (rect.top <= threshold) {
-              current = section;
-            }
+          if (el && el.getBoundingClientRect().top <= threshold) {
+            current = section;
           }
         }
       }
@@ -924,16 +884,14 @@ export default function Home() {
       });
     }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
 
-    const elements = document.querySelectorAll('.reveal-on-scroll');
-    elements.forEach(el => observer.observe(el));
-
+    document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias, pilotoViewMode, pilotoTab, cardsColsCount, agendaTab, agendaPage, noticiaPage, videoPage, galeriaPage, midiaTab]);
 
-  const hasAgenda2020 = mostrarFS20 && dbDemonstracoes.some(a => a.plataforma === '2020' || a.plataforma === 'Ambos');
-  const hasAgenda2024 = mostrarFS24 && dbDemonstracoes.some(a => a.plataforma === '2024' || a.plataforma === 'Ambos');
-  const hasPiloto2020 = mostrarFS20 && dbPilotos.some(p => p.plataforma === '2020' || p.plataforma === 'Ambos');
-  const hasPiloto2024 = mostrarFS24 && dbPilotos.some(p => p.plataforma === '2024' || p.plataforma === 'Ambos');
+  const hasAgenda2020 = useMemo(() => mostrarFS20 && dbDemonstracoes.some(a => a.plataforma === '2020' || a.plataforma === 'Ambos'), [mostrarFS20, dbDemonstracoes]);
+  const hasAgenda2024 = useMemo(() => mostrarFS24 && dbDemonstracoes.some(a => a.plataforma === '2024' || a.plataforma === 'Ambos'), [mostrarFS24, dbDemonstracoes]);
+  const hasPiloto2020 = useMemo(() => mostrarFS20 && dbPilotos.some(p => p.plataforma === '2020' || p.plataforma === 'Ambos'), [mostrarFS20, dbPilotos]);
+  const hasPiloto2024 = useMemo(() => mostrarFS24 && dbPilotos.some(p => p.plataforma === '2024' || p.plataforma === 'Ambos'), [mostrarFS24, dbPilotos]);
   const hasVideos = dbVideos.length > 0;
   const hasGaleria = galeriaImagens.length > 0;
   const hasNoticias = mostrarNoticiasConfig && dbNoticias.length > 0;
@@ -956,9 +914,7 @@ export default function Home() {
   const scrollToSection = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
-    const headerOffset = 74;
-    const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
-    animateWindowScrollTo(targetY, 760);
+    animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 74), 760);
   }, []);
 
   const scrollToTop = useCallback(() => {
@@ -971,11 +927,10 @@ export default function Home() {
   }, []);
 
   const handleIdadeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, '').slice(0, 2);
-    setIdadeCandidato(val);
+    setIdadeCandidato(e.target.value.replace(/\D/g, '').slice(0, 2));
   };
 
-  const checkIsFormReady = () => {
+  const isFormReady = useMemo(() => {
     if (
       !nomeSobrenome.trim() ||
       !idadeCandidato.trim() ||
@@ -991,9 +946,7 @@ export default function Home() {
     }
     const ageNum = parseInt(idadeCandidato, 10);
     return !isNaN(ageNum) && ageNum > 0;
-  };
-
-  const isFormReady = checkIsFormReady();
+  }, [nomeSobrenome, idadeCandidato, discord, possuiFS24, possuiA29, experienciaAcrobatica, disponibilidadeHorarios, comoConheceu, isBlocked]);
 
   const submitAlistamento = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1041,14 +994,6 @@ export default function Home() {
     }
   };
 
-  const parseEventDate = (dataHoraStr: string) => {
-    if (!dataHoraStr) return 0;
-    const [datePart] = dataHoraStr.split(' às ');
-    const parts = datePart.split('/');
-    if (parts.length !== 3) return 0;
-    return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]), 23, 59, 59).getTime();
-  };
-
   const filteredPilotos = useMemo(() => dbPilotos.filter(p => {
     if (pilotoTab === '2024') return (!p.plataforma || p.plataforma === '2024' || p.plataforma === 'Ambos') && mostrarFS24;
     if (pilotoTab === '2020') return (p.plataforma === '2020' || p.plataforma === 'Ambos') && mostrarFS20;
@@ -1076,18 +1021,14 @@ export default function Home() {
 
   const sortedAgenda = useMemo(() => {
     const filtered = dbDemonstracoes.filter(a => {
-      if (agendaTab === 'observacoes') return false;
       const eventTime = parseEventDate(a.dataHora);
       const isPast = eventTime > 0 && eventTime < Date.now();
 
-      if (agendaTab === 'historico') {
-        return isPast;
-      } else {
-        if (isPast) return false;
-        if (agendaTab === '2024') return (!a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
-        if (agendaTab === '2020') return (a.plataforma === '2020' || a.plataforma === 'Ambos') && mostrarFS20;
-        return false;
-      }
+      if (agendaTab === 'historico') return isPast;
+      if (isPast) return false;
+      if (agendaTab === '2024') return (!a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
+      if (agendaTab === '2020') return (a.plataforma === '2020' || a.plataforma === 'Ambos') && mostrarFS20;
+      return false;
     });
 
     return [...filtered].sort((a, b) => {
@@ -1099,8 +1040,10 @@ export default function Home() {
 
   const totalAgendaPages = Math.ceil(sortedAgenda.length / AGENDA_GLOBAL_PER_PAGE) || 1;
   const safeAgendaPage = Math.min(agendaPage, totalAgendaPages);
-  const startIndex = (safeAgendaPage - 1) * AGENDA_GLOBAL_PER_PAGE;
-  const currentAgendaItems = sortedAgenda.slice(startIndex, startIndex + AGENDA_GLOBAL_PER_PAGE);
+  const currentAgendaItems = useMemo(() => {
+    const start = (safeAgendaPage - 1) * AGENDA_GLOBAL_PER_PAGE;
+    return sortedAgenda.slice(start, start + AGENDA_GLOBAL_PER_PAGE);
+  }, [sortedAgenda, safeAgendaPage]);
 
   const groupedAgenda = useMemo(() => currentAgendaItems.reduce((acc: Record<string, Demonstracao[]>, dem) => {
     const parts = dem.dataHora.split('/');
@@ -1109,8 +1052,7 @@ export default function Home() {
       const mIndex = parseInt(parts[1], 10) - 1;
       const year = parts[2].split(' ')[0];
       if (!isNaN(mIndex) && mIndex >= 0 && mIndex < 12) {
-        const meses = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
-        monthName = `${meses[mIndex]} ${year}`;
+        monthName = `${MESES_PT[mIndex]} ${year}`;
       }
     }
     if (!acc[monthName]) acc[monthName] = [];
@@ -1131,18 +1073,24 @@ export default function Home() {
 
   const totalNoticiaPages = Math.ceil(dbNoticias.length / NOTICIAS_PER_PAGE) || 1;
   const safeNoticiaPage = Math.min(noticiaPage, totalNoticiaPages);
-  const startNoticiaIndex = (safeNoticiaPage - 1) * NOTICIAS_PER_PAGE;
-  const currentNoticias = dbNoticias.slice(startNoticiaIndex, startNoticiaIndex + NOTICIAS_PER_PAGE);
+  const currentNoticias = useMemo(() => {
+    const start = (safeNoticiaPage - 1) * NOTICIAS_PER_PAGE;
+    return dbNoticias.slice(start, start + NOTICIAS_PER_PAGE);
+  }, [dbNoticias, safeNoticiaPage]);
 
-  const maxVideos = dbVideos.slice(0, 50);
+  const maxVideos = useMemo(() => dbVideos.slice(0, 50), [dbVideos]);
   const totalVideoPages = Math.ceil(maxVideos.length / VIDEOS_PER_PAGE) || 1;
   const safeVideoPage = Math.min(videoPage, totalVideoPages);
-  const startVideoIndex = (safeVideoPage - 1) * VIDEOS_PER_PAGE;
-  const currentVideos = maxVideos.slice(startVideoIndex, startVideoIndex + VIDEOS_PER_PAGE);
+  const currentVideos = useMemo(() => {
+    const start = (safeVideoPage - 1) * VIDEOS_PER_PAGE;
+    return maxVideos.slice(start, start + VIDEOS_PER_PAGE);
+  }, [maxVideos, safeVideoPage]);
 
   const totalGaleriaPages = Math.ceil(galeriaImagens.length / GALERIA_PER_PAGE) || 1;
   const startGaleriaIndex = (galeriaPage - 1) * GALERIA_PER_PAGE;
-  const currentGaleria = galeriaImagens.slice(startGaleriaIndex, startGaleriaIndex + GALERIA_PER_PAGE);
+  const currentGaleria = useMemo(() => {
+    return galeriaImagens.slice(startGaleriaIndex, startGaleriaIndex + GALERIA_PER_PAGE);
+  }, [startGaleriaIndex]);
 
   const renderFormationSlot = (posicao: string) => {
     const pilotosSlot = filteredPilotos.filter(p => p.posicao === posicao && !p.oculto);
@@ -1178,11 +1126,7 @@ export default function Home() {
             alt={`Posição ${posicao}`}
             className="tatic-plane"
             decoding="async"
-            style={{
-              width: '172px',
-              height: '172px',
-              objectFit: 'contain'
-            }}
+            style={{ width: '172px', height: '172px', objectFit: 'contain' }}
           />
           <span
             className="slot-number-badge"
@@ -1235,7 +1179,6 @@ export default function Home() {
                         setActiveSlotPos(null);
                       }}
                       aria-label={`Ver perfil de ${displayName}`}
-                      title=""
                     >
                       <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
                     </button>
@@ -1407,7 +1350,6 @@ export default function Home() {
         ::-webkit-scrollbar { width: 7px; }
         ::-webkit-scrollbar-track { background: #030712; }
         ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
 
         h1, h3, h4, h5, h6 {
           font-family: "Regular", sans-serif !important;
@@ -1415,13 +1357,7 @@ export default function Home() {
           font-weight: 400 !important;
         }
 
-        h2.section-title-comum {
-          font-family: "Comum", Arial, sans-serif !important;
-          color: #ffffff;
-          font-weight: 400 !important;
-        }
-
-        .news-modal-title-comum {
+        h2.section-title-comum, .news-modal-title-comum {
           font-family: "Comum", Arial, sans-serif !important;
           color: #ffffff;
           font-weight: 400 !important;
@@ -1504,14 +1440,7 @@ export default function Home() {
           padding: 0;
           border: none;
           cursor: pointer;
-          transition:
-            width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-            background-color 0.35s ease,
-            box-shadow 0.35s ease;
-        }
-        .hero-stripe-btn:hover {
-          background: rgba(24, 38, 64, 0.96);
-          box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+          transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .hero-stripe-btn.active {
           width: 84px;
@@ -1547,10 +1476,6 @@ export default function Home() {
           position: relative;
           overflow: hidden;
           box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
-          transition: transform 0.22s ease;
-        }
-        .bf-action-card:hover {
-          transform: translateX(3px);
         }
 
         .bf-action-card.card-green {
@@ -1595,7 +1520,6 @@ export default function Home() {
           cursor: pointer;
           opacity: 0;
           pointer-events: none;
-          transition: opacity 0.28s ease;
           flex-shrink: 0;
         }
 
@@ -1703,40 +1627,32 @@ export default function Home() {
           align-items: center;
           gap: 0.85rem;
           flex-wrap: wrap;
-          border-radius: 8px;
-          padding: 0.78rem 1.15rem;
+          background: #09101e;
+          border-radius: 9px;
+          padding: 0.82rem 1.15rem;
         }
 
         .agenda-status-tag {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 0.36rem 0.82rem;
-          border-radius: 6px;
+          gap: 0.45rem;
+          padding: 0.42rem 0.85rem;
+          border-radius: 7px;
           font-family: "Regular", sans-serif !important;
           font-weight: 400 !important;
-          font-size: 0.68rem;
-          letter-spacing: 0.09em;
+          font-size: 0.72rem;
+          letter-spacing: 0.08em;
           text-transform: uppercase;
           line-height: 1;
           white-space: nowrap;
         }
 
-        .agenda-obs-panel {
-          background: #09101e;
-          border-radius: 9px;
-          padding: 1.75rem 2rem;
-          animation: fadeIn 0.35s ease;
-        }
-        .agenda-obs-list {
-          margin: 0;
-          padding-left: 1.2rem;
-          color: #cbd5e1;
-          font-size: 0.94rem;
-          line-height: 1.8;
-          display: flex;
-          flex-direction: column;
-          gap: 0.55rem;
+        .agenda-status-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          flex-shrink: 0;
         }
 
         .youtube-feature-box {
@@ -2026,7 +1942,6 @@ export default function Home() {
 
         .tatic-slot {
           z-index: 1;
-          transition: z-index 0s;
         }
         .tatic-slot:hover,
         .tatic-slot.force-open {
@@ -2221,7 +2136,6 @@ export default function Home() {
           flex-direction: column;
           align-items: center;
           transform-origin: top center;
-          transition: all 0.35s ease;
           width: 900px;
           flex-shrink: 0;
           margin: 0 auto;
@@ -2415,7 +2329,7 @@ export default function Home() {
 
         .about-tech-strip {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(2, 1fr);
           gap: 1.25rem;
           width: 100%;
           margin-top: 1.15rem;
@@ -2459,21 +2373,11 @@ export default function Home() {
           border-bottom: 1px solid rgba(56, 189, 248, 0.55) !important;
           border-radius: 0;
           cursor: pointer;
-          transition: color 0.2s ease, border-color 0.2s ease, gap 0.2s ease;
-        }
-        .about-link-action:hover {
-          color: #38bdf8;
-          border-bottom-color: #38bdf8 !important;
-          gap: 0.7rem;
         }
 
         .about-link-action.secondary {
           color: #94a3b8;
           border-bottom-color: rgba(148, 163, 184, 0.3) !important;
-        }
-        .about-link-action.secondary:hover {
-          color: #fde047;
-          border-bottom-color: rgba(253, 224, 71, 0.6) !important;
         }
 
         .about-photo-frame {
@@ -2526,6 +2430,7 @@ export default function Home() {
           contain-intrinsic-size: 1px 650px;
         }
 
+        /* Seletores do Header e Menu Mobile */
         .desktop-nav { display: flex; align-items: center; gap: 2rem; }
         .nav-link {
           color: #ffffff;
@@ -2561,6 +2466,16 @@ export default function Home() {
         .mobile-menu a, .mobile-menu span { color: #f8fafc; font-size: 1.2rem; text-decoration: none; font-weight: 400; cursor: pointer; }
         .mobile-menu .active { color: #38bdf8; }
 
+        /* Seletores do Footer */
+        .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.06); padding: 4rem 2rem 2rem; margin-top: 5rem; background: transparent; }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr; gap: 3rem; max-width: 1200px; margin: 0 auto; }
+        .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
+        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; }
+        .footer-pills { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+        .footer-pill { background: #131c2e; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
+        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 4rem; padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; max-width: 1200px; margin-left: auto; margin-right: auto; }
+        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
+
         .reveal-on-scroll {
           opacity: 0;
           transform: translateY(24px);
@@ -2581,15 +2496,6 @@ export default function Home() {
           cursor: pointer;
           box-shadow: 0 12px 24px -6px rgba(0,0,0,0.45);
         }
-
-        .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.06); padding: 4rem 2rem 2rem; margin-top: 5rem; background: transparent; }
-        .footer-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr; gap: 3rem; max-width: 1200px; margin: 0 auto; }
-        .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
-        .footer-link { color: #94a3b8; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.8rem; display: block; cursor: pointer; }
-        .footer-pills { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
-        .footer-pill { background: #131c2e; border: none; padding: 0.65rem 1.25rem; border-radius: 8px; font-weight: 400; font-size: 0.92rem; color: #f8fafc; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none !important; }
-        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 4rem; padding-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #94a3b8; max-width: 1200px; margin-left: auto; margin-right: auto; }
-        .legal-footer-link { color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
 
         .pilot-bg-img {
           position: absolute;
@@ -2783,7 +2689,6 @@ export default function Home() {
           .desktop-nav { display: none !important; }
           .mobile-toggle { display: block !important; }
           .section-container { padding: 2.75rem 1.15rem !important; }
-
           .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
 
@@ -2847,13 +2752,6 @@ export default function Home() {
           .youtube-actions-row {
             grid-template-columns: 1fr;
             width: 100%;
-          }
-          .agenda-obs-panel {
-            padding: 1.35rem 1.2rem;
-          }
-          .about-tech-strip {
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
           }
           .back-to-top-btn {
             bottom: 1.15rem;
@@ -2929,10 +2827,7 @@ export default function Home() {
         <img
           src={logoImage}
           alt="EDAFS"
-          style={{
-            width: '148px',
-            height: 'auto'
-          }}
+          style={{ width: '148px', height: 'auto' }}
         />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
           <div style={{ width: '210px', height: '4px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '4px', overflow: 'hidden' }}>
@@ -3055,7 +2950,7 @@ export default function Home() {
           </div>
 
           {pilotoViewMode === 'formacao' ? (
-            <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '1.5rem', transition: 'all 0.35s ease' }}>
+            <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '1.5rem' }}>
               <div className="formacao-wrapper">
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                   {renderFormationSlot('1')}
@@ -3190,7 +3085,7 @@ export default function Home() {
                   </>
                 ) : (
                   <button
-                    className={`nb-tab-pill ${agendaTab !== 'historico' && agendaTab !== 'observacoes' ? 'active' : ''}`}
+                    className={`nb-tab-pill ${agendaTab !== 'historico' ? 'active' : ''}`}
                     onClick={() => { setAgendaTab(mostrarFS24 ? '2024' : '2020'); setAgendaPage(1); }}
                   >
                     <Calendar size={15} /> Próximas datas
@@ -3199,24 +3094,10 @@ export default function Home() {
                 <button className={`nb-tab-pill ${agendaTab === 'historico' ? 'active' : ''}`} onClick={() => { setAgendaTab('historico'); setAgendaPage(1); }}>
                   <History size={15} /> Histórico
                 </button>
-                <button className={`nb-tab-pill ${agendaTab === 'observacoes' ? 'active' : ''}`} onClick={() => setAgendaTab('observacoes')}>
-                  <Info size={15} /> Observações
-                </button>
               </div>
             </div>
 
-            {agendaTab === 'observacoes' ? (
-              <div className="agenda-obs-panel">
-                <span style={{ display: 'block', fontSize: '0.74rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.14em', marginBottom: '0.85rem' }}>
-                  Informações Operacionais
-                </span>
-                <ul className="agenda-obs-list">
-                  <li>Todos os horários divulgados na agenda seguem o fuso oficial de Brasília (BRT / GMT-3).</li>
-                  <li>As apresentações dentro do simulador ocorrem sempre em período diurno, utilizando condições meteorológicas reais.</li>
-                  <li>A programação está sujeita a alterações ou cancelamento sem aviso prévio.</li>
-                </ul>
-              </div>
-            ) : Object.keys(groupedAgenda).length > 0 ? (
+            {Object.keys(groupedAgenda).length > 0 ? (
               Object.keys(groupedAgenda).map(month => {
                 const itemsInMonth = groupedAgenda[month];
                 const canCollapse = itemsInMonth.length > 4;
@@ -3261,25 +3142,25 @@ export default function Home() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
                         {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
                           const normalizedStatus = (dem.status || '').trim().toLowerCase();
-                          let statusColor = '#eab308';
-                          let tagBackground = 'linear-gradient(135deg, #fde047 0%, #d97706 100%)';
-                          let tagTextColor = '#080e1c';
+                          let accentColor = '#eab308';
+                          let tagBackground = 'rgba(234, 179, 8, 0.12)';
+                          let tagTextColor = '#fde047';
                           let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
 
                           if (normalizedStatus === 'confirmado') {
-                            statusColor = '#10b981';
-                            tagBackground = 'linear-gradient(135deg, #34d399 0%, #059669 100%)';
-                            tagTextColor = '#04130e';
+                            accentColor = '#10b981';
+                            tagBackground = 'rgba(16, 185, 129, 0.12)';
+                            tagTextColor = '#34d399';
                           } else if (normalizedStatus === 'cancelado') {
-                            statusColor = '#ef4444';
-                            tagBackground = 'linear-gradient(135deg, #f87171 0%, #dc2626 100%)';
-                            tagTextColor = '#ffffff';
+                            accentColor = '#ef4444';
+                            tagBackground = 'rgba(239, 68, 68, 0.12)';
+                            tagTextColor = '#f87171';
                           }
 
                           if (agendaTab === 'historico') {
-                            statusColor = '#475569';
-                            tagBackground = 'linear-gradient(135deg, #64748b 0%, #334155 100%)';
-                            tagTextColor = '#e2e8f0';
+                            accentColor = '#475569';
+                            tagBackground = '#132036';
+                            tagTextColor = '#94a3b8';
                             statusLabel = 'REALIZADO';
                           }
 
@@ -3291,9 +3172,8 @@ export default function Home() {
                               key={dem.id || idx}
                               className="agenda-card"
                               style={{
-                                background: `linear-gradient(90deg, ${statusColor}16 0%, #09101e 65%)`,
-                                borderLeft: `3px solid ${statusColor}`,
-                                opacity: agendaTab === 'historico' ? 0.8 : 1
+                                borderLeft: `3px solid ${accentColor}`,
+                                opacity: agendaTab === 'historico' ? 0.85 : 1
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
@@ -3314,6 +3194,7 @@ export default function Home() {
                                     color: tagTextColor
                                   }}
                                 >
+                                  <span className="agenda-status-dot" style={{ background: accentColor }} />
                                   {statusLabel}
                                 </span>
                               </div>
@@ -3372,7 +3253,7 @@ export default function Home() {
               </div>
             )}
 
-            {agendaTab !== 'observacoes' && totalAgendaPages > 1 && (
+            {totalAgendaPages > 1 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <button className="nb-btn-secondary" style={{ padding: '0.52rem 1rem', fontSize: '0.74rem' }} onClick={() => setAgendaPage(p => Math.max(1, p - 1))} disabled={safeAgendaPage === 1}>
                   <ChevronLeft size={14} /> Anterior
@@ -3505,10 +3386,6 @@ export default function Home() {
 
               <div className="about-tech-strip">
                 <div>
-                  <span className="about-tech-label">Formação</span>
-                  <span className="about-tech-val">7 Posições</span>
-                </div>
-                <div>
                   <span className="about-tech-label">Aeronave</span>
                   <span className="about-tech-val">A-29B Super Tucano</span>
                 </div>
@@ -3620,6 +3497,7 @@ export default function Home() {
                           frameBorder="0"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
+                          title={`Vídeo EDAFS ${idx + 1}`}
                         />
                       </div>
                     ))

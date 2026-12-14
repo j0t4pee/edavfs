@@ -28,6 +28,7 @@ export default function Header({
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
     };
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -49,6 +50,36 @@ export default function Header({
   return (
     <>
       <style>{`
+        .edafs-glass-nav {
+          position: fixed;
+          top: 0;
+          width: 100%;
+          z-index: 100;
+          background: rgba(6, 12, 24, 0.48);
+          backdrop-filter: blur(14px) saturate(160%);
+          -webkit-backdrop-filter: blur(14px) saturate(160%);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+          padding: 0.75rem 0;
+          transition: background 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .edafs-glass-nav.scrolled {
+          background: rgba(6, 11, 22, 0.72);
+          backdrop-filter: blur(20px) saturate(180%);
+          -webkit-backdrop-filter: blur(20px) saturate(180%);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+          box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+          padding: 0.45rem 0;
+        }
+
+        .mobile-menu.edafs-glass-mobile {
+          background: rgba(8, 14, 28, 0.78) !important;
+          backdrop-filter: blur(22px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
         .desktop-nav .nav-link, .mobile-menu span {
           font-family: 'Regular', sans-serif !important;
           letter-spacing: 0.05em !important;
@@ -91,17 +122,7 @@ export default function Header({
         }
       `}</style>
 
-      <nav
-        style={{ 
-          position: 'fixed', 
-          top: 0, 
-          width: '100%', 
-          zIndex: 100, 
-          background: scrolled || mobileMenuOpen ? '#080e1c' : 'rgba(8, 14, 28, 0.85)', 
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)', 
-          padding: scrolled || mobileMenuOpen ? '0.45rem 0' : '0.75rem 0' 
-        }}
-      >
+      <nav className={`edafs-glass-nav ${scrolled || mobileMenuOpen ? 'scrolled' : ''}`}>
         <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           
           <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -117,7 +138,8 @@ export default function Header({
                   width: 'auto',
                   display: 'block',
                   objectFit: 'contain',
-                  flexShrink: 0
+                  flexShrink: 0,
+                  transition: 'height 0.3s ease'
                 }}
               />
 
@@ -177,7 +199,7 @@ export default function Header({
         </div>
       </nav>
 
-      <div className={`mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
+      <div className={`mobile-menu edafs-glass-mobile ${mobileMenuOpen ? 'open' : ''}`}>
         <span className={activeSection === 'pilotos' ? 'active' : ''} onClick={() => scrollToSection('pilotos')}>
           Fumaceiros
         </span>
