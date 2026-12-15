@@ -5,9 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import '../App.css';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Calendar,
-  X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
+  X, ShieldCheck, Shield, ShieldAlert, FileText, AlertTriangle, Cookie,
   Play, Camera, History, Link2, Share2, Check,
-  Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck, ArrowRight
+  Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck, ArrowRight,
+  RefreshCw, Lock
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
@@ -20,8 +21,6 @@ import logoImage from '../images/logo.svg';
 import faviconImage from '../images/favicon.png';
 import pilotoImg from '../images/piloto.png';
 import a29TopDown from '../images/a-29.png';
-import mfLogo from '../images/mf.png';
-import mfLogo24 from '../images/mf24.png';
 import socialCoverImg from '../images/1.jpg';
 import heroA291 from '../images/voo2.jpg';
 
@@ -61,9 +60,11 @@ import img8 from '../images/8.png';
 import img9 from '../images/9.png';
 
 const SEO_TITLE = "EDAFS | Esquadrilha da Fumaça no Flight Simulator";
-const SEO_DESCRIPTION = "Conheça o EDAFS, a Esquadrilha da Fumaça no Microsoft Flight Simulator. Acompanhe nossa agenda de demonstrações aéreas, nossos pilotos e participe das nossas exibições.";
+const SEO_DESCRIPTION = "Conheça o EDAFS, a Esquadrilha da Fumaça no Microsoft Flight Simulator 2024. Acompanhe nossa agenda de demonstrações aéreas, nossos pilotos e participe das nossas exibições.";
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@fumacavirtualmsfs";
 const YOUTUBE_SUBSCRIBE_URL = "https://www.youtube.com/@fumacavirtualmsfs?sub_confirmation=1";
+
+const DEMO_REQUEST_CACHE_KEY = "edafs_demo_request_sent_v1";
 
 const HERO_SLIDE_DURATION_MS = 10000;
 const AGENDA_GLOBAL_PER_PAGE = 12;
@@ -151,7 +152,7 @@ const InstagramSvg = () => (
   </svg>
 );
 
-const YouTubeSvg = ({ size = 16 }: { size?: number }) => (
+const YouTubeSvg = ({ size = 15 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{ flexShrink: 0, display: 'block' }}>
     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
   </svg>
@@ -160,6 +161,30 @@ const YouTubeSvg = ({ size = 16 }: { size?: number }) => (
 const formatCidadeEstado = (raw?: string): string => {
   if (!raw) return '';
   return raw.trim().replace(/\s*[-–/]\s*([A-Za-z]{2})$/, (_, uf: string) => ` - ${uf.toUpperCase()}`);
+};
+
+const formatDateMaskBR = (raw: string): string => {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+};
+
+const isValidDateBR = (val: string): boolean => {
+  const m = val.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return false;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 2025) return false;
+  const d = new Date(year, month - 1, day);
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+};
+
+const generateMathChallenge = () => {
+  const a = Math.floor(Math.random() * 8) + 2;
+  const b = Math.floor(Math.random() * 8) + 1;
+  return { a, b, sum: a + b };
 };
 
 const getRoleByPosicao = (posicao: string) => {
@@ -289,15 +314,31 @@ const animateWindowScrollTo = (targetY: number, duration = 760) => {
   window.requestAnimationFrame(step);
 };
 
-const SectionHeaderEditorial = React.memo(({ title, subtitle }: { overline?: string; title: string; subtitle?: string }) => (
-  <div className="noselect reveal-on-scroll" style={{ marginBottom: '2.1rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'relative', zIndex: 10, maxWidth: '1120px', margin: '0 auto 2.1rem auto', textAlign: 'left' }}>
-    <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.7rem, 3.2vw, 2.35rem)', margin: '0 0 0.45rem 0', lineHeight: 1.12 }}>
-      {title}
-    </h2>
-    {subtitle && (
-      <p style={{ color: '#94a3b8', fontSize: '0.94rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6, maxWidth: '620px' }}>
-        {subtitle}
-      </p>
+const SectionHeaderEditorial = React.memo(({
+  title,
+  subtitle,
+  rightMenu
+}: {
+  overline?: string;
+  title: string;
+  subtitle?: string;
+  rightMenu?: React.ReactNode;
+}) => (
+  <div className="section-header-row noselect reveal-on-scroll">
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minWidth: 0 }}>
+      <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.7rem, 3.2vw, 2.35rem)', margin: subtitle ? '0 0 0.42rem 0' : 0, lineHeight: 1.12 }}>
+        {title}
+      </h2>
+      {subtitle && (
+        <p style={{ color: '#94a3b8', fontSize: '0.94rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6, maxWidth: '580px' }}>
+          {subtitle}
+        </p>
+      )}
+    </div>
+    {rightMenu && (
+      <div className="section-header-right-menu">
+        {rightMenu}
+      </div>
     )}
   </div>
 ));
@@ -319,7 +360,7 @@ const legalContent = {
       <>
         <p>Respeitamos a sua privacidade. Este documento explica de forma direta como tratamos as informações enviadas pelo nosso site.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Finalidade das Informações</h4>
-        <p>Os dados informados no formulário de inscrição destinam-se apenas à avaliação de novos integrantes e organização das atividades do grupo. Nenhuma informação é vendida ou repassada a terceiros.</p>
+        <p>Os dados informados nos formulários destinam-se apenas à avaliação de novos integrantes, agendamento de demonstrações e organização das atividades do grupo. Nenhuma informação é vendida ou repassada a terceiros.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Armazenamento e Segurança</h4>
         <p>As informações ficam armazenadas no Google Firebase, com acesso restrito aos administradores responsáveis pela equipe.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>3. Exclusão de Dados</h4>
@@ -336,7 +377,7 @@ const legalContent = {
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Convivência</h4>
         <p>Valorizamos a parceria e o bom relacionamento entre integrantes e convidados. Atitudes desrespeitosas ou ofensivas resultam no desligamento imediato.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Simulação</h4>
-        <p>Nossos treinos e apresentações exigem dedicação e uso de cópia original do Microsoft Flight Simulator.</p>
+        <p>Nossos treinos e apresentações exigem dedicação e uso de cópia original do Microsoft Flight Simulator 2024.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>3. Participação</h4>
         <p>A presença regular nos treinos é essencial para o entrosamento do grupo. Ausências longas sem aviso prévio podem levar o integrante para a reserva.</p>
       </>
@@ -349,7 +390,7 @@ const legalContent = {
       <>
         <p>Utilizamos armazenamento local apenas para garantir que o site funcione corretamente durante a sua visita.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Cookies Essenciais</h4>
-        <p>Esses arquivos guardam apenas preferências simples, como a confirmação deste aviso e o login da administração.</p>
+        <p>Esses arquivos guardam apenas preferências simples, como a confirmação deste aviso, controle de envio único de solicitações e o login da administração.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Privacidade na Navegação</h4>
         <p>Não utilizamos cookies de anúncios nem rastreadores externos. Sua visita aqui é totalmente privada.</p>
       </>
@@ -360,7 +401,7 @@ const legalContent = {
     subtitle: "Projeto independente de simulação aérea.",
     body: (
       <>
-        <p>O EDAFS é um grupo independente dedicado à simulação de voo no Microsoft Flight Simulator.</p>
+        <p>O EDAFS é um grupo independente dedicado à simulação de voo no Microsoft Flight Simulator 2024.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>1. Iniciativa sem Fins Lucrativos</h4>
         <p>Todas as nossas atividades têm caráter exclusivamente recreativo e voltado ao entretenimento digital.</p>
         <h4 style={{ color: '#f8fafc', marginTop: '1.5rem', marginBottom: '0.5rem', fontWeight: 400 }}>2. Inexistência de Vínculo Oficial</h4>
@@ -450,7 +491,7 @@ const PilotBioModal = React.memo(({ piloto, onClose }: { piloto: Piloto | null; 
             {!piloto.ocultarSimulador && (
               <div>
                 <span style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Simulador</span>
-                <div style={{ color: '#f8fafc', marginTop: '4px', fontSize: '1.05rem' }}>{piloto.simulador || piloto.plataforma || 'MSFS 2024'}</div>
+                <div style={{ color: '#f8fafc', marginTop: '4px', fontSize: '1.05rem' }}>MSFS 2024</div>
               </div>
             )}
           </div>
@@ -486,12 +527,11 @@ export default function Home() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
 
-  const [pilotoTab, setPilotoTab] = useState<'2020' | '2024'>('2024');
   const [pilotoViewMode, setPilotoViewMode] = useState<'formacao' | 'cards'>('cards');
   const [activeCardPos, setActiveCardPos] = useState<string | null>(null);
   const [cardsColsCount, setCardsColsCount] = useState(3);
 
-  const [agendaTab, setAgendaTab] = useState<'2020' | '2024' | 'historico'>('2024');
+  const [agendaTab, setAgendaTab] = useState<'proximas' | 'historico' | 'solicitar'>('proximas');
   const [midiaTab, setMidiaTab] = useState<'videos' | 'galeria' | 'youtube'>('galeria');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -525,8 +565,6 @@ export default function Home() {
   const [solicitacaoAberta, setSolicitacaoAberta] = useState(true);
   const [mostrarNoticiasConfig, setMostrarNoticiasConfig] = useState(true);
   const [customHeader, setCustomHeader] = useState<string | null>(null);
-  const [mostrarFS20, setMostrarFS20] = useState(true);
-  const [mostrarFS24, setMostrarFS24] = useState(true);
 
   const [modalAlistamento, setModalAlistamento] = useState(false);
   const [modalIdadeOpen, setModalIdadeOpen] = useState(false);
@@ -544,6 +582,37 @@ export default function Home() {
   const [experienciaAcrobatica, setExperienciaAcrobatica] = useState('');
   const [disponibilidadeHorarios, setDisponibilidadeHorarios] = useState<'sim' | 'nao' | ''>('');
   const [comoConheceu, setComoConheceu] = useState('');
+
+  // Estados de Solicitação de Demonstração ("Dados da Operação")
+  const [demoAlreadyRequested, setDemoAlreadyRequested] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return Boolean(localStorage.getItem(DEMO_REQUEST_CACHE_KEY));
+    }
+    return false;
+  });
+  const [demoCachedInfo, setDemoCachedInfo] = useState<{ cidade?: string; icao?: string; data?: string } | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(DEMO_REQUEST_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+
+  const [demoCidadeEvento, setDemoCidadeEvento] = useState('');
+  const [demoIcao, setDemoIcao] = useState('');
+  const [demoDataDesejada, setDemoDataDesejada] = useState('');
+  const [mathChallenge, setMathChallenge] = useState(generateMathChallenge);
+  const [mathAnswer, setMathAnswer] = useState('');
+  const [isSubmittingDemo, setIsSubmittingDemo] = useState(false);
+
+  const refreshMathCaptcha = useCallback(() => {
+    setMathChallenge(generateMathChallenge());
+    setMathAnswer('');
+  }, []);
 
   const heroSlides = useMemo(() => [
     customHeader || site1Png,
@@ -700,7 +769,7 @@ export default function Home() {
   }, []);
 
   const recusarCookies = useCallback(() => {
-    setCookiesAccepted(false);
+    setCookiesAccepted(true);
     localStorage.setItem('edafs_cookies_accepted', 'false');
     setLegalModalOpen(false);
   }, []);
@@ -824,8 +893,6 @@ export default function Home() {
         setAlistamentoAberto(d.alistamentoAberto || false);
         setSolicitacaoAberta(d.solicitacaoAberta !== undefined ? d.solicitacaoAberta : true);
         if (d.mostrarNoticias !== undefined) setMostrarNoticiasConfig(d.mostrarNoticias);
-        if (d.mostrarFS20 !== undefined) setMostrarFS20(d.mostrarFS20);
-        if (d.mostrarFS24 !== undefined) setMostrarFS24(d.mostrarFS24);
         if (d.headerImageUrl) setCustomHeader(d.headerImageUrl);
       }
     });
@@ -886,25 +953,15 @@ export default function Home() {
 
     document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
     return () => observer.disconnect();
-  }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias, pilotoViewMode, pilotoTab, cardsColsCount, agendaTab, agendaPage, noticiaPage, videoPage, galeriaPage, midiaTab]);
+  }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias, pilotoViewMode, cardsColsCount, agendaTab, agendaPage, noticiaPage, videoPage, galeriaPage, midiaTab]);
 
-  const hasAgenda2020 = useMemo(() => mostrarFS20 && dbDemonstracoes.some(a => a.plataforma === '2020' || a.plataforma === 'Ambos'), [mostrarFS20, dbDemonstracoes]);
-  const hasAgenda2024 = useMemo(() => mostrarFS24 && dbDemonstracoes.some(a => a.plataforma === '2024' || a.plataforma === 'Ambos'), [mostrarFS24, dbDemonstracoes]);
-  const hasPiloto2020 = useMemo(() => mostrarFS20 && dbPilotos.some(p => p.plataforma === '2020' || p.plataforma === 'Ambos'), [mostrarFS20, dbPilotos]);
-  const hasPiloto2024 = useMemo(() => mostrarFS24 && dbPilotos.some(p => p.plataforma === '2024' || p.plataforma === 'Ambos'), [mostrarFS24, dbPilotos]);
   const hasVideos = dbVideos.length > 0;
   const hasGaleria = galeriaImagens.length > 0;
   const hasNoticias = mostrarNoticiasConfig && dbNoticias.length > 0;
 
   useEffect(() => {
-    if (agendaTab === '2024' && !mostrarFS24 && mostrarFS20) setAgendaTab('2020');
-    if (agendaTab === '2020' && !mostrarFS20 && mostrarFS24) setAgendaTab('2024');
-  }, [mostrarFS24, mostrarFS20, agendaTab]);
-
-  useEffect(() => {
-    if (pilotoTab === '2024' && !hasPiloto2024 && hasPiloto2020) setPilotoTab('2020');
-    if (pilotoTab === '2020' && !hasPiloto2020 && hasPiloto2024) setPilotoTab('2024');
-  }, [hasPiloto2024, hasPiloto2020, pilotoTab]);
+    if (agendaTab === 'solicitar' && !solicitacaoAberta) setAgendaTab('proximas');
+  }, [solicitacaoAberta, agendaTab]);
 
   useEffect(() => {
     if (midiaTab === 'videos' && !hasVideos && hasGaleria) setMidiaTab('galeria');
@@ -915,6 +972,14 @@ export default function Home() {
     const el = document.getElementById(id);
     if (!el) return;
     animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 74), 760);
+  }, []);
+
+  const openAgendaSolicitacao = useCallback(() => {
+    setAgendaTab('solicitar');
+    const el = document.getElementById('agenda');
+    if (el) {
+      animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 74), 760);
+    }
   }, []);
 
   const scrollToTop = useCallback(() => {
@@ -994,11 +1059,74 @@ export default function Home() {
     }
   };
 
-  const filteredPilotos = useMemo(() => dbPilotos.filter(p => {
-    if (pilotoTab === '2024') return (!p.plataforma || p.plataforma === '2024' || p.plataforma === 'Ambos') && mostrarFS24;
-    if (pilotoTab === '2020') return (p.plataforma === '2020' || p.plataforma === 'Ambos') && mostrarFS20;
-    return false;
-  }), [dbPilotos, pilotoTab, mostrarFS24, mostrarFS20]);
+  // Validação e Envio de "Dados da Operação" na Agenda (Sem Critérios de Avaliação)
+  const isMathCorrect = useMemo(() => {
+    const parsed = parseInt(mathAnswer.trim(), 10);
+    return !isNaN(parsed) && parsed === mathChallenge.sum;
+  }, [mathAnswer, mathChallenge.sum]);
+
+  const isDemoFormReady = useMemo(() => {
+    return Boolean(
+      !demoAlreadyRequested &&
+      demoCidadeEvento.trim().length >= 3 &&
+      demoIcao.trim().length === 4 &&
+      isValidDateBR(demoDataDesejada) &&
+      isMathCorrect
+    );
+  }, [demoAlreadyRequested, demoCidadeEvento, demoIcao, demoDataDesejada, isMathCorrect]);
+
+  const handleSubmitDemoRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (demoAlreadyRequested) return;
+    if (!isMathCorrect) {
+      showShareFeedback('Verificação anti-spam incorreta. Tente novamente.');
+      refreshMathCaptcha();
+      return;
+    }
+    if (!isDemoFormReady) return;
+
+    setIsSubmittingDemo(true);
+    try {
+      const formattedCity = formatCidadeEstado(demoCidadeEvento);
+      const cleanIcao = demoIcao.trim().toUpperCase();
+      const cleanDate = demoDataDesejada.trim();
+
+      const payload = {
+        cidade: formattedCity,
+        evento: formattedCity,
+        icao: cleanIcao,
+        dataDesejada: cleanDate,
+        dataEvento: cleanDate,
+        dataHora: cleanDate,
+        status: 'Pendente',
+        dataEnvio: new Date().toISOString(),
+      };
+
+      await addDoc(collection(db, 'solicitacoes'), payload);
+
+      const cacheReceipt = {
+        cidade: formattedCity,
+        icao: cleanIcao,
+        data: cleanDate,
+        ts: Date.now(),
+      };
+
+      localStorage.setItem(DEMO_REQUEST_CACHE_KEY, JSON.stringify(cacheReceipt));
+      setDemoCachedInfo(cacheReceipt);
+      setDemoAlreadyRequested(true);
+      showShareFeedback('Solicitação enviada com sucesso!');
+    } catch (err) {
+      console.error(err);
+      alert('Não foi possível enviar a solicitação no momento. Verifique sua conexão.');
+    } finally {
+      setIsSubmittingDemo(false);
+    }
+  };
+
+  const filteredPilotos = useMemo(
+    () => dbPilotos.filter(p => !p.plataforma || p.plataforma === '2024' || p.plataforma === 'Ambos'),
+    [dbPilotos]
+  );
 
   const groupedPilotosByPos = useMemo(() => {
     const visible = filteredPilotos.filter(p => !p.oculto);
@@ -1020,15 +1148,15 @@ export default function Home() {
   }, [groupedPilotosByPos, cardsColsCount]);
 
   const sortedAgenda = useMemo(() => {
+    if (agendaTab === 'solicitar') return [];
     const filtered = dbDemonstracoes.filter(a => {
+      const is2024Compatible = !a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos';
+      if (!is2024Compatible) return false;
+
       const eventTime = parseEventDate(a.dataHora);
       const isPast = eventTime > 0 && eventTime < Date.now();
 
-      if (agendaTab === 'historico') return isPast;
-      if (isPast) return false;
-      if (agendaTab === '2024') return (!a.plataforma || a.plataforma === '2024' || a.plataforma === 'Ambos') && mostrarFS24;
-      if (agendaTab === '2020') return (a.plataforma === '2020' || a.plataforma === 'Ambos') && mostrarFS20;
-      return false;
+      return agendaTab === 'historico' ? isPast : !isPast;
     });
 
     return [...filtered].sort((a, b) => {
@@ -1036,7 +1164,7 @@ export default function Home() {
       const timeB = parseEventDate(b.dataHora);
       return agendaTab === 'historico' ? timeB - timeA : timeA - timeB;
     });
-  }, [dbDemonstracoes, agendaTab, mostrarFS24, mostrarFS20]);
+  }, [dbDemonstracoes, agendaTab]);
 
   const totalAgendaPages = Math.ceil(sortedAgenda.length / AGENDA_GLOBAL_PER_PAGE) || 1;
   const safeAgendaPage = Math.min(agendaPage, totalAgendaPages);
@@ -1317,6 +1445,22 @@ export default function Home() {
           to { opacity: 1; transform: translateY(0); }
         }
 
+        @keyframes tabSmoothEnter {
+          0% {
+            opacity: 0;
+            transform: translateY(9px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .tab-smooth-view {
+          animation: tabSmoothEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+          will-change: opacity, transform;
+        }
+
         @keyframes scaleIn {
           from { opacity: 0; transform: scale(0.97); }
           to { opacity: 1; transform: scale(1); }
@@ -1361,6 +1505,28 @@ export default function Home() {
           font-family: "Comum", Arial, sans-serif !important;
           color: #ffffff;
           font-weight: 400 !important;
+        }
+
+        /* CABEÇALHOS DAS SEÇÕES COM MENUS ALINHADOS À DIREITA */
+        .section-header-row {
+          max-width: 1120px;
+          margin: 0 auto 2.15rem auto;
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 1.25rem;
+          flex-wrap: wrap;
+          position: relative;
+          z-index: 10;
+        }
+
+        .section-header-right-menu {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 0.6rem;
+          flex-wrap: wrap;
+          margin-left: auto;
         }
 
         .hero-modern-stage {
@@ -1607,52 +1773,186 @@ export default function Home() {
           border-bottom: none;
         }
 
+        /* AGENDA CLEAN (SEM BOX ENVOLVENDO O MÊS) + FAIXA DE DEGRADÊ ESTENDIDA AO CENTRO */
+        .agenda-month-group {
+          margin-bottom: 0.6rem;
+        }
+
         .agenda-month-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 0.35rem 0.15rem;
+          padding: 0.25rem 0.15rem;
           background: transparent;
           border: none;
-          margin-bottom: 0.4rem;
+          margin-bottom: 0.5rem;
           user-select: none;
         }
         .agenda-month-header.collapsible {
           cursor: pointer;
         }
 
-        .agenda-card {
+        .agenda-card-fused {
           display: flex;
-          justify-content: space-between;
           align-items: center;
-          gap: 0.85rem;
-          flex-wrap: wrap;
-          background: #09101e;
+          justify-content: space-between;
+          gap: 1rem;
+          min-height: 54px;
+          padding: 0.84rem 1.25rem;
           border-radius: 9px;
-          padding: 0.82rem 1.15rem;
+          overflow: hidden;
+          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
         }
 
-        .agenda-status-tag {
+        .agenda-card-info {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 0.7rem;
+          position: relative;
+          z-index: 1;
+        }
+
+        .agenda-status-fused {
           display: inline-flex;
           align-items: center;
-          justify-content: center;
-          gap: 0.45rem;
-          padding: 0.42rem 0.85rem;
-          border-radius: 7px;
+          justify-content: flex-end;
+          margin-left: auto;
           font-family: "Regular", sans-serif !important;
           font-weight: 400 !important;
-          font-size: 0.72rem;
-          letter-spacing: 0.08em;
+          font-size: 0.71rem;
+          letter-spacing: 0.13em;
           text-transform: uppercase;
           line-height: 1;
           white-space: nowrap;
+          position: relative;
+          z-index: 1;
         }
 
-        .agenda-status-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          flex-shrink: 0;
+        .operation-single-box {
+          max-width: 660px;
+          width: 100%;
+          margin: 0 auto;
+          background: #080d19;
+          border-radius: 12px;
+          padding: 2.1rem 2.25rem;
+          display: flex;
+          flex-direction: column;
+          gap: 1.25rem;
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+        }
+
+        .op-city-icao-row {
+          display: grid;
+          grid-template-columns: 1fr 145px;
+          gap: 0.9rem;
+        }
+
+        .op-field-label {
+          display: block;
+          font-size: 0.72rem;
+          color: #e2e8f0;
+          letter-spacing: 0.07em;
+          text-transform: uppercase;
+          margin-bottom: 0.45rem;
+        }
+
+        .op-field-input {
+          width: 100%;
+          height: 48px;
+          background: #040811;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 9px;
+          padding: 0 1rem;
+          color: #f8fafc;
+          font-size: 0.93rem;
+          outline: none;
+          transition: border-color 0.2s ease;
+        }
+        .op-field-input:focus {
+          border-color: rgba(56, 189, 248, 0.55);
+        }
+        .op-field-input::placeholder {
+          color: #475569;
+        }
+
+        .op-icao-box {
+          text-align: center;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          border-color: rgba(56, 189, 248, 0.28);
+        }
+
+        .op-antispam-container {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.85rem;
+          padding: 0.78rem 1rem;
+          background: #060b16;
+          border: 1px solid rgba(255, 255, 255, 0.07);
+          border-radius: 10px;
+          flex-wrap: wrap;
+        }
+
+        .op-math-badge {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.42rem 0.9rem;
+          border-radius: 8px;
+          background: rgba(14, 165, 233, 0.1);
+          border: 1px solid rgba(56, 189, 248, 0.28);
+          color: #f8fafc;
+          font-size: 0.95rem;
+          letter-spacing: 0.04em;
+        }
+
+        .op-math-input {
+          width: 72px;
+          height: 38px;
+          background: #03060d;
+          border: 1px solid rgba(255, 255, 255, 0.09);
+          border-radius: 8px;
+          text-align: center;
+          color: #f8fafc;
+          font-size: 0.95rem;
+          outline: none;
+        }
+        .op-math-input:focus {
+          border-color: rgba(56, 189, 248, 0.55);
+        }
+
+        .op-math-refresh {
+          width: 38px;
+          height: 38px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.09) !important;
+          color: #94a3b8;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .op-submit-btn {
+          width: 100%;
+          height: 50px;
+          border-radius: 9px;
+          background: #0369a1;
+          color: #ffffff;
+          font-size: 0.84rem;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-top: 0.25rem;
+        }
+        .op-submit-btn:disabled {
+          background: #133654;
+          color: rgba(226, 232, 240, 0.45);
+          cursor: not-allowed;
         }
 
         .youtube-feature-box {
@@ -1667,7 +1967,6 @@ export default function Home() {
           display: flex;
           align-items: center;
           box-shadow: 0 22px 50px rgba(0, 0, 0, 0.58);
-          animation: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .youtube-feature-bg {
@@ -1783,12 +2082,13 @@ export default function Home() {
           cursor: not-allowed;
         }
 
+        /* MENU DAS SEÇÕES LEVEMENTE AMPLIADO */
         .nb-tab-group {
           display: inline-flex;
           align-items: center;
-          gap: 0.35rem;
+          gap: 0.3rem;
           background: #09101e;
-          padding: 0.32rem;
+          padding: 0.28rem;
           border-radius: 9px;
           flex-wrap: wrap;
         }
@@ -1796,17 +2096,18 @@ export default function Home() {
           background: transparent;
           color: #94a3b8;
           border: none;
-          padding: 0.55rem 1.1rem;
+          padding: 0.49rem 0.98rem;
           border-radius: 7px;
           font-family: "Regular", sans-serif;
-          font-size: 0.8rem;
+          font-size: 0.77rem;
           font-weight: 400;
           letter-spacing: 0.08em;
           text-transform: uppercase;
           display: inline-flex;
           align-items: center;
-          gap: 0.48rem;
+          gap: 0.45rem;
           text-decoration: none !important;
+          transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
         }
         .nb-tab-pill.active {
           background: #132036;
@@ -2276,7 +2577,6 @@ export default function Home() {
           align-items: center;
           gap: 2.25rem;
           width: 100%;
-          animation: fadeIn 0.5s ease;
         }
         .video-theater-frame {
           position: relative;
@@ -2721,6 +3021,14 @@ export default function Home() {
         }
 
         @media (max-width: 640px) {
+          .section-header-row {
+            align-items: stretch;
+          }
+          .section-header-right-menu {
+            width: 100%;
+            justify-content: flex-end;
+            margin-left: 0;
+          }
           .pilots-independent-columns {
             flex-direction: column;
             gap: 1rem;
@@ -2730,9 +3038,16 @@ export default function Home() {
             gap: 1rem;
           }
           .news-uniform-grid,
-          .gallery-grid {
+          .gallery-grid,
+          .op-city-icao-row {
             grid-template-columns: 1fr;
             gap: 1rem;
+          }
+          .operation-single-box {
+            padding: 1.5rem 1.25rem;
+          }
+          .agenda-card-fused {
+            padding: 0.78rem 1rem;
           }
           .form-two-cols { grid-template-columns: 1fr; }
           .bf-action-card { height: 48px; padding: 0 1rem; }
@@ -2744,8 +3059,8 @@ export default function Home() {
             justify-content: center;
           }
           .nb-tab-pill {
-            padding: 0.52rem 0.85rem;
-            font-size: 0.76rem;
+            padding: 0.48rem 0.82rem;
+            font-size: 0.74rem;
             flex: 1 1 auto;
             justify-content: center;
           }
@@ -2818,7 +3133,7 @@ export default function Home() {
         alistamentoAberto={alistamentoAberto}
         solicitacaoAberta={solicitacaoAberta}
         onOpenAlistamento={() => setIsFormModalOpen(true)}
-        onOpenDemo={() => navigate('/solicitacao')}
+        onOpenDemo={openAgendaSolicitacao}
         hasLive={true}
         hasNoticias={hasNoticias}
       />
@@ -2880,7 +3195,7 @@ export default function Home() {
               )}
 
               {solicitacaoAberta && (
-                <div className="bf-action-card card-blue" onClick={() => navigate('/solicitacao')}>
+                <div className="bf-action-card card-blue" onClick={openAgendaSolicitacao}>
                   <span className="bf-action-card-title">Solicitar Demonstração</span>
                   <SquareFilledPlusIcon size={20} color="#38bdf8" cutColor="#082038" />
                 </div>
@@ -2917,150 +3232,140 @@ export default function Home() {
           <SectionHeaderEditorial
             title="Fumaceiros."
             subtitle="Conheça os pilotos de cada posição da nossa formação."
+            rightMenu={
+              <div className="nb-tab-group">
+                <button
+                  type="button"
+                  className={`nb-tab-pill ${pilotoViewMode === 'cards' ? 'active' : ''}`}
+                  onClick={() => setPilotoViewMode('cards')}
+                >
+                  <LayoutGrid size={15} /> Cards
+                </button>
+                <button
+                  type="button"
+                  className={`nb-tab-pill ${pilotoViewMode === 'formacao' ? 'active' : ''}`}
+                  onClick={() => setPilotoViewMode('formacao')}
+                >
+                  <Plane size={15} /> Formação
+                </button>
+              </div>
+            }
           />
 
-          <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto 2.25rem auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <div className="nb-tab-group">
-              <button
-                type="button"
-                className={`nb-tab-pill ${pilotoViewMode === 'cards' ? 'active' : ''}`}
-                onClick={() => setPilotoViewMode('cards')}
-              >
-                <LayoutGrid size={15} /> Cards
-              </button>
-              <button
-                type="button"
-                className={`nb-tab-pill ${pilotoViewMode === 'formacao' ? 'active' : ''}`}
-                onClick={() => setPilotoViewMode('formacao')}
-              >
-                <Plane size={15} /> Formação
-              </button>
-            </div>
-
-            {hasPiloto2024 && hasPiloto2020 && (
-              <div className="nb-tab-group">
-                <button type="button" className={`nb-tab-pill ${pilotoTab === '2024' ? 'active' : ''}`} onClick={() => setPilotoTab('2024')}>
-                  <img src={mfLogo24} alt="MSFS 2024" style={{ height: '22px', filter: pilotoTab === '2024' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
-                </button>
-                <button type="button" className={`nb-tab-pill ${pilotoTab === '2020' ? 'active' : ''}`} onClick={() => setPilotoTab('2020')}>
-                  <img src={mfLogo} alt="MSFS 2020" style={{ height: '14px', filter: pilotoTab === '2020' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {pilotoViewMode === 'formacao' ? (
-            <div className="formacao-scroll-container noselect reveal-on-scroll" style={{ marginTop: '1.5rem' }}>
-              <div className="formacao-wrapper">
-                <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  {renderFormationSlot('1')}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '7.5rem', marginTop: '-26px' }}>
-                  {renderFormationSlot('3')}
-                  {renderFormationSlot('2')}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '27.5rem', marginTop: '-26px' }}>
-                  {renderFormationSlot('5')}
-                  {renderFormationSlot('6')}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '7.5rem', marginTop: '-68px' }}>
-                  {renderFormationSlot('7')}
-                  {renderFormationSlot('4')}
+          <div key={`pilotos-${pilotoViewMode}`} className="tab-smooth-view">
+            {pilotoViewMode === 'formacao' ? (
+              <div className="formacao-scroll-container noselect" style={{ marginTop: '1.5rem' }}>
+                <div className="formacao-wrapper">
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    {renderFormationSlot('1')}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '7.5rem', marginTop: '-26px' }}>
+                    {renderFormationSlot('3')}
+                    {renderFormationSlot('2')}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '27.5rem', marginTop: '-26px' }}>
+                    {renderFormationSlot('5')}
+                    {renderFormationSlot('6')}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '7.5rem', marginTop: '-68px' }}>
+                    {renderFormationSlot('7')}
+                    {renderFormationSlot('4')}
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : groupedPilotosByPos.length > 0 ? (
-            <div className="pilots-independent-columns">
-              {distributedPilotColumns.map((colEntries, colIdx) => (
-                <div key={colIdx} className="pilots-independent-col">
-                  {colEntries.map(([pos, pilotosInPos]) => {
-                    const role = getRoleByPosicao(pos);
-                    const isCardOpen = activeCardPos === pos;
+            ) : groupedPilotosByPos.length > 0 ? (
+              <div className="pilots-independent-columns">
+                {distributedPilotColumns.map((colEntries, colIdx) => (
+                  <div key={colIdx} className="pilots-independent-col">
+                    {colEntries.map(([pos, pilotosInPos]) => {
+                      const role = getRoleByPosicao(pos);
+                      const isCardOpen = activeCardPos === pos;
 
-                    return (
-                      <div
-                        key={pos}
-                        className={`pilot-position-group-card ${isCardOpen ? 'open' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveCardPos(prev => (prev === pos ? null : pos));
-                        }}
-                      >
-                        <div className="pilot-position-group-header">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem', minWidth: 0 }}>
-                            <span style={{
-                              fontSize: '2.2rem',
-                              fontFamily: '"PosicaoFont", sans-serif',
-                              background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
-                              WebkitBackgroundClip: 'text',
-                              WebkitTextFillColor: 'transparent',
-                              color: 'transparent',
-                              lineHeight: 1,
-                              flexShrink: 0,
-                              minWidth: '30px',
-                              textAlign: 'center'
-                            }}>
-                              {pos}
-                            </span>
+                      return (
+                        <div
+                          key={pos}
+                          className={`pilot-position-group-card ${isCardOpen ? 'open' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveCardPos(prev => (prev === pos ? null : pos));
+                          }}
+                        >
+                          <div className="pilot-position-group-header">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.95rem', minWidth: 0 }}>
+                              <span style={{
+                                fontSize: '2.2rem',
+                                fontFamily: '"PosicaoFont", sans-serif',
+                                background: 'linear-gradient(135deg, #fde047 0%, #d97706 100%)',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                color: 'transparent',
+                                lineHeight: 1,
+                                flexShrink: 0,
+                                minWidth: '30px',
+                                textAlign: 'center'
+                              }}>
+                                {pos}
+                              </span>
 
-                            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                              <span style={{ fontSize: '0.94rem', color: '#f8fafc', letterSpacing: '0.03em' }}>
-                                {role}
-                              </span>
-                              <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '2px' }}>
-                                Fumaça #{pos} {pilotosInPos.length > 1 ? `• ${pilotosInPos.length} pilotos` : ''}
-                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                <span style={{ fontSize: '0.94rem', color: '#f8fafc', letterSpacing: '0.03em' }}>
+                                  {role}
+                                </span>
+                                <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '2px' }}>
+                                  Fumaça #{pos} {pilotosInPos.length > 1 ? `• ${pilotosInPos.length} pilotos` : ''}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pilot-position-drawer" onClick={(e) => e.stopPropagation()}>
+                            <div className="pilot-position-drawer-inner">
+                              {pilotosInPos.map((piloto, idx) => {
+                                const patenteAbbr = getPatenteAbbr(piloto.patente);
+                                const displayName = piloto.nomeVisivel || piloto.nome;
+
+                                return (
+                                  <div key={piloto.id || idx} className="pilot-group-member">
+                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                      <span style={{ fontSize: '1rem', color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {patenteAbbr ? `${patenteAbbr} ` : ''}{displayName}
+                                      </span>
+                                      {piloto.cidade && (
+                                        <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px' }}>
+                                          {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      className="pilot-trigger-btn"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedPiloto(piloto);
+                                      }}
+                                      aria-label={`Ver perfil de ${displayName}`}
+                                      title="Abrir perfil do piloto"
+                                    >
+                                      <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
-
-                        <div className="pilot-position-drawer" onClick={(e) => e.stopPropagation()}>
-                          <div className="pilot-position-drawer-inner">
-                            {pilotosInPos.map((piloto, idx) => {
-                              const patenteAbbr = getPatenteAbbr(piloto.patente);
-                              const displayName = piloto.nomeVisivel || piloto.nome;
-
-                              return (
-                                <div key={piloto.id || idx} className="pilot-group-member">
-                                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                                    <span style={{ fontSize: '1rem', color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {patenteAbbr ? `${patenteAbbr} ` : ''}{displayName}
-                                    </span>
-                                    {piloto.cidade && (
-                                      <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px' }}>
-                                        {piloto.cidade} {piloto.uf ? `- ${piloto.uf}` : ''}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    className="pilot-trigger-btn"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSelectedPiloto(piloto);
-                                    }}
-                                    aria-label={`Ver perfil de ${displayName}`}
-                                    title="Abrir perfil do piloto"
-                                  >
-                                    <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="glass-panel reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', padding: '2.5rem', textAlign: 'center', color: '#94a3b8' }}>
-              Nenhum piloto ativo cadastrado nesta plataforma no momento.
-            </div>
-          )}
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="glass-panel" style={{ maxWidth: '1120px', margin: '0 auto', padding: '2.5rem', textAlign: 'center', color: '#94a3b8' }}>
+                Nenhum piloto ativo cadastrado no momento.
+              </div>
+            )}
+          </div>
         </section>
       </div>
 
@@ -3069,192 +3374,308 @@ export default function Home() {
           <SectionHeaderEditorial
             title="Agenda de Demonstrações."
             subtitle="Datas e locais das nossas próximas exibições."
-          />
-
-          <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '0.5rem' }}>
+            rightMenu={
               <div className="nb-tab-group">
-                {hasAgenda2024 && hasAgenda2020 ? (
-                  <>
-                    <button className={`nb-tab-pill ${agendaTab === '2024' ? 'active' : ''}`} onClick={() => { setAgendaTab('2024'); setAgendaPage(1); }}>
-                      <img src={mfLogo24} alt="MSFS 2024" style={{ height: '22px', filter: agendaTab === '2024' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
-                    </button>
-                    <button className={`nb-tab-pill ${agendaTab === '2020' ? 'active' : ''}`} onClick={() => { setAgendaTab('2020'); setAgendaPage(1); }}>
-                      <img src={mfLogo} alt="MSFS 2020" style={{ height: '14px', filter: agendaTab === '2020' ? 'none' : 'grayscale(100%) opacity(65%)' }} />
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    className={`nb-tab-pill ${agendaTab !== 'historico' ? 'active' : ''}`}
-                    onClick={() => { setAgendaTab(mostrarFS24 ? '2024' : '2020'); setAgendaPage(1); }}
-                  >
-                    <Calendar size={15} /> Próximas datas
-                  </button>
-                )}
-                <button className={`nb-tab-pill ${agendaTab === 'historico' ? 'active' : ''}`} onClick={() => { setAgendaTab('historico'); setAgendaPage(1); }}>
+                <button
+                  className={`nb-tab-pill ${agendaTab === 'proximas' ? 'active' : ''}`}
+                  onClick={() => { setAgendaTab('proximas'); setAgendaPage(1); }}
+                >
+                  <Calendar size={15} /> Próximas datas
+                </button>
+
+                <button
+                  className={`nb-tab-pill ${agendaTab === 'historico' ? 'active' : ''}`}
+                  onClick={() => { setAgendaTab('historico'); setAgendaPage(1); }}
+                >
                   <History size={15} /> Histórico
                 </button>
+
+                {solicitacaoAberta && (
+                  <button
+                    type="button"
+                    className={`nb-tab-pill ${agendaTab === 'solicitar' ? 'active' : ''}`}
+                    onClick={() => setAgendaTab('solicitar')}
+                  >
+                    <Plus size={15} /> Solicitar Demonstração
+                  </button>
+                )}
               </div>
-            </div>
+            }
+          />
 
-            {Object.keys(groupedAgenda).length > 0 ? (
-              Object.keys(groupedAgenda).map(month => {
-                const itemsInMonth = groupedAgenda[month];
-                const canCollapse = itemsInMonth.length > 4;
-                const isCollapsed = canCollapse
-                  ? (collapsedMonths[month] !== undefined ? collapsedMonths[month] : true)
-                  : false;
-
-                const totalMonthPages = Math.ceil(itemsInMonth.length / AGENDA_MONTH_PER_PAGE) || 1;
-                const currentMonthSubPage = Math.min(monthPages[month] || 1, totalMonthPages);
-                const visibleMonthItems = isCollapsed
-                  ? []
-                  : itemsInMonth.slice(
-                      (currentMonthSubPage - 1) * AGENDA_MONTH_PER_PAGE,
-                      currentMonthSubPage * AGENDA_MONTH_PER_PAGE
-                    );
-
-                return (
-                  <div key={month} className="reveal-on-scroll" style={{ marginBottom: '0.8rem' }}>
-                    <div
-                      className={`agenda-month-header ${canCollapse ? 'collapsible' : ''}`}
-                      onClick={() => { if (canCollapse) toggleMonthCollapse(month, true); }}
-                    >
-                      <h3 style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', margin: 0, letterSpacing: '0.14em' }}>
-                        {month}
-                      </h3>
-
-                      {canCollapse && (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748b', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                          <span>{isCollapsed ? 'Expandir' : 'Recolher'}</span>
-                          <ChevronDown
-                            size={15}
-                            style={{
-                              transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-                              transition: 'transform 0.3s ease'
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {!isCollapsed && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
-                        {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
-                          const normalizedStatus = (dem.status || '').trim().toLowerCase();
-                          let accentColor = '#eab308';
-                          let tagBackground = 'rgba(234, 179, 8, 0.12)';
-                          let tagTextColor = '#fde047';
-                          let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
-
-                          if (normalizedStatus === 'confirmado') {
-                            accentColor = '#10b981';
-                            tagBackground = 'rgba(16, 185, 129, 0.12)';
-                            tagTextColor = '#34d399';
-                          } else if (normalizedStatus === 'cancelado') {
-                            accentColor = '#ef4444';
-                            tagBackground = 'rgba(239, 68, 68, 0.12)';
-                            tagTextColor = '#f87171';
-                          }
-
-                          if (agendaTab === 'historico') {
-                            accentColor = '#475569';
-                            tagBackground = '#132036';
-                            tagTextColor = '#94a3b8';
-                            statusLabel = 'REALIZADO';
-                          }
-
-                          const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
-                          const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
-
-                          return (
-                            <div
-                              key={dem.id || idx}
-                              className="agenda-card"
-                              style={{
-                                borderLeft: `3px solid ${accentColor}`,
-                                opacity: agendaTab === 'historico' ? 0.85 : 1
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
-                                <span style={{ fontSize: '0.86rem', color: '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
-                                  {datePart}{timePart}
-                                </span>
-                                <span style={{ color: 'rgba(255,255,255,0.18)', fontSize: '0.8rem' }}>•</span>
-                                <span style={{ color: '#f8fafc', fontSize: '0.95rem' }}>
-                                  {formatCidadeEstado(dem.cidade)}
-                                </span>
-                              </div>
-
-                              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginLeft: 'auto' }}>
-                                <span
-                                  className="agenda-status-tag"
-                                  style={{
-                                    background: tagBackground,
-                                    color: tagTextColor
-                                  }}
-                                >
-                                  <span className="agenda-status-dot" style={{ background: accentColor }} />
-                                  {statusLabel}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                        {totalMonthPages > 1 && (
-                          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
-                            <button
-                              type="button"
-                              className="nb-btn-secondary"
-                              style={{ padding: '0.35rem 0.75rem', fontSize: '0.7rem' }}
-                              disabled={currentMonthSubPage === 1}
-                              onClick={() => changeMonthSubPage(month, Math.max(1, currentMonthSubPage - 1))}
-                            >
-                              <ChevronLeft size={13} />
-                            </button>
-                            <span style={{ fontSize: '0.72rem', color: '#94a3b8', letterSpacing: '0.08em' }}>
-                              {currentMonthSubPage} / {totalMonthPages}
-                            </span>
-                            <button
-                              type="button"
-                              className="nb-btn-secondary"
-                              style={{ padding: '0.35rem 0.75rem', fontSize: '0.7rem' }}
-                              disabled={currentMonthSubPage === totalMonthPages}
-                              onClick={() => changeMonthSubPage(month, Math.min(totalMonthPages, currentMonthSubPage + 1))}
-                            >
-                              <ChevronRight size={13} />
-                            </button>
-                          </div>
-                        )}
+          <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div key={`agenda-${agendaTab}-${safeAgendaPage}`} className="tab-smooth-view" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {agendaTab === 'solicitar' ? (
+                demoAlreadyRequested ? (
+                  <div className="glass-panel" style={{ padding: '2.6rem 1.75rem', maxWidth: '660px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.85rem' }}>
+                    <CheckCircle2 size={38} color="#10b981" />
+                    <h3 className="section-title-comum" style={{ margin: 0, fontSize: '1.35rem', color: '#f8fafc' }}>
+                      Solicitação Já Enviada
+                    </h3>
+                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.92rem', maxWidth: '500px', lineHeight: 1.65 }}>
+                      Já existe uma solicitação de demonstração registrada por este dispositivo. Nossa equipe analisará a disponibilidade da data e do aeródromo informado.
+                    </p>
+                    {demoCachedInfo && (
+                      <div style={{ marginTop: '0.35rem', padding: '0.6rem 1.15rem', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.04)', fontSize: '0.82rem', color: '#cbd5e1', display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <Lock size={13} color="#38bdf8" />
+                        <span>{demoCachedInfo.cidade}</span>
+                        {demoCachedInfo.icao && <span style={{ color: '#38bdf8' }}>• {demoCachedInfo.icao}</span>}
+                        {demoCachedInfo.data && <span>• {demoCachedInfo.data}</span>}
                       </div>
                     )}
                   </div>
-                );
-              })
-            ) : (
-              <div className="glass-panel" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.9rem' }}>
-                <Calendar size={30} color={agendaTab === 'historico' ? "#64748b" : "#38bdf8"} style={{ opacity: 0.6 }} />
-                <div>
-                  <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.08rem', color: '#f8fafc' }}>
-                    {agendaTab === 'historico' ? 'Nenhuma apresentação anterior registrada' : 'Sem demonstrações agendadas no momento'}
-                  </h4>
-                  <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', maxWidth: '500px' }}>
-                    {agendaTab === 'historico'
-                      ? 'As apresentações já realizadas aparecerão listadas neste histórico.'
-                      : 'Nosso calendário está aberto para novos eventos no Flight Simulator. Convide o EDAFS para participar do seu evento.'}
-                  </p>
-                </div>
-                {agendaTab !== 'historico' && solicitacaoAberta && (
-                  <button type="button" className="nb-btn-primary" style={{ marginTop: '0.4rem' }} onClick={() => navigate('/solicitacao')}>
-                    <SquareFilledPlusIcon size={17} color="#ffffff" cutColor="#0369a1" /> Solicitar Demonstração
-                  </button>
-                )}
-              </div>
-            )}
+                ) : (
+                  <form onSubmit={handleSubmitDemoRequest} className="operation-single-box">
+                    <div>
+                      <h3 className="section-title-comum" style={{ margin: '0 0 0.4rem 0', fontSize: '1.48rem', color: '#ffffff' }}>
+                        Dados da Operação
+                      </h3>
+                      <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.55 }}>
+                        Informe a localidade do evento, o aeródromo de apoio e a data pretendida.
+                      </p>
+                    </div>
 
-            {totalAgendaPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                    <div className="op-city-icao-row">
+                      <div>
+                        <label className="op-field-label">CIDADE OU EVENTO *</label>
+                        <input
+                          required
+                          type="text"
+                          maxLength={75}
+                          className="op-field-input"
+                          placeholder="Ex: Rio de Janeiro - RJ"
+                          value={demoCidadeEvento}
+                          onChange={(e) => setDemoCidadeEvento(e.target.value)}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="op-field-label" style={{ color: '#38bdf8' }}>ICAO *</label>
+                        <input
+                          required
+                          type="text"
+                          maxLength={4}
+                          className="op-field-input op-icao-box"
+                          placeholder="SBRJ"
+                          value={demoIcao}
+                          onChange={(e) => setDemoIcao(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4))}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="op-field-label">DATA DESEJADA *</label>
+                      <input
+                        required
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={10}
+                        className="op-field-input"
+                        placeholder="DD/MM/AAAA"
+                        value={demoDataDesejada}
+                        onChange={(e) => setDemoDataDesejada(formatDateMaskBR(e.target.value))}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="op-field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <ShieldAlert size={13} color="#38bdf8" /> VERIFICAÇÃO ANTI-SPAM *
+                      </label>
+                      <div className="op-antispam-container">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          <span style={{ fontSize: '0.86rem', color: '#94a3b8' }}>Quanto é</span>
+                          <span className="op-math-badge">
+                            {mathChallenge.a} + {mathChallenge.b} =
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto' }}>
+                          <input
+                            required
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={3}
+                            placeholder="?"
+                            value={mathAnswer}
+                            onChange={(e) => setMathAnswer(e.target.value.replace(/\D/g, ''))}
+                            className="op-math-input"
+                          />
+                          <button
+                            type="button"
+                            onClick={refreshMathCaptcha}
+                            className="op-math-refresh"
+                            aria-label="Novo cálculo"
+                            title="Novo cálculo"
+                          >
+                            <RefreshCw size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmittingDemo || !isDemoFormReady}
+                      className="op-submit-btn"
+                    >
+                      {isSubmittingDemo ? 'ENVIANDO...' : 'ENVIAR SOLICITAÇÃO'}
+                    </button>
+                  </form>
+                )
+              ) : Object.keys(groupedAgenda).length > 0 ? (
+                Object.keys(groupedAgenda).map(month => {
+                  const itemsInMonth = groupedAgenda[month];
+                  const canCollapse = itemsInMonth.length > 4;
+                  const isCollapsed = canCollapse
+                    ? (collapsedMonths[month] !== undefined ? collapsedMonths[month] : true)
+                    : false;
+
+                  const totalMonthPages = Math.ceil(itemsInMonth.length / AGENDA_MONTH_PER_PAGE) || 1;
+                  const currentMonthSubPage = Math.min(monthPages[month] || 1, totalMonthPages);
+                  const visibleMonthItems = isCollapsed
+                    ? []
+                    : itemsInMonth.slice(
+                        (currentMonthSubPage - 1) * AGENDA_MONTH_PER_PAGE,
+                        currentMonthSubPage * AGENDA_MONTH_PER_PAGE
+                      );
+
+                  return (
+                    <div key={month} className="agenda-month-group">
+                      <div
+                        className={`agenda-month-header ${canCollapse ? 'collapsible' : ''}`}
+                        onClick={() => { if (canCollapse) toggleMonthCollapse(month, true); }}
+                      >
+                        <h3 style={{ fontSize: '0.77rem', color: '#94a3b8', textTransform: 'uppercase', margin: 0, letterSpacing: '0.14em' }}>
+                          {month}
+                        </h3>
+
+                        {canCollapse && (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748b', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                            <span>{isCollapsed ? 'Expandir' : 'Recolher'}</span>
+                            <ChevronDown
+                              size={15}
+                              style={{
+                                transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+                                transition: 'transform 0.3s ease'
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {!isCollapsed && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                          {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
+                            const normalizedStatus = (dem.status || '').trim().toLowerCase();
+                            let accentColor = '#eab308';
+                            let barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(234, 179, 8, 0.08) 68%, rgba(234, 179, 8, 0.22) 100%)';
+                            let tagTextColor = '#fde047';
+                            let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
+
+                            if (normalizedStatus === 'confirmado') {
+                              accentColor = '#10b981';
+                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(16, 185, 129, 0.08) 68%, rgba(16, 185, 129, 0.24) 100%)';
+                              tagTextColor = '#34d399';
+                            } else if (normalizedStatus === 'cancelado') {
+                              accentColor = '#ef4444';
+                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(239, 68, 68, 0.08) 68%, rgba(239, 68, 68, 0.24) 100%)';
+                              tagTextColor = '#f87171';
+                            }
+
+                            if (agendaTab === 'historico') {
+                              accentColor = '#475569';
+                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(71, 85, 105, 0.09) 68%, rgba(71, 85, 105, 0.25) 100%)';
+                              tagTextColor = '#94a3b8';
+                              statusLabel = 'REALIZADO';
+                            }
+
+                            const datePart = dem.dataHora.split(' às ')[0] || dem.dataHora;
+                            const timePart = dem.dataHora.includes('às') ? ` às ${dem.dataHora.split(' às ')[1]}` : '';
+
+                            return (
+                              <div
+                                key={dem.id || idx}
+                                className="agenda-card-fused"
+                                style={{
+                                  background: barGradient,
+                                  borderLeft: `3px solid ${accentColor}`,
+                                  opacity: agendaTab === 'historico' ? 0.85 : 1
+                                }}
+                              >
+                                <div className="agenda-card-info">
+                                  <span style={{ fontSize: '0.86rem', color: '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
+                                    {datePart}{timePart}
+                                  </span>
+                                  <span style={{ color: 'rgba(255,255,255,0.18)', fontSize: '0.8rem' }}>•</span>
+                                  <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>
+                                    {formatCidadeEstado(dem.cidade)}
+                                  </span>
+                                </div>
+
+                                <span
+                                  className="agenda-status-fused"
+                                  style={{ color: tagTextColor }}
+                                >
+                                  {statusLabel}
+                                </span>
+                              </div>
+                            );
+                          })}
+
+                          {totalMonthPages > 1 && (
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
+                              <button
+                                type="button"
+                                className="nb-btn-secondary"
+                                style={{ padding: '0.35rem 0.75rem', fontSize: '0.7rem' }}
+                                disabled={currentMonthSubPage === 1}
+                                onClick={() => changeMonthSubPage(month, Math.max(1, currentMonthSubPage - 1))}
+                              >
+                                <ChevronLeft size={13} />
+                              </button>
+                              <span style={{ fontSize: '0.72rem', color: '#94a3b8', letterSpacing: '0.08em' }}>
+                                {currentMonthSubPage} / {totalMonthPages}
+                              </span>
+                              <button
+                                type="button"
+                                className="nb-btn-secondary"
+                                style={{ padding: '0.35rem 0.75rem', fontSize: '0.7rem' }}
+                                disabled={currentMonthSubPage === totalMonthPages}
+                                onClick={() => changeMonthSubPage(month, Math.min(totalMonthPages, currentMonthSubPage + 1))}
+                              >
+                                <ChevronRight size={13} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="glass-panel" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.9rem' }}>
+                  <Calendar size={30} color={agendaTab === 'historico' ? "#64748b" : "#38bdf8"} style={{ opacity: 0.6 }} />
+                  <div>
+                    <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.08rem', color: '#f8fafc' }}>
+                      {agendaTab === 'historico' ? 'Nenhuma apresentação anterior registrada' : 'Sem demonstrações agendadas no momento'}
+                    </h4>
+                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', maxWidth: '500px' }}>
+                      {agendaTab === 'historico'
+                        ? 'As apresentações já realizadas aparecerão listadas neste histórico.'
+                        : 'Nosso calendário está aberto para novos eventos no Flight Simulator. Convide o EDAFS para participar do seu evento.'}
+                    </p>
+                  </div>
+                  {agendaTab !== 'historico' && solicitacaoAberta && (
+                    <button type="button" className="nb-btn-primary" style={{ marginTop: '0.4rem' }} onClick={() => setAgendaTab('solicitar')}>
+                      <Plus size={16} /> Solicitar Demonstração
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {agendaTab !== 'solicitar' && totalAgendaPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '0.45rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <button className="nb-btn-secondary" style={{ padding: '0.52rem 1rem', fontSize: '0.74rem' }} onClick={() => setAgendaPage(p => Math.max(1, p - 1))} disabled={safeAgendaPage === 1}>
                   <ChevronLeft size={14} /> Anterior
                 </button>
@@ -3276,12 +3697,11 @@ export default function Home() {
               subtitle="Novidades, comunicados e últimas apresentações."
             />
 
-            <div className="news-uniform-grid">
+            <div key={`noticias-${safeNoticiaPage}`} className="news-uniform-grid tab-smooth-view">
               {currentNoticias.map((item, idx) => (
                 <article
                   key={item.id || idx}
-                  style={{ transitionDelay: `${idx * 75}ms` }}
-                  className="news-uniform-card reveal-on-scroll"
+                  className="news-uniform-card"
                 >
                   <div className="news-uniform-thumb">
                     <img
@@ -3426,126 +3846,126 @@ export default function Home() {
             <SectionHeaderEditorial
               title="Galeria e Vídeos."
               subtitle="Registros dos nossos treinos e demonstrações."
+              rightMenu={
+                <div className="nb-tab-group">
+                  {hasGaleria && (
+                    <button type="button" className={`nb-tab-pill ${midiaTab === 'galeria' ? 'active' : ''}`} onClick={() => setMidiaTab('galeria')}>
+                      <Camera size={15} /> Fotos
+                    </button>
+                  )}
+                  {hasVideos && (
+                    <button type="button" className={`nb-tab-pill ${midiaTab === 'videos' ? 'active' : ''}`} onClick={() => setMidiaTab('videos')}>
+                      <Play size={15} /> Vídeos
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={`nb-tab-pill youtube-tab ${midiaTab === 'youtube' ? 'active' : ''}`}
+                    onClick={() => setMidiaTab('youtube')}
+                  >
+                    <YouTubeSvg size={15} /> YouTube
+                  </button>
+                </div>
+              }
             />
 
-            <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'flex-start', maxWidth: '1120px', margin: '0 auto 2.25rem auto' }}>
-              <div className="nb-tab-group">
-                {hasGaleria && (
-                  <button type="button" className={`nb-tab-pill ${midiaTab === 'galeria' ? 'active' : ''}`} onClick={() => setMidiaTab('galeria')}>
-                    <Camera size={16} /> Fotos
-                  </button>
-                )}
-                {hasVideos && (
-                  <button type="button" className={`nb-tab-pill ${midiaTab === 'videos' ? 'active' : ''}`} onClick={() => setMidiaTab('videos')}>
-                    <Play size={16} /> Vídeos
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`nb-tab-pill youtube-tab ${midiaTab === 'youtube' ? 'active' : ''}`}
-                  onClick={() => setMidiaTab('youtube')}
-                >
-                  <YouTubeSvg size={16} /> YouTube
-                </button>
-              </div>
-            </div>
+            <div key={`midias-${midiaTab}-${midiaTab === 'galeria' ? galeriaPage : safeVideoPage}`} className="tab-smooth-view">
+              {midiaTab === 'youtube' && (
+                <div className="youtube-feature-box">
+                  <div className="youtube-feature-bg" style={{ backgroundImage: `url(${heroImg2Jpg})` }} />
 
-            {midiaTab === 'youtube' && (
-              <div className="youtube-feature-box reveal-on-scroll">
-                <div className="youtube-feature-bg" style={{ backgroundImage: `url(${heroImg2Jpg})` }} />
-
-                <div className="youtube-feature-content">
-                  <h3 style={{ margin: 0, fontFamily: '"Regular", sans-serif', fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.2rem)', lineHeight: 1.18, color: '#ffffff' }}>
-                    Assista às demonstrações completas no YouTube.
-                  </h3>
-                  <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.94rem', lineHeight: 1.65 }}>
-                    Acompanhe nossas transmissões ao vivo, câmeras onboard com fonia real da esquadrilha e bastidores dos treinos no Microsoft Flight Simulator.
-                  </p>
-                  <div className="youtube-actions-row">
-                    <a
-                      href={YOUTUBE_SUBSCRIBE_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="youtube-equal-btn sub"
-                    >
-                      <YouTubeSvg size={18} /> Inscrever-se
-                    </a>
-                    <a
-                      href={YOUTUBE_CHANNEL_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="youtube-equal-btn channel"
-                    >
-                      Ver Canal
-                    </a>
+                  <div className="youtube-feature-content">
+                    <h3 style={{ margin: 0, fontFamily: '"Regular", sans-serif', fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.2rem)', lineHeight: 1.18, color: '#ffffff' }}>
+                      Assista às demonstrações completas no YouTube.
+                    </h3>
+                    <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.94rem', lineHeight: 1.65 }}>
+                      Acompanhe nossas transmissões ao vivo, câmeras onboard com fonia real da esquadrilha e bastidores dos treinos no Microsoft Flight Simulator 2024.
+                    </p>
+                    <div className="youtube-actions-row">
+                      <a
+                        href={YOUTUBE_SUBSCRIBE_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="youtube-equal-btn sub"
+                      >
+                        <YouTubeSvg size={17} /> Inscrever-se
+                      </a>
+                      <a
+                        href={YOUTUBE_CHANNEL_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="youtube-equal-btn channel"
+                      >
+                        Ver Canal
+                      </a>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {midiaTab === 'videos' && hasVideos && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
-                <div className="videos-showcase-list">
-                  {currentVideos.length > 0 ? (
-                    currentVideos.map((vid, idx) => (
-                      <div key={vid.id || idx} className="video-theater-frame reveal-on-scroll">
-                        <iframe
-                          width="100%"
-                          height="100%"
-                          src={vid.url}
-                          loading="lazy"
-                          frameBorder="0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                          title={`Vídeo EDAFS ${idx + 1}`}
-                        />
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', width: '100%' }}>Nenhum vídeo publicado até o momento.</div>
+              {midiaTab === 'videos' && hasVideos && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
+                  <div className="videos-showcase-list">
+                    {currentVideos.length > 0 ? (
+                      currentVideos.map((vid, idx) => (
+                        <div key={vid.id || idx} className="video-theater-frame">
+                          <iframe
+                            width="100%"
+                            height="100%"
+                            src={vid.url}
+                            loading="lazy"
+                            frameBorder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                            title={`Vídeo EDAFS ${idx + 1}`}
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', width: '100%' }}>Nenhum vídeo publicado até o momento.</div>
+                    )}
+                  </div>
+                  {totalVideoPages > 1 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={safeVideoPage === 1}>
+                        <ChevronLeft size={14} /> Anterior
+                      </button>
+                      <span style={{ color: '#94a3b8', fontSize: '0.74rem', letterSpacing: '0.1em' }}>{safeVideoPage} / {totalVideoPages}</span>
+                      <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.min(totalVideoPages, p + 1))} disabled={safeVideoPage === totalVideoPages}>
+                        Próxima <ChevronRight size={14} />
+                      </button>
+                    </div>
                   )}
                 </div>
-                {totalVideoPages > 1 && (
-                  <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                    <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.max(1, p - 1))} disabled={safeVideoPage === 1}>
-                      <ChevronLeft size={14} /> Anterior
-                    </button>
-                    <span style={{ color: '#94a3b8', fontSize: '0.74rem', letterSpacing: '0.1em' }}>{safeVideoPage} / {totalVideoPages}</span>
-                    <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setVideoPage(p => Math.min(totalVideoPages, p + 1))} disabled={safeVideoPage === totalVideoPages}>
-                      Próxima <ChevronRight size={14} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+              )}
 
-            {midiaTab === 'galeria' && hasGaleria && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
-                <div className="gallery-grid">
-                  {currentGaleria.map((img, idx) => (
-                    <div
-                      key={idx}
-                      style={{ transitionDelay: `${(idx % 3) * 65}ms` }}
-                      className="gallery-card reveal-on-scroll"
-                      onClick={() => setLightboxIndex(startGaleriaIndex + idx)}
-                    >
-                      <img src={img} alt={`EDAFS ${startGaleriaIndex + idx + 1}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </div>
-                  ))}
-                </div>
-                {totalGaleriaPages > 1 && (
-                  <div className="reveal-on-scroll" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                    <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.max(1, p - 1))} disabled={galeriaPage === 1}>
-                      <ChevronLeft size={14} /> Anterior
-                    </button>
-                    <span style={{ color: '#94a3b8', fontSize: '0.74rem', letterSpacing: '0.1em' }}>{galeriaPage} / {totalGaleriaPages}</span>
-                    <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.min(totalGaleriaPages, p + 1))} disabled={galeriaPage === totalGaleriaPages}>
-                      Próxima <ChevronRight size={14} />
-                    </button>
+              {midiaTab === 'galeria' && hasGaleria && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1120px', margin: '0 auto' }}>
+                  <div className="gallery-grid">
+                    {currentGaleria.map((img, idx) => (
+                      <div
+                        key={idx}
+                        className="gallery-card"
+                        onClick={() => setLightboxIndex(startGaleriaIndex + idx)}
+                      >
+                        <img src={img} alt={`EDAFS ${startGaleriaIndex + idx + 1}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      </div>
+                    ))}
                   </div>
-                )}
-              </div>
-            )}
+                  {totalGaleriaPages > 1 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginTop: '1rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.max(1, p - 1))} disabled={galeriaPage === 1}>
+                        <ChevronLeft size={14} /> Anterior
+                      </button>
+                      <span style={{ color: '#94a3b8', fontSize: '0.74rem', letterSpacing: '0.1em' }}>{galeriaPage} / {totalGaleriaPages}</span>
+                      <button className="nb-btn-secondary" style={{ padding: '0.55rem 1.05rem', fontSize: '0.74rem' }} onClick={() => setGaleriaPage(p => Math.min(totalGaleriaPages, p + 1))} disabled={galeriaPage === totalGaleriaPages}>
+                        Próxima <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </section>
         </div>
       )}
@@ -3809,7 +4229,7 @@ export default function Home() {
             </button>
           </div>
 
-          <div className="modal-body-scroll" style={{ padding: '1.35rem', maxHeight: '58svh', overflowY: 'auto', color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.6 }}>
+          <div key={`legal-${activeLegalTab}`} className="modal-body-scroll tab-smooth-view" style={{ padding: '1.35rem', maxHeight: '58svh', overflowY: 'auto', color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.6 }}>
             {legalContent[activeLegalTab].body}
           </div>
 

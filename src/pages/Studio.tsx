@@ -257,6 +257,73 @@ const gls = (id: string, name: string, x: number, y: number, boxWidth: number, b
 
 const TEMPLATES: TemplateDef[] = [
   {
+    id: 'dsc_avatar_01',
+    category: 'editorial',
+    format: 'square',
+    badge: 'DISCORD PFP',
+    title: '61 • Foto de Perfil Discord (#Posição + Iniciais)',
+    desc: 'Molde circular seguro para avatar do Discord com #1 em amarelo gold e iniciais',
+    apply: () => ({
+      bg: tucano8,
+      fx: {
+        radialVignette: 74,
+        bottomShadow: 88,
+        bottomShadowHeight: 60,
+        topGradient: 34,
+        diagLines: 38,
+        diagSpacing: 12,
+        gradOverlayOpacity: 24,
+        gradColorA: '#0284C7',
+        gradColorB: '#020617',
+        hudReticle: 42,
+        hudColor: '#EAB308',
+        footerBand: false,
+      },
+      layers: [
+        stk('dsc_lg', 'Brasão EDAFS', logoEdafs, 50, 18.5, 0.115),
+        txt('dsc_pos', 'Posição (#1)', '#1', 50, 48.5, {
+          fontFamily: 'PosicaoFont',
+          fontWeight: 700,
+          fontSize: 300,
+          useGradient: true,
+          color: '#FDE047',
+          color2: '#D97706',
+          gradientAngle: 135,
+          letterSpacing: 4,
+          strokeWidth: 5,
+          strokeColor: '#020617',
+          shadow: true,
+          shadowColor: '#000000',
+          shadowOpacity: 78,
+          shadowBlur: 28,
+          shadowOffsetY: 8,
+        }),
+        gls('dsc_pill', 'Base Iniciais', 50, 75.5, 44, 11.5, {
+          borderRadius: 999,
+          glassTint: '#040914',
+          glassOpacity: 82,
+          glassBorderOpacity: 34,
+          glassBlur: 20,
+        }),
+        txt('dsc_ini', 'Iniciais do Piloto', 'J.M.S', 50, 75.5, {
+          fontFamily: 'Space Grotesk',
+          fontWeight: 800,
+          fontSize: 64,
+          color: '#F8FAFC',
+          letterSpacing: 12,
+          shadow: false,
+        }),
+        txt('dsc_tag', 'Tag EDAFS', 'EDAFS', 50, 86, {
+          fontFamily: 'Quantico',
+          fontSize: 22,
+          color: '#FACC15',
+          letterSpacing: 8,
+          opacity: 90,
+        }),
+      ],
+    }),
+  },
+  {
     id: 'cal_01', category: 'agenda', format: 'portrait', badge: 'AGENDA 4:5', title: '01 • Tabela Oficial 4 Linhas', desc: 'Cabeçalho no topo, 4 linhas glass alinhadas e faixa tricolor',
     apply: () => ({
       bg: tucano15, fx: { bottomShadow: 92, bottomShadowHeight: 70, topGradient: 36, diagLines: 30, footerBand: true, footerBandHeight: 12 },
@@ -1217,7 +1284,7 @@ export default function Studio() {
       const link = document.createElement('link');
       link.id = id;
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Bebas+Neue&family=Black+Ops+One&family=Chakra+Petch:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Kanit:ital,wght@0,800;0,900;1,800&family=Montserrat:wght@400;700;800;900&family=Orbitron:wght@700;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Quantico:ital,wght@0,400;0,700;1,700&family=Rajdhani:wght@600;700&family=Russo+One&family=Saira+Stencil+One&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&family=Teko:wght@600;700&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Bebas+Neue&family=Black+Ops One&family=Chakra+Petch:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Kanit:ital,wght@0,800;0,900;1,800&family=Montserrat:wght@400;700;800;900&family=Orbitron:wght@700;900&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Quantico:ital,wght@0,400;0,700;1,700&family=Rajdhani:wght@600;700&family=Russo+One&family=Saira+Stencil+One&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&family=Teko:wght@600;700&display=swap';
       document.head.appendChild(link);
     }
     Promise.all(FONT_OPTIONS.map((f) => document.fonts?.load(`700 48px "${f.value}"`).catch(() => null))).then(() => {
@@ -1860,6 +1927,25 @@ export default function Studio() {
             ctx.strokeStyle = 'rgba(255, 223, 0, 0.85)';
             ctx.strokeRect(20, (H - W) / 2, W - 40, W);
           }
+
+          if (preset === 'square') {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([14, 10]);
+            ctx.beginPath();
+            ctx.arc(W / 2, H / 2, W * 0.49, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.9)';
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(W * 0.845, H * 0.845, W * 0.115, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
         }
 
         if (selectedId && selectedId !== editingTextId && nextBounds[selectedId]) {
@@ -2126,7 +2212,7 @@ export default function Studio() {
           type="text"
           value={searchTpl}
           onChange={(e) => setSearchTpl(e.target.value)}
-          placeholder="Buscar entre os 60 modelos..."
+          placeholder={`Buscar entre os ${TEMPLATES.length} modelos...`}
           className="ws-input"
           style={{ paddingLeft: '2.15rem', fontSize: '0.78rem' }}
         />
@@ -2449,7 +2535,14 @@ export default function Studio() {
         @font-face { font-family: 'Regular'; src: url('/fonts/regular.otf') format('opentype'); font-display: swap; }
         @font-face { font-family: 'Comum'; src: url('/fonts/comum.otf') format('opentype'); font-display: swap; }
         @font-face { font-family: 'StratumNo2'; src: url('/fonts/stratumno2_regular.otf') format('opentype'); font-display: swap; }
-        @font-face { font-family: 'PosicaoFont'; src: url('/fonts/posicao.otf') format('opentype'); font-display: swap; }
+        @font-face {
+          font-family: 'PosicaoFont';
+          src: local('posicao'),
+               url('/fonts/posicao.ttf') format('truetype'),
+               url('../fonts/posicao.ttf') format('truetype'),
+               url('/fonts/posicao.otf') format('opentype');
+          font-display: swap;
+        }
 
         * { box-sizing: border-box; font-family: 'Regular', system-ui, -apple-system, sans-serif; font-weight: 400; }
 
@@ -2812,8 +2905,8 @@ export default function Studio() {
                   <Copy size={14} />
                 </button>
                 <button type="button" onClick={() => { setLayers((p) => p.filter((l) => l.id !== selectedLayer.id)); setSelectedId(null); }} style={{ background: 'transparent', color: '#ef4444', border: 'none', padding: '4px 6px' }}>
-                  <Trash2 size={14} />
-                </button>
+               <Trash2 size={14} />
+              </button>
               </div>
             )}
           </div>
