@@ -66,8 +66,8 @@ const SEO_TITLE = "EDAFS | Esquadrilha da Fumaça no Flight Simulator";
 const SEO_DESCRIPTION = "Conheça o EDAFS, a Esquadrilha da Fumaça no Microsoft Flight Simulator 2024. Acompanhe nossa agenda de demonstrações aéreas, nossos pilotos e participe das nossas exibições.";
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@fumacavirtualmsfs";
 const YOUTUBE_SUBSCRIBE_URL = "https://www.youtube.com/@fumacavirtualmsfs?sub_confirmation=1";
-const INSTAGRAM_URL = "https://www.instagram.com/fumacavirtualmsfs/";
-const CONTACT_EMAIL = "mailto:contato@edafs.com.br";
+const INSTAGRAM_URL = "https://www.instagram.com/eda.msfs/";
+const CONTACT_EMAIL = "mailto:fumacavirtualmfs@gmail.com";
 
 const DEMO_REQUEST_CACHE_KEY = "edafs_demo_request_sent_v1";
 
