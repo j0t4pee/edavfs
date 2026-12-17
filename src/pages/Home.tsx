@@ -5,19 +5,18 @@ import { useNavigate } from 'react-router-dom';
 import '../App.css';
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Calendar,
-  X, ShieldCheck, Shield, ShieldAlert, FileText, AlertTriangle, Cookie,
+  X, ShieldCheck, Shield, FileText, AlertTriangle, Cookie,
   Play, Camera, History, Link2, Share2, Check,
-  Newspaper, ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck, ArrowRight,
-  RefreshCw, Lock
+  ExternalLink, Plane, LayoutGrid, Plus, ClipboardCheck, ArrowRight,
+  RefreshCw, Lock, Menu, Mail
 } from 'lucide-react';
 
 import { collection, onSnapshot, addDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 
-import Header from './Header';
 import Footer from './Footer';
 
-import logoImage from '../images/logo.svg';
+import logoImage from '../images/logo.png';
 import faviconImage from '../images/favicon.png';
 import pilotoImg from '../images/piloto.png';
 import a29TopDown from '../images/a-29.png';
@@ -59,20 +58,81 @@ import img7 from '../images/7.png';
 import img8 from '../images/8.png';
 import img9 from '../images/9.png';
 
+const orbitronHeroUrl = new URL('../fonts/orbitron-2.otf', import.meta.url).href;
+const stratumBoldUrl = new URL('../fonts/stratumbold.otf', import.meta.url).href;
+const regularFontUrl = new URL('../fonts/regular.otf', import.meta.url).href;
+
 const SEO_TITLE = "EDAFS | Esquadrilha da Fumaça no Flight Simulator";
 const SEO_DESCRIPTION = "Conheça o EDAFS, a Esquadrilha da Fumaça no Microsoft Flight Simulator 2024. Acompanhe nossa agenda de demonstrações aéreas, nossos pilotos e participe das nossas exibições.";
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@fumacavirtualmsfs";
 const YOUTUBE_SUBSCRIBE_URL = "https://www.youtube.com/@fumacavirtualmsfs?sub_confirmation=1";
+const INSTAGRAM_URL = "https://www.instagram.com/fumacavirtualmsfs/";
+const CONTACT_EMAIL = "mailto:contato@edafs.com.br";
 
 const DEMO_REQUEST_CACHE_KEY = "edafs_demo_request_sent_v1";
 
 const HERO_SLIDE_DURATION_MS = 10000;
 const AGENDA_GLOBAL_PER_PAGE = 12;
 const AGENDA_MONTH_PER_PAGE = 3;
+const SOLICITACOES_PER_PAGE = 6;
 const NOTICIAS_PER_PAGE = 3;
 const VIDEOS_PER_PAGE = 2;
 const GALERIA_PER_PAGE = 6;
 const MESES_PT = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+
+export const HERO_ASSET_PRESETS: Record<string, string> = {
+  'preset:site1': site1Png,
+  'preset:site2': site2Png,
+  'preset:site3': site3Png,
+  'preset:voo2': heroA291,
+  'preset:img1': heroImg1Jpg,
+  'preset:img2': heroImg2Jpg,
+  'preset:img3': heroImg3Jpg,
+  'preset:img4': heroImg4Jpg,
+  'preset:img5': heroImg5Jpg,
+  'preset:img6': heroImg6Jpg,
+  'preset:img7': heroImg7Jpg,
+  'preset:tucano16': heroTucano16,
+  'preset:tucano17': tucano17jpg,
+};
+
+const ESTADOS_BR = [
+  { uf: 'AC', nome: 'Acre' },
+  { uf: 'AL', nome: 'Alagoas' },
+  { uf: 'AP', nome: 'Amapá' },
+  { uf: 'AM', nome: 'Amazonas' },
+  { uf: 'BA', nome: 'Bahia' },
+  { uf: 'CE', nome: 'Ceará' },
+  { uf: 'DF', nome: 'Distrito Federal' },
+  { uf: 'ES', nome: 'Espírito Santo' },
+  { uf: 'GO', nome: 'Goiás' },
+  { uf: 'MA', nome: 'Maranhão' },
+  { uf: 'MT', nome: 'Mato Grosso' },
+  { uf: 'MS', nome: 'Mato Grosso do Sul' },
+  { uf: 'MG', nome: 'Minas Gerais' },
+  { uf: 'PA', nome: 'Pará' },
+  { uf: 'PB', nome: 'Paraíba' },
+  { uf: 'PR', nome: 'Paraná' },
+  { uf: 'PE', nome: 'Pernambuco' },
+  { uf: 'PI', nome: 'Piauí' },
+  { uf: 'RJ', nome: 'Rio de Janeiro' },
+  { uf: 'RN', nome: 'Rio Grande do Norte' },
+  { uf: 'RS', nome: 'Rio Grande do Sul' },
+  { uf: 'RO', nome: 'Rondônia' },
+  { uf: 'RR', nome: 'Roraima' },
+  { uf: 'SC', nome: 'Santa Catarina' },
+  { uf: 'SP', nome: 'São Paulo' },
+  { uf: 'SE', nome: 'Sergipe' },
+  { uf: 'TO', nome: 'Tocantins' },
+];
+
+export interface HeroSlideConfig {
+  id?: string;
+  url: string;
+  ativo?: boolean;
+  ordem?: number;
+  titulo?: string;
+}
 
 interface Piloto {
   id?: string;
@@ -105,6 +165,16 @@ interface Demonstracao {
   ocultarSimulador?: boolean;
 }
 
+interface SolicitacaoItem {
+  id?: string;
+  cidade: string;
+  estado?: string;
+  aeroportoApoio?: string;
+  dataDesejada?: string;
+  status?: string;
+  timestamp: number;
+}
+
 interface Video {
   id?: string;
   url: string;
@@ -124,12 +194,73 @@ interface NoticiaItem {
   ordemTimestamp: number;
 }
 
-const SquareFilledPlusIcon = ({ size = 20, color = '#38bdf8', cutColor = '#071526' }: { size?: number; color?: string; cutColor?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, display: 'block' }}>
-    <rect x="2" y="2" width="20" height="20" rx="4.5" fill={color} />
-    <path d="M12 7.5v9M7.5 12h9" stroke={cutColor} strokeWidth="2.4" strokeLinecap="round" />
-  </svg>
-);
+const resolveHeroImageSource = (raw?: string | null): string => {
+  if (!raw) return '';
+  const clean = String(raw).trim();
+  if (!clean) return '';
+  if (HERO_ASSET_PRESETS[clean]) return HERO_ASSET_PRESETS[clean];
+  return clean;
+};
+
+const extractHeroSlidesFromConfig = (docData: any): string[] => {
+  if (!docData) return [];
+
+  const rawList = docData.heroSlides || docData.heroImages || docData.slidesHero;
+  if (Array.isArray(rawList) && rawList.length > 0) {
+    const normalized: Array<{ url: string; ordem: number }> = [];
+    rawList.forEach((entry: any, idx: number) => {
+      if (typeof entry === 'string') {
+        const resolved = resolveHeroImageSource(entry);
+        if (resolved) normalized.push({ url: resolved, ordem: idx });
+      } else if (entry && typeof entry === 'object' && entry.ativo !== false) {
+        const candidate = resolveHeroImageSource(entry.url || entry.imagem || entry.imageUrl || entry.src || entry.preset);
+        if (candidate) {
+          normalized.push({
+            url: candidate,
+            ordem: typeof entry.ordem === 'number' ? entry.ordem : idx,
+          });
+        }
+      }
+    });
+    normalized.sort((a, b) => a.ordem - b.ordem);
+    if (normalized.length > 0) return normalized.map(item => item.url);
+  }
+
+  const numberedSlots = [
+    docData.heroImage1,
+    docData.heroImage2,
+    docData.heroImage3,
+    docData.heroImage4,
+    docData.heroImage5,
+  ]
+    .map(resolveHeroImageSource)
+    .filter(Boolean);
+
+  if (numberedSlots.length > 0) return numberedSlots;
+
+  if (docData.headerImageUrl) {
+    const legacy = resolveHeroImageSource(docData.headerImageUrl);
+    if (legacy) return [legacy, site2Png, site3Png];
+  }
+
+  return [];
+};
+
+const normalizeTextSearch = (str: string) =>
+  str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+const matchEstadoInput = (raw: string): { uf: string; nome: string } | null => {
+  const q = normalizeTextSearch(raw);
+  if (!q) return null;
+  const exactUf = ESTADOS_BR.find(e => e.uf.toLowerCase() === q);
+  if (exactUf) return exactUf;
+  const exactNome = ESTADOS_BR.find(e => normalizeTextSearch(e.nome) === q);
+  if (exactNome) return exactNome;
+  const formattedMatch = ESTADOS_BR.find(
+    e => normalizeTextSearch(`${e.uf} - ${e.nome}`) === q || normalizeTextSearch(`${e.nome} - ${e.uf}`) === q
+  );
+  return formattedMatch || null;
+};
 
 const WhatsAppSvg = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -145,7 +276,7 @@ const FacebookSvg = () => (
 );
 
 const InstagramSvg = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, display: 'block' }}>
     <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
     <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
@@ -158,9 +289,19 @@ const YouTubeSvg = ({ size = 15 }: { size?: number }) => (
   </svg>
 );
 
-const formatCidadeEstado = (raw?: string): string => {
+const formatCidadeEstado = (raw?: string, ufSeparate?: string): string => {
   if (!raw) return '';
-  return raw.trim().replace(/\s*[-–/]\s*([A-Za-z]{2})$/, (_, uf: string) => ` - ${uf.toUpperCase()}`);
+  const cleaned = raw.trim().replace(/\s*[-–/]\s*([A-Za-z]{2})$/, (_, uf: string) => ` - ${uf.toUpperCase()}`);
+  if (ufSeparate && !/\s-\s[A-Z]{2}$/.test(cleaned)) {
+    return `${cleaned} - ${ufSeparate.trim().toUpperCase()}`;
+  }
+  return cleaned;
+};
+
+const formatSolicitacaoStatusLabel = (status?: string): string => {
+  const s = (status || '').trim();
+  if (!s || s.toLowerCase() === 'pendente') return 'EM ANÁLISE';
+  return s.toUpperCase();
 };
 
 const formatDateMaskBR = (raw: string): string => {
@@ -523,9 +664,11 @@ export default function Home() {
     return false;
   });
 
-  const [activeSection, setActiveSection] = useState('');
+  const [activeSection, setActiveSection] = useState('top');
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [isNavPinned, setIsNavPinned] = useState(false);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [sideDrawerOpen, setSideDrawerOpen] = useState(false);
 
   const [pilotoViewMode, setPilotoViewMode] = useState<'formacao' | 'cards'>('cards');
   const [activeCardPos, setActiveCardPos] = useState<string | null>(null);
@@ -538,6 +681,7 @@ export default function Home() {
   const [activeSlotPos, setActiveSlotPos] = useState<string | null>(null);
 
   const [agendaPage, setAgendaPage] = useState(1);
+  const [solicitacoesPage, setSolicitacoesPage] = useState(1);
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
   const [monthPages, setMonthPages] = useState<Record<string, number>>({});
 
@@ -557,6 +701,7 @@ export default function Home() {
   const [selectedPiloto, setSelectedPiloto] = useState<Piloto | null>(null);
 
   const [dbDemonstracoes, setDbDemonstracoes] = useState<Demonstracao[]>([]);
+  const [dbSolicitacoes, setDbSolicitacoes] = useState<SolicitacaoItem[]>([]);
   const [dbVideos, setDbVideos] = useState<Video[]>([]);
   const [dbNoticias, setDbNoticias] = useState<NoticiaItem[]>([]);
   const [selectedNoticia, setSelectedNoticia] = useState<NoticiaItem | null>(null);
@@ -564,14 +709,18 @@ export default function Home() {
   const [alistamentoAberto, setAlistamentoAberto] = useState(false);
   const [solicitacaoAberta, setSolicitacaoAberta] = useState(true);
   const [mostrarNoticiasConfig, setMostrarNoticiasConfig] = useState(true);
-  const [customHeader, setCustomHeader] = useState<string | null>(null);
+
+  const [configHeroSlides, setConfigHeroSlides] = useState<string[]>([]);
+  const [collectionHeroSlides, setCollectionHeroSlides] = useState<string[]>([]);
 
   const [modalAlistamento, setModalAlistamento] = useState(false);
   const [modalIdadeOpen, setModalIdadeOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
 
+  const heroStageRef = useRef<HTMLElement>(null);
   const modalContentRef = useRef<HTMLDivElement>(null);
+  const estadoBoxRef = useRef<HTMLDivElement>(null);
   const openedUrlNewsRef = useRef(false);
 
   const [nomeSobrenome, setNomeSobrenome] = useState('');
@@ -583,14 +732,13 @@ export default function Home() {
   const [disponibilidadeHorarios, setDisponibilidadeHorarios] = useState<'sim' | 'nao' | ''>('');
   const [comoConheceu, setComoConheceu] = useState('');
 
-  // Estados de Solicitação de Demonstração ("Dados da Operação")
   const [demoAlreadyRequested, setDemoAlreadyRequested] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return Boolean(localStorage.getItem(DEMO_REQUEST_CACHE_KEY));
     }
     return false;
   });
-  const [demoCachedInfo, setDemoCachedInfo] = useState<{ cidade?: string; icao?: string; data?: string } | null>(() => {
+  const [demoCachedInfo, setDemoCachedInfo] = useState<{ cidade?: string; estado?: string; aeroporto?: string; data?: string } | null>(() => {
     if (typeof window !== 'undefined') {
       try {
         const raw = localStorage.getItem(DEMO_REQUEST_CACHE_KEY);
@@ -602,8 +750,11 @@ export default function Home() {
     return null;
   });
 
-  const [demoCidadeEvento, setDemoCidadeEvento] = useState('');
-  const [demoIcao, setDemoIcao] = useState('');
+  const [demoCidade, setDemoCidade] = useState('');
+  const [demoEstadoUf, setDemoEstadoUf] = useState('');
+  const [demoEstadoQuery, setDemoEstadoQuery] = useState('');
+  const [estadoDropdownOpen, setEstadoDropdownOpen] = useState(false);
+  const [demoAeroportoApoio, setDemoAeroportoApoio] = useState('');
   const [demoDataDesejada, setDemoDataDesejada] = useState('');
   const [mathChallenge, setMathChallenge] = useState(generateMathChallenge);
   const [mathAnswer, setMathAnswer] = useState('');
@@ -614,13 +765,20 @@ export default function Home() {
     setMathAnswer('');
   }, []);
 
-  const heroSlides = useMemo(() => [
-    customHeader || site1Png,
-    site2Png,
-    site3Png,
-  ], [customHeader]);
+  const heroSlides = useMemo(() => {
+    if (collectionHeroSlides.length > 0) return collectionHeroSlides;
+    if (configHeroSlides.length > 0) return configHeroSlides;
+    return [site1Png, site2Png, site3Png];
+  }, [collectionHeroSlides, configHeroSlides]);
 
   useEffect(() => {
+    if (heroSlideIndex >= heroSlides.length) {
+      setHeroSlideIndex(0);
+    }
+  }, [heroSlideIndex, heroSlides.length]);
+
+  useEffect(() => {
+    if (heroSlides.length <= 1) return;
     const nextIdx = (heroSlideIndex + 1) % heroSlides.length;
     const preload = new Image();
     preload.src = heroSlides[nextIdx];
@@ -638,11 +796,51 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (heroSlides.length <= 1) return;
     const timer = setTimeout(() => {
       setHeroSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, HERO_SLIDE_DURATION_MS);
     return () => clearTimeout(timer);
   }, [heroSlideIndex, heroSlides.length]);
+
+  const filteredEstadosOptions = useMemo(() => {
+    const q = normalizeTextSearch(demoEstadoQuery);
+    if (!q) return ESTADOS_BR;
+    const matchedExact = matchEstadoInput(demoEstadoQuery);
+    if (matchedExact && demoEstadoUf === matchedExact.uf && demoEstadoQuery === `${matchedExact.uf} - ${matchedExact.nome}`) {
+      return ESTADOS_BR;
+    }
+    return ESTADOS_BR.filter(
+      e => e.uf.toLowerCase().includes(q) || normalizeTextSearch(e.nome).includes(q)
+    );
+  }, [demoEstadoQuery, demoEstadoUf]);
+
+  const handleSelectEstadoOption = useCallback((uf: string, nome: string) => {
+    setDemoEstadoUf(uf);
+    setDemoEstadoQuery(`${uf} - ${nome}`);
+    setEstadoDropdownOpen(false);
+  }, []);
+
+  const handleEstadoInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setDemoEstadoQuery(val);
+    setEstadoDropdownOpen(true);
+    const matched = matchEstadoInput(val);
+    setDemoEstadoUf(matched ? matched.uf : '');
+  };
+
+  const handleEstadoInputBlur = () => {
+    setTimeout(() => {
+      const matched = matchEstadoInput(demoEstadoQuery);
+      if (matched) {
+        setDemoEstadoUf(matched.uf);
+        setDemoEstadoQuery(`${matched.uf} - ${matched.nome}`);
+      } else if (!demoEstadoUf) {
+        setDemoEstadoQuery('');
+      }
+      setEstadoDropdownOpen(false);
+    }, 150);
+  };
 
   const showShareFeedback = useCallback((msg: string) => {
     setShareToast(msg);
@@ -714,9 +912,12 @@ export default function Home() {
   };
 
   useEffect(() => {
-    const closePopups = () => {
+    const closePopups = (ev: MouseEvent) => {
       setActiveSlotPos(null);
       setActiveCardPos(null);
+      if (estadoBoxRef.current && !estadoBoxRef.current.contains(ev.target as Node)) {
+        setEstadoDropdownOpen(false);
+      }
     };
     window.addEventListener('click', closePopups);
     return () => window.removeEventListener('click', closePopups);
@@ -740,6 +941,10 @@ export default function Home() {
         e.preventDefault();
       }
 
+      if (e.key === 'Escape' && sideDrawerOpen) {
+        setSideDrawerOpen(false);
+      }
+
       if (lightboxIndex !== null) {
         if (e.key === 'ArrowLeft') setLightboxIndex(prev => prev === 0 ? galeriaImagens.length - 1 : prev! - 1);
         else if (e.key === 'ArrowRight') setLightboxIndex(prev => prev === galeriaImagens.length - 1 ? 0 : prev! + 1);
@@ -760,7 +965,7 @@ export default function Home() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('contextmenu', blockRightClick);
     };
-  }, [lightboxIndex, selectedNoticia, handleCloseNoticia]);
+  }, [lightboxIndex, selectedNoticia, handleCloseNoticia, sideDrawerOpen]);
 
   const aceitarCookies = useCallback(() => {
     setCookiesAccepted(true);
@@ -795,7 +1000,7 @@ export default function Home() {
         setLoadingProgress(100);
         setTimeout(() => {
           setIsAppLoading(false);
-          document.body.style.overflow = 'auto';
+          document.body.style.overflow = '';
         }, 110);
       }
     }, 16);
@@ -868,6 +1073,29 @@ export default function Home() {
       setDbDemonstracoes(arr);
     });
 
+    const unsubSolicitacoes = onSnapshot(collection(db, 'solicitacoes'), (snapshot: any) => {
+      const arr: SolicitacaoItem[] = [];
+      snapshot.forEach((d: any) => {
+        const data = d.data();
+        if (!data || data.oculto === true) return;
+        const ufField = data.uf || data.estadoUf || data.estado || '';
+        const cidade = formatCidadeEstado(data.cidade || data.evento || '', typeof ufField === 'string' && ufField.length === 2 ? ufField : undefined);
+        if (!cidade) return;
+        const parsedTs = data.dataEnvio ? Date.parse(data.dataEnvio) : 0;
+        arr.push({
+          id: d.id,
+          cidade,
+          estado: ufField ? String(ufField).toUpperCase().trim() : undefined,
+          aeroportoApoio: data.aeroportoApoio || data.aeroporto || data.icao || undefined,
+          dataDesejada: data.dataDesejada || data.dataEvento || data.dataHora || undefined,
+          status: data.status ? String(data.status) : 'Pendente',
+          timestamp: isNaN(parsedTs) ? 0 : parsedTs,
+        });
+      });
+      arr.sort((a, b) => b.timestamp - a.timestamp);
+      setDbSolicitacoes(arr);
+    });
+
     const unsubVideos = onSnapshot(collection(db, 'videos'), (snapshot: any) => {
       const arr: Video[] = [];
       snapshot.forEach((d: any) => {
@@ -893,9 +1121,32 @@ export default function Home() {
         setAlistamentoAberto(d.alistamentoAberto || false);
         setSolicitacaoAberta(d.solicitacaoAberta !== undefined ? d.solicitacaoAberta : true);
         if (d.mostrarNoticias !== undefined) setMostrarNoticiasConfig(d.mostrarNoticias);
-        if (d.headerImageUrl) setCustomHeader(d.headerImageUrl);
+        setConfigHeroSlides(extractHeroSlidesFromConfig(d));
       }
     });
+
+    const unsubHeroCollection = onSnapshot(
+      collection(db, 'hero_slides'),
+      (snapshot: any) => {
+        const items: Array<{ url: string; ordem: number }> = [];
+        snapshot.forEach((d: any) => {
+          const data = d.data();
+          if (!data || data.ativo === false) return;
+          const resolved = resolveHeroImageSource(data.url || data.imagem || data.imageUrl || data.preset);
+          if (resolved) {
+            items.push({
+              url: resolved,
+              ordem: typeof data.ordem === 'number' ? data.ordem : 999,
+            });
+          }
+        });
+        items.sort((a, b) => a.ordem - b.ordem);
+        setCollectionHeroSlides(items.map(i => i.url));
+      },
+      () => {
+        setCollectionHeroSlides([]);
+      }
+    );
 
     let ticking = false;
     const evaluateScroll = () => {
@@ -905,10 +1156,16 @@ export default function Home() {
         return prev === next ? prev : next;
       });
 
-      const sections = ['pilotos', 'agenda', 'noticias', 'sobre', 'midias', 'alistamento'];
-      let current = '';
+      if (heroStageRef.current) {
+        const heroBottom = heroStageRef.current.offsetHeight;
+        const shouldPin = sy >= heroBottom;
+        setIsNavPinned(prev => (prev === shouldPin ? prev : shouldPin));
+      }
 
-      if (sy >= 100) {
+      const sections = ['pilotos', 'agenda', 'noticias', 'sobre', 'midias'];
+      let current = 'top';
+
+      if (sy >= 130) {
         const threshold = window.innerHeight * 0.36;
         for (const section of sections) {
           const el = document.getElementById(section);
@@ -931,13 +1188,17 @@ export default function Home() {
 
     evaluateScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', evaluateScroll, { passive: true });
     return () => {
       unsubPilotos();
       unsubAgenda();
+      unsubSolicitacoes();
       unsubVideos();
       unsubNoticias();
       unsubConfig();
+      unsubHeroCollection();
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', evaluateScroll);
     };
   }, []);
 
@@ -953,7 +1214,7 @@ export default function Home() {
 
     document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
     return () => observer.disconnect();
-  }, [dbPilotos, dbDemonstracoes, dbVideos, dbNoticias, pilotoViewMode, cardsColsCount, agendaTab, agendaPage, noticiaPage, videoPage, galeriaPage, midiaTab]);
+  }, [dbPilotos, dbDemonstracoes, dbSolicitacoes, dbVideos, dbNoticias, pilotoViewMode, cardsColsCount, agendaTab, agendaPage, solicitacoesPage, noticiaPage, videoPage, galeriaPage, midiaTab]);
 
   const hasVideos = dbVideos.length > 0;
   const hasGaleria = galeriaImagens.length > 0;
@@ -969,16 +1230,22 @@ export default function Home() {
   }, [hasVideos, hasGaleria, midiaTab]);
 
   const scrollToSection = useCallback((id: string) => {
+    setSideDrawerOpen(false);
+    if (id === 'top') {
+      animateWindowScrollTo(0, 720);
+      return;
+    }
     const el = document.getElementById(id);
     if (!el) return;
-    animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 74), 760);
+    animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 68), 760);
   }, []);
 
   const openAgendaSolicitacao = useCallback(() => {
+    setSideDrawerOpen(false);
     setAgendaTab('solicitar');
     const el = document.getElementById('agenda');
     if (el) {
-      animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 74), 760);
+      animateWindowScrollTo(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 68), 760);
     }
   }, []);
 
@@ -1059,21 +1326,28 @@ export default function Home() {
     }
   };
 
-  // Validação e Envio de "Dados da Operação" na Agenda (Sem Critérios de Avaliação)
   const isMathCorrect = useMemo(() => {
     const parsed = parseInt(mathAnswer.trim(), 10);
     return !isNaN(parsed) && parsed === mathChallenge.sum;
   }, [mathAnswer, mathChallenge.sum]);
 
+  const resolvedEstadoObj = useMemo(() => {
+    if (demoEstadoUf) {
+      return ESTADOS_BR.find(e => e.uf === demoEstadoUf) || null;
+    }
+    return matchEstadoInput(demoEstadoQuery);
+  }, [demoEstadoUf, demoEstadoQuery]);
+
   const isDemoFormReady = useMemo(() => {
     return Boolean(
       !demoAlreadyRequested &&
-      demoCidadeEvento.trim().length >= 3 &&
-      demoIcao.trim().length === 4 &&
+      demoCidade.trim().length >= 2 &&
+      resolvedEstadoObj &&
+      demoAeroportoApoio.trim().length >= 3 &&
       isValidDateBR(demoDataDesejada) &&
       isMathCorrect
     );
-  }, [demoAlreadyRequested, demoCidadeEvento, demoIcao, demoDataDesejada, isMathCorrect]);
+  }, [demoAlreadyRequested, demoCidade, resolvedEstadoObj, demoAeroportoApoio, demoDataDesejada, isMathCorrect]);
 
   const handleSubmitDemoRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1083,18 +1357,24 @@ export default function Home() {
       refreshMathCaptcha();
       return;
     }
-    if (!isDemoFormReady) return;
+    if (!isDemoFormReady || !resolvedEstadoObj) return;
 
     setIsSubmittingDemo(true);
     try {
-      const formattedCity = formatCidadeEstado(demoCidadeEvento);
-      const cleanIcao = demoIcao.trim().toUpperCase();
+      const cleanCityName = demoCidade.trim().replace(/\s*[-–/]\s*[A-Za-z]{2}$/, '');
+      const uf = resolvedEstadoObj.uf;
+      const formattedCityWithUf = `${cleanCityName} - ${uf}`;
+      const cleanAirport = demoAeroportoApoio.trim();
       const cleanDate = demoDataDesejada.trim();
 
       const payload = {
-        cidade: formattedCity,
-        evento: formattedCity,
-        icao: cleanIcao,
+        cidade: formattedCityWithUf,
+        cidadeNome: cleanCityName,
+        estado: resolvedEstadoObj.nome,
+        uf,
+        evento: formattedCityWithUf,
+        aeroportoApoio: cleanAirport,
+        icao: cleanAirport.length === 4 ? cleanAirport.toUpperCase() : cleanAirport,
         dataDesejada: cleanDate,
         dataEvento: cleanDate,
         dataHora: cleanDate,
@@ -1105,8 +1385,9 @@ export default function Home() {
       await addDoc(collection(db, 'solicitacoes'), payload);
 
       const cacheReceipt = {
-        cidade: formattedCity,
-        icao: cleanIcao,
+        cidade: formattedCityWithUf,
+        estado: uf,
+        aeroporto: cleanAirport,
         data: cleanDate,
         ts: Date.now(),
       };
@@ -1114,6 +1395,7 @@ export default function Home() {
       localStorage.setItem(DEMO_REQUEST_CACHE_KEY, JSON.stringify(cacheReceipt));
       setDemoCachedInfo(cacheReceipt);
       setDemoAlreadyRequested(true);
+      setSolicitacoesPage(1);
       showShareFeedback('Solicitação enviada com sucesso!');
     } catch (err) {
       console.error(err);
@@ -1146,6 +1428,13 @@ export default function Home() {
     });
     return cols;
   }, [groupedPilotosByPos, cardsColsCount]);
+
+  const totalSolicitacoesPages = Math.ceil(dbSolicitacoes.length / SOLICITACOES_PER_PAGE) || 1;
+  const safeSolicitacoesPage = Math.min(solicitacoesPage, totalSolicitacoesPages);
+  const currentSolicitacoes = useMemo(() => {
+    const start = (safeSolicitacoesPage - 1) * SOLICITACOES_PER_PAGE;
+    return dbSolicitacoes.slice(start, start + SOLICITACOES_PER_PAGE);
+  }, [dbSolicitacoes, safeSolicitacoesPage]);
 
   const sortedAgenda = useMemo(() => {
     if (agendaTab === 'solicitar') return [];
@@ -1393,8 +1682,27 @@ export default function Home() {
         }
 
         @font-face {
+          font-family: 'OrbitronHero';
+          src: url('${orbitronHeroUrl}') format('opentype'),
+               url('/fonts/orbitron-2.otf') format('opentype');
+          font-weight: normal;
+          font-style: normal;
+          font-display: swap;
+        }
+
+        @font-face {
+          font-family: 'stratumbold';
+          src: url('${stratumBoldUrl}') format('opentype'),
+               url('/fonts/stratumbold.otf') format('opentype');
+          font-weight: normal;
+          font-style: normal;
+          font-display: swap;
+        }
+
+        @font-face {
           font-family: 'Regular';
-          src: url('/fonts/regular.otf') format('opentype');
+          src: url('${regularFontUrl}') format('opentype'),
+               url('/fonts/regular.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
           font-display: swap;
@@ -1410,7 +1718,7 @@ export default function Home() {
 
         @font-face {
           font-family: 'PosicaoFont';
-          src: local('posicao'), url('/fonts/posicao.otf') format('opentype'), url('../fonts/posicao.otf') format('opentype');
+          src: local('posicao'), url('/fonts/posicao.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
           font-display: swap;
@@ -1418,7 +1726,7 @@ export default function Home() {
 
         @font-face {
           font-family: 'NormalFont';
-          src: local('NormalFont'), url('/fonts/normal.otf') format('opentype'), url('../fonts/normal.otf') format('opentype');
+          src: local('NormalFont'), url('/fonts/normal.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
           font-display: swap;
@@ -1426,16 +1734,18 @@ export default function Home() {
 
         html {
           scroll-behavior: smooth;
-          scroll-padding-top: 76px;
+          scroll-padding-top: 68px;
+          overflow-x: clip;
         }
 
-        body, html {
+        body {
           background: #030712 !important;
           font-family: 'Regular', system-ui, -apple-system, sans-serif !important;
           font-weight: 400;
           max-width: 100vw;
-          overflow-x: hidden;
+          overflow-x: clip;
           color: #e2e8f0;
+          margin: 0;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
@@ -1466,11 +1776,6 @@ export default function Home() {
           to { opacity: 1; transform: scale(1); }
         }
 
-        @keyframes slideStripeProgressGPU {
-          0% { transform: scaleX(0); }
-          100% { transform: scaleX(1); }
-        }
-
         button, a, input, textarea, span, div, p {
           font-family: 'Regular', system-ui, -apple-system, sans-serif;
           font-weight: 400;
@@ -1495,7 +1800,7 @@ export default function Home() {
         ::-webkit-scrollbar-track { background: #030712; }
         ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 4px; }
 
-        h1, h3, h4, h5, h6 {
+        h3, h4, h5, h6 {
           font-family: "Regular", sans-serif !important;
           color: #ffffff;
           font-weight: 400 !important;
@@ -1507,7 +1812,6 @@ export default function Home() {
           font-weight: 400 !important;
         }
 
-        /* CABEÇALHOS DAS SEÇÕES COM MENUS ALINHADOS À DIREITA */
         .section-header-row {
           max-width: 1120px;
           margin: 0 auto 2.15rem auto;
@@ -1529,14 +1833,16 @@ export default function Home() {
           margin-left: auto;
         }
 
-        .hero-modern-stage {
-          min-height: 78svh;
+        .tb-hero-stage {
+          height: 78svh;
+          min-height: 520px;
+          max-height: 820px;
+          position: relative;
           display: flex;
           flex-direction: column;
-          justify-content: flex-end;
-          position: relative;
-          padding: 6.75rem 0 1.45rem;
+          justify-content: space-between;
           overflow: hidden;
+          background: #030712;
         }
 
         .hero-slide-layer {
@@ -1554,123 +1860,301 @@ export default function Home() {
           transform: scale(1) translateZ(0);
         }
 
-        .hero-bottom-hud {
-          position: relative;
-          z-index: 10;
-          max-width: 1180px;
-          width: 100%;
-          margin: 0 auto;
-          padding: 0 2rem;
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 2rem;
-        }
-
-        .hero-left-column {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          width: 100%;
-          max-width: 330px;
-        }
-
-        .hero-stacked-dock {
-          display: flex;
-          flex-direction: column;
-          gap: 0.55rem;
-          width: 100%;
-          max-width: 330px;
-          margin-bottom: -0.15rem;
-        }
-
-        .hero-stripes-bar {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.5rem 0.7rem;
-          background: rgba(6, 11, 22, 0.62);
-          border-radius: 999px;
-          box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-          flex-wrap: wrap;
-        }
-
-        .hero-stripe-btn {
-          position: relative;
-          width: 34px;
-          height: 6px;
-          border-radius: 999px;
-          background: rgba(15, 25, 44, 0.92);
-          box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.16);
-          overflow: hidden;
-          padding: 0;
-          border: none;
-          cursor: pointer;
-          transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .hero-stripe-btn.active {
-          width: 84px;
-          background: rgba(12, 22, 39, 0.96);
-          box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.28);
-        }
-        .hero-stripe-fill {
+        .tb-hero-vignette {
           position: absolute;
           inset: 0;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(90deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%);
-          border-radius: 999px;
-          transform-origin: left center;
-          transform: scaleX(0);
-          will-change: transform;
-          animation: slideStripeProgressGPU ${HERO_SLIDE_DURATION_MS}ms linear forwards;
+          background:
+            radial-gradient(circle at 50% 45%, rgba(3, 7, 18, 0.14) 0%, rgba(3, 7, 18, 0.42) 100%),
+            linear-gradient(180deg, rgba(3, 7, 18, 0.44) 0%, rgba(3, 7, 18, 0.06) 28%, rgba(3, 7, 18, 0.12) 72%, rgba(3, 7, 18, 0.78) 100%);
+          pointer-events: none;
+          z-index: 1;
         }
 
-        .bf-action-card {
+        .tb-hero-topbar {
+          position: relative;
+          z-index: 10;
+          width: 100%;
+          max-width: 1380px;
+          margin: 0 auto;
+          padding: 1.5rem 2.35rem;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 1rem;
-          background: #0d1526;
-          border: none !important;
-          outline: none !important;
-          border-left: 4px solid #38bdf8 !important;
-          border-radius: 9px;
-          height: 52px;
-          padding: 0 1.25rem;
-          cursor: pointer;
-          position: relative;
-          overflow: hidden;
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
+          gap: 1.25rem;
         }
 
-        .bf-action-card.card-green {
-          border-left-color: #10b981 !important;
-          background: linear-gradient(90deg, #06392c 0%, #0a2426 48%, #0d1526 100%);
-        }
-
-        .bf-action-card.card-blue {
-          border-left-color: #0284c7 !important;
-          background: linear-gradient(90deg, #082f49 0%, #0b223d 52%, #0d1526 100%);
-        }
-
-        .bf-action-card.card-yellow {
-          border-left-color: #eab308 !important;
-          background: linear-gradient(90deg, #423306 0%, #242112 48%, #0d1526 100%);
-        }
-
-        .bf-action-card-title {
-          color: #f8fafc;
-          font-size: 0.84rem;
-          font-family: "Regular", sans-serif;
-          font-weight: 400;
-          text-transform: uppercase;
-          letter-spacing: 0.1em;
-          line-height: 1.2;
-        }
-        .bf-card-icon {
-          flex-shrink: 0;
+        .tb-hero-logo {
+          height: 68px;
+          width: auto;
           display: block;
+          filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45));
+        }
+
+        .tb-hero-top-actions {
+          display: flex;
+          align-items: center;
+          gap: 1.75rem;
+        }
+
+        .tb-top-action-link {
+          background: transparent;
+          border: none;
+          color: #ffffff;
+          font-family: 'stratumbold', sans-serif !important;
+          font-size: 0.88rem;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          text-decoration: none;
+          padding: 0.35rem 0;
+          text-shadow:
+            0 2px 14px rgba(0, 0, 0, 0.45),
+            0 8px 28px rgba(0, 0, 0, 0.32);
+          transition: color 0.2s ease, opacity 0.2s ease;
+        }
+        .tb-top-action-link:hover {
+          color: #38bdf8;
+        }
+
+        .tb-menu-trigger {
+          background: transparent;
+          border: none;
+          color: #ffffff;
+          width: 40px;
+          height: 40px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          filter:
+            drop-shadow(0 2px 10px rgba(0, 0, 0, 0.48))
+            drop-shadow(0 8px 22px rgba(0, 0, 0, 0.35));
+          transition: color 0.2s ease, transform 0.2s ease;
+        }
+        .tb-menu-trigger:hover {
+          color: #38bdf8;
+          transform: scale(1.05);
+        }
+
+        .tb-hero-center {
+          position: relative;
+          z-index: 10;
+          text-align: center;
+          padding: 0 1.5rem 2.75rem;
+          margin: auto 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.6rem;
+          pointer-events: none;
+        }
+
+        .tb-hero-overline {
+          font-family: 'OrbitronHero', sans-serif !important;
+          font-size: clamp(0.76rem, 1.1vw, 0.94rem);
+          letter-spacing: 0.34em;
+          text-transform: uppercase;
+          color: #ffffff;
+          text-shadow:
+            0 2px 18px rgba(0, 0, 0, 0.5),
+            0 10px 36px rgba(0, 0, 0, 0.38),
+            0 0 60px rgba(3, 7, 18, 0.35);
+        }
+
+        h1.tb-hero-title {
+          margin: 0;
+          font-family: 'stratumbold', sans-serif !important;
+          font-weight: normal !important;
+          font-size: clamp(3.15rem, 6.6vw, 5.25rem);
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: #ffffff !important;
+          line-height: 1.02;
+          text-shadow:
+            0 4px 24px rgba(0, 0, 0, 0.48),
+            0 16px 48px rgba(0, 0, 0, 0.4),
+            0 28px 84px rgba(3, 7, 18, 0.42);
+        }
+
+        .tb-navbar-spacer {
+          height: 60px;
+          width: 100%;
+        }
+
+        .tb-bottom-navbar,
+        .tb-bottom-navbar * {
+          font-family: 'stratumbold', sans-serif !important;
+        }
+
+        .tb-bottom-navbar {
+          position: sticky;
+          top: 0;
+          z-index: 900;
+          width: 100%;
+          height: 60px;
+          background: #060c18;
+          border-top: 1px solid rgba(255, 255, 255, 0.06);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .tb-bottom-navbar.pinned {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          background: rgba(6, 12, 24, 0.88);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .tb-bottom-nav-inner {
+          max-width: 1220px;
+          width: 100%;
+          height: 100%;
+          padding: 0 1.5rem;
+          display: flex;
+          align-items: stretch;
+          justify-content: center;
+          gap: 2.55rem;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .tb-bottom-nav-inner::-webkit-scrollbar {
+          display: none;
+        }
+
+        .tb-bottom-nav-item {
+          position: relative;
+          background: transparent;
+          border: none;
+          color: #cbd5e1;
+          font-family: 'stratumbold', sans-serif !important;
+          font-size: 0.92rem;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          padding: 0 0.35rem;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          white-space: nowrap;
+          transition: color 0.2s ease;
+        }
+        .tb-bottom-nav-item:hover {
+          color: #ffffff;
+        }
+        .tb-bottom-nav-item.active {
+          color: #38bdf8;
+        }
+        .tb-bottom-nav-item::after {
+          content: '';
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 2.5px;
+          background: #38bdf8;
+          transform: scaleX(0);
+          transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .tb-bottom-nav-item.active::after {
+          transform: scaleX(1);
+        }
+
+        .side-drawer-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(2, 6, 15, 0.62);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          z-index: 9998;
+          opacity: 0;
+          visibility: hidden;
+          transition: opacity 0.28s ease, visibility 0.28s ease;
+        }
+        .side-drawer-backdrop.open {
+          opacity: 1;
+          visibility: visible;
+        }
+
+        .compact-side-drawer,
+        .compact-side-drawer * {
+          font-family: 'Regular', sans-serif !important;
+          color: #ffffff !important;
+        }
+
+        .compact-side-drawer {
+          position: fixed;
+          top: 0;
+          right: 0;
+          width: 280px;
+          max-width: 84vw;
+          height: auto;
+          max-height: calc(100svh - 2rem);
+          margin: 1rem;
+          border-radius: 12px;
+          background: rgba(7, 13, 25, 0.96);
+          backdrop-filter: blur(22px);
+          -webkit-backdrop-filter: blur(22px);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          box-shadow: -16px 20px 48px rgba(0, 0, 0, 0.72);
+          z-index: 9999;
+          padding: 1.25rem 1.25rem 1.35rem;
+          display: flex;
+          flex-direction: column;
+          transform: translateX(calc(100% + 2rem));
+          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+          overflow-y: auto;
+        }
+        .compact-side-drawer.open {
+          transform: translateX(0);
+        }
+
+        .drawer-header-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding-bottom: 0.95rem;
+          margin-bottom: 0.65rem;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .drawer-nav-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.3rem;
+        }
+
+        .drawer-nav-link {
+          width: 100%;
+          background: transparent;
+          border: none;
+          border-radius: 8px;
+          padding: 0.68rem 0.75rem;
+          color: #ffffff !important;
+          font-family: 'Regular', sans-serif !important;
+          font-size: 0.86rem;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          text-decoration: none !important;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          transition: background-color 0.18s ease, opacity 0.18s ease;
+        }
+        .drawer-nav-link:hover {
+          background: rgba(255, 255, 255, 0.08);
+        }
+
+        .drawer-link-left {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.68rem;
+          font-family: 'Regular', sans-serif !important;
+          color: #ffffff !important;
         }
 
         .pilot-trigger-btn {
@@ -1773,7 +2257,6 @@ export default function Home() {
           border-bottom: none;
         }
 
-        /* AGENDA CLEAN (SEM BOX ENVOLVENDO O MÊS) + FAIXA DE DEGRADÊ ESTENDIDA AO CENTRO */
         .agenda-month-group {
           margin-bottom: 0.6rem;
         }
@@ -1829,43 +2312,63 @@ export default function Home() {
           z-index: 1;
         }
 
-        .operation-single-box {
-          max-width: 660px;
+        .operation-horizontal-panel {
+          max-width: 1040px;
           width: 100%;
           margin: 0 auto;
           background: #080d19;
           border-radius: 12px;
-          padding: 2.1rem 2.25rem;
+          padding: 1.85rem 2rem;
           display: flex;
           flex-direction: column;
-          gap: 1.25rem;
+          gap: 1.3rem;
           box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
         }
 
-        .op-city-icao-row {
+        .op-header-inline {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 0.75rem;
+          padding-bottom: 0.9rem;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+        }
+
+        .op-fields-horizontal-row {
           display: grid;
-          grid-template-columns: 1fr 145px;
+          grid-template-columns: minmax(190px, 1.35fr) minmax(175px, 1.05fr) minmax(180px, 1.15fr) 150px;
           gap: 0.9rem;
+          align-items: end;
+        }
+
+        .op-actions-horizontal-row {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 1.1rem;
+          padding-top: 0.2rem;
         }
 
         .op-field-label {
           display: block;
-          font-size: 0.72rem;
-          color: #e2e8f0;
+          font-size: 0.71rem;
+          color: #cbd5e1;
           letter-spacing: 0.07em;
           text-transform: uppercase;
-          margin-bottom: 0.45rem;
+          margin-bottom: 0.42rem;
         }
 
         .op-field-input {
           width: 100%;
-          height: 48px;
+          height: 46px;
           background: #040811;
           border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 9px;
-          padding: 0 1rem;
+          padding: 0 0.95rem;
           color: #f8fafc;
-          font-size: 0.93rem;
+          font-size: 0.91rem;
           outline: none;
           transition: border-color 0.2s ease;
         }
@@ -1876,47 +2379,104 @@ export default function Home() {
           color: #475569;
         }
 
-        .op-icao-box {
-          text-align: center;
-          text-transform: uppercase;
-          letter-spacing: 0.1em;
-          border-color: rgba(56, 189, 248, 0.28);
+        .op-searchable-select-wrap {
+          position: relative;
+          width: 100%;
         }
 
-        .op-antispam-container {
+        .op-searchable-input {
+          padding-right: 2.1rem !important;
+        }
+
+        .op-searchable-chevron {
+          position: absolute;
+          right: 0.75rem;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #64748b;
+          pointer-events: none;
+          display: flex;
+          align-items: center;
+        }
+
+        .op-searchable-dropdown {
+          position: absolute;
+          top: calc(100% + 6px);
+          left: 0;
+          right: 0;
+          max-height: 210px;
+          overflow-y: auto;
+          background: #060c18;
+          border: 1px solid rgba(56, 189, 248, 0.25);
+          border-radius: 9px;
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
+          z-index: 60;
+          padding: 0.3rem;
+        }
+
+        .op-searchable-option {
+          width: 100%;
+          background: transparent;
+          border: none;
+          border-radius: 6px;
+          padding: 0.52rem 0.7rem;
+          color: #e2e8f0;
+          font-size: 0.85rem;
+          text-align: left;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 0.85rem;
-          padding: 0.78rem 1rem;
-          background: #060b16;
-          border: 1px solid rgba(255, 255, 255, 0.07);
-          border-radius: 10px;
-          flex-wrap: wrap;
+          gap: 0.5rem;
+          cursor: pointer;
+          transition: background-color 0.15s ease;
+        }
+        .op-searchable-option:hover,
+        .op-searchable-option.selected {
+          background: rgba(56, 189, 248, 0.14);
+          color: #ffffff;
+        }
+
+        .op-date-box {
+          text-align: center;
+          letter-spacing: 0.04em;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .op-antispam-compact {
+          width: fit-content;
+          height: 46px;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.6rem;
+          padding: 0 0.65rem 0 0.95rem;
+          background: #040811;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 9px;
         }
 
         .op-math-badge {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 0.42rem 0.9rem;
-          border-radius: 8px;
+          padding: 0.26rem 0.72rem;
+          border-radius: 7px;
           background: rgba(14, 165, 233, 0.1);
-          border: 1px solid rgba(56, 189, 248, 0.28);
+          border: 1px solid rgba(56, 189, 248, 0.25);
           color: #f8fafc;
-          font-size: 0.95rem;
+          font-size: 0.9rem;
           letter-spacing: 0.04em;
+          white-space: nowrap;
         }
 
         .op-math-input {
-          width: 72px;
-          height: 38px;
-          background: #03060d;
-          border: 1px solid rgba(255, 255, 255, 0.09);
-          border-radius: 8px;
+          width: 60px;
+          height: 32px;
+          background: #080f1d;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 7px;
           text-align: center;
           color: #f8fafc;
-          font-size: 0.95rem;
+          font-size: 0.92rem;
           outline: none;
         }
         .op-math-input:focus {
@@ -1924,35 +2484,241 @@ export default function Home() {
         }
 
         .op-math-refresh {
-          width: 38px;
-          height: 38px;
-          border-radius: 8px;
+          width: 32px;
+          height: 32px;
+          border-radius: 7px;
           background: rgba(255, 255, 255, 0.03);
           border: 1px solid rgba(255, 255, 255, 0.09) !important;
           color: #94a3b8;
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
+        }
+        .op-math-refresh:hover {
+          color: #38bdf8;
+          background: rgba(56, 189, 248, 0.1);
         }
 
         .op-submit-btn {
-          width: 100%;
-          height: 50px;
+          height: 46px;
+          padding: 0 1.9rem;
           border-radius: 9px;
           background: #0369a1;
           color: #ffffff;
-          font-size: 0.84rem;
+          font-size: 0.82rem;
           letter-spacing: 0.08em;
           text-transform: uppercase;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
-          margin-top: 0.25rem;
+          white-space: nowrap;
+          transition: background 0.2s ease;
+        }
+        .op-submit-btn:hover:not(:disabled) {
+          background: #0284c7;
         }
         .op-submit-btn:disabled {
           background: #133654;
           color: rgba(226, 232, 240, 0.45);
           cursor: not-allowed;
+        }
+
+        .requested-places-section {
+          max-width: 1040px;
+          width: 100%;
+          margin: 0.65rem auto 0 auto;
+          display: flex;
+          flex-direction: column;
+          gap: 0.7rem;
+        }
+
+        .requested-places-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          padding: 0 0.15rem;
+        }
+
+        .requested-places-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 0.5rem 0.85rem;
+        }
+
+        .requested-place-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          padding: 0.72rem 1.08rem;
+          border-radius: 8px;
+          min-width: 0;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+        }
+
+        .requested-place-city {
+          color: #f1f5f9;
+          font-size: 0.88rem;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          min-width: 0;
+        }
+
+        .requested-place-status {
+          color: #ffffff !important;
+          font-size: 0.69rem;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+
+        .about-backdrop-stage {
+          position: relative;
+          width: 100%;
+          overflow: hidden;
+          padding: 5.5rem 2rem;
+          margin: 1rem 0;
+          background: #030712;
+        }
+
+        .about-backdrop-image {
+          position: absolute;
+          inset: 0;
+          background-size: cover;
+          background-position: center right;
+          opacity: 0.34;
+          filter: contrast(1.05) saturate(0.95);
+          mask-image: linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0) 0%,
+            rgba(0, 0, 0, 0.85) 18%,
+            rgba(0, 0, 0, 0.85) 82%,
+            rgba(0, 0, 0, 0) 100%
+          );
+          -webkit-mask-image: linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0) 0%,
+            rgba(0, 0, 0, 0.85) 18%,
+            rgba(0, 0, 0, 0.85) 82%,
+            rgba(0, 0, 0, 0) 100%
+          );
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .about-backdrop-vignette {
+          position: absolute;
+          inset: 0;
+          background:
+            linear-gradient(90deg, #030712 0%, rgba(3, 7, 18, 0.88) 46%, rgba(3, 7, 18, 0.42) 100%),
+            linear-gradient(180deg, #030712 0%, rgba(3, 7, 18, 0.12) 22%, rgba(3, 7, 18, 0.12) 78%, #030712 100%);
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .about-backdrop-inner {
+          position: relative;
+          z-index: 2;
+          max-width: 1120px;
+          margin: 0 auto;
+        }
+
+        .about-editorial-layout {
+          display: flex;
+          flex-direction: column;
+          gap: 2.35rem;
+          max-width: 820px;
+        }
+
+        .about-editorial-lead {
+          font-family: "Comum", Arial, sans-serif !important;
+          font-size: clamp(1.48rem, 2.6vw, 2.05rem);
+          line-height: 1.24;
+          color: #ffffff;
+          margin: 0 0 1.25rem 0;
+          letter-spacing: -0.01em;
+        }
+
+        .about-paragraphs-columns {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1.85rem;
+        }
+
+        .about-editorial-text {
+          margin: 0;
+          color: #cbd5e1;
+          font-size: 0.94rem;
+          line-height: 1.78;
+        }
+
+        .about-specs-row {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1.5rem;
+          padding-top: 1.65rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .about-spec-label {
+          display: block;
+          font-size: 0.68rem;
+          color: #38bdf8;
+          text-transform: uppercase;
+          letter-spacing: 0.13em;
+          margin-bottom: 0.35rem;
+        }
+
+        .about-spec-val {
+          display: block;
+          font-family: "Comum", Arial, sans-serif !important;
+          font-size: 1.05rem;
+          color: #f8fafc;
+          line-height: 1.25;
+        }
+
+        .about-spec-sub {
+          display: block;
+          font-size: 0.76rem;
+          color: #94a3b8;
+          margin-top: 0.2rem;
+        }
+
+        .about-editorial-actions {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 1.85rem;
+          margin-top: 0.25rem;
+        }
+
+        .about-link-action {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: transparent;
+          color: #f8fafc;
+          font-size: 0.82rem;
+          letter-spacing: 0.09em;
+          text-transform: uppercase;
+          padding: 0 0 0.35rem 0;
+          border-bottom: 1px solid rgba(56, 189, 248, 0.6) !important;
+          border-radius: 0;
+          cursor: pointer;
+          transition: color 0.2s ease, gap 0.2s ease;
+        }
+        .about-link-action:hover {
+          color: #38bdf8;
+          gap: 0.68rem;
+        }
+
+        .about-link-action.secondary {
+          color: #cbd5e1;
+          border-bottom-color: rgba(148, 163, 184, 0.35) !important;
         }
 
         .youtube-feature-box {
@@ -2082,7 +2848,6 @@ export default function Home() {
           cursor: not-allowed;
         }
 
-        /* MENU DAS SEÇÕES LEVEMENTE AMPLIADO */
         .nb-tab-group {
           display: inline-flex;
           align-items: center;
@@ -2143,15 +2908,18 @@ export default function Home() {
         }
 
         .nb-icon-btn {
-          background: #0f172a;
+          background: rgba(255, 255, 255, 0.08);
           border: none;
-          color: #e2e8f0;
-          width: 38px;
-          height: 38px;
+          color: #ffffff;
+          width: 34px;
+          height: 34px;
           border-radius: 8px;
           display: flex;
           align-items: center;
           justify-content: center;
+        }
+        .nb-icon-btn:hover {
+          background: rgba(255, 255, 255, 0.14);
         }
 
         .nb-inline-btn {
@@ -2595,109 +3363,6 @@ export default function Home() {
           gap: 1.35rem;
         }
 
-        /* SEÇÃO SOBRE EDITORIAL & FOTOGRÁFICA */
-        .about-editorial-grid {
-          display: grid;
-          grid-template-columns: 1fr 1.15fr;
-          gap: 3.5rem;
-          align-items: center;
-          max-width: 1120px;
-          margin: 0 auto;
-        }
-
-        .about-editorial-copy {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-        }
-
-        .about-editorial-lead {
-          font-family: "Comum", Arial, sans-serif !important;
-          font-size: clamp(1.38rem, 2.3vw, 1.82rem);
-          line-height: 1.25;
-          color: #f8fafc;
-          margin: 0 0 1.15rem 0;
-          letter-spacing: -0.01em;
-        }
-
-        .about-editorial-text {
-          margin: 0 0 1rem 0;
-          color: #94a3b8;
-          font-size: 0.95rem;
-          line-height: 1.75;
-        }
-
-        .about-tech-strip {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 1.25rem;
-          width: 100%;
-          margin-top: 1.15rem;
-          padding-top: 1.35rem;
-          border-top: 1px solid rgba(255, 255, 255, 0.07);
-        }
-
-        .about-tech-label {
-          display: block;
-          font-size: 0.68rem;
-          color: #64748b;
-          text-transform: uppercase;
-          letter-spacing: 0.11em;
-          margin-bottom: 0.3rem;
-        }
-
-        .about-tech-val {
-          display: block;
-          font-size: 0.92rem;
-          color: #e2e8f0;
-        }
-
-        .about-editorial-actions {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 1.75rem;
-          margin-top: 1.85rem;
-        }
-
-        .about-link-action {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          background: transparent;
-          color: #f8fafc;
-          font-size: 0.82rem;
-          letter-spacing: 0.09em;
-          text-transform: uppercase;
-          padding: 0 0 0.35rem 0;
-          border-bottom: 1px solid rgba(56, 189, 248, 0.55) !important;
-          border-radius: 0;
-          cursor: pointer;
-        }
-
-        .about-link-action.secondary {
-          color: #94a3b8;
-          border-bottom-color: rgba(148, 163, 184, 0.3) !important;
-        }
-
-        .about-photo-frame {
-          position: relative;
-          width: 100%;
-          aspect-ratio: 16 / 10;
-          border-radius: 10px;
-          overflow: hidden;
-          background: #070d19;
-          box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
-        }
-
-        .about-photo-frame img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
-          display: block;
-        }
-
         .modern-input {
           width: 100%;
           background: rgba(255, 255, 255, 0.05);
@@ -2730,43 +3395,6 @@ export default function Home() {
           contain-intrinsic-size: 1px 650px;
         }
 
-        /* Seletores do Header e Menu Mobile */
-        .desktop-nav { display: flex; align-items: center; gap: 2rem; }
-        .nav-link {
-          color: #ffffff;
-          text-decoration: none;
-          font-weight: 400;
-          font-size: 0.95rem;
-          letter-spacing: 0.02em;
-          cursor: pointer;
-        }
-        .nav-link.active { color: #38bdf8; }
-
-        .mobile-toggle { display: none; background: transparent; border: none; color: #f8fafc; cursor: pointer; }
-        .mobile-menu {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          max-height: 95svh;
-          padding: 5.5rem 2rem 2rem;
-          background: #0b1222;
-          z-index: 99;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 1.4rem;
-          transform: translateY(-100%);
-          transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-          border-radius: 0 0 10px 10px;
-          box-shadow: 0 20px 50px rgba(0,0,0,0.55);
-          overflow-y: auto;
-        }
-        .mobile-menu.open { transform: translateY(0); }
-        .mobile-menu a, .mobile-menu span { color: #f8fafc; font-size: 1.2rem; text-decoration: none; font-weight: 400; cursor: pointer; }
-        .mobile-menu .active { color: #38bdf8; }
-
-        /* Seletores do Footer */
         .footer-wrapper { border-top: 1px solid rgba(255,255,255,0.06); padding: 4rem 2rem 2rem; margin-top: 5rem; background: transparent; }
         .footer-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr; gap: 3rem; max-width: 1200px; margin: 0 auto; }
         .footer-heading { font-size: 1.05rem; color: #fff; margin: 0 0 1.5rem 0; letter-spacing: 0.05em; font-weight: 400; }
@@ -2865,6 +3493,12 @@ export default function Home() {
           .gallery-grid {
             grid-template-columns: repeat(2, 1fr);
           }
+          .about-specs-row {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .op-fields-horizontal-row {
+            grid-template-columns: 1fr 1fr;
+          }
         }
 
         @media (max-width: 900px) {
@@ -2873,27 +3507,31 @@ export default function Home() {
             pointer-events: auto !important;
           }
 
-          .hero-modern-stage {
-            min-height: 72svh;
-            padding: 5.75rem 0 1.25rem;
+          .tb-hero-stage {
+            height: 66svh;
+            min-height: 420px;
           }
-          .hero-bottom-hud {
-            flex-direction: column;
-            align-items: stretch;
-            padding: 0 1.15rem;
+          .tb-hero-topbar {
+            padding: 1.15rem 1.25rem;
+          }
+          .tb-hero-logo {
+            height: 54px;
+          }
+          .tb-top-action-link {
+            display: none;
+          }
+          .tb-bottom-nav-inner {
+            justify-content: flex-start;
+            gap: 1.65rem;
+            padding: 0 1.25rem;
+          }
+
+          .about-backdrop-stage {
+            padding: 3.5rem 1.15rem;
+          }
+          .about-paragraphs-columns {
+            grid-template-columns: 1fr;
             gap: 1.15rem;
-          }
-          .hero-left-column {
-            max-width: 100%;
-          }
-          .hero-stacked-dock {
-            max-width: 100%;
-            margin-bottom: 0;
-            gap: 0.5rem;
-          }
-          .hero-stripes-bar {
-            align-self: center;
-            justify-content: center;
           }
 
           .youtube-feature-bg {
@@ -2904,14 +3542,6 @@ export default function Home() {
           }
           .youtube-feature-content {
             padding: 1.85rem 1.4rem;
-          }
-
-          .about-editorial-grid {
-            grid-template-columns: 1fr;
-            gap: 2rem;
-          }
-          .about-photo-frame {
-            order: -1;
           }
 
           .news-reader-modal {
@@ -2986,8 +3616,6 @@ export default function Home() {
             align-items: flex-start !important;
           }
 
-          .desktop-nav { display: none !important; }
-          .mobile-toggle { display: block !important; }
           .section-container { padding: 2.75rem 1.15rem !important; }
           .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
@@ -3039,21 +3667,33 @@ export default function Home() {
           }
           .news-uniform-grid,
           .gallery-grid,
-          .op-city-icao-row {
+          .op-fields-horizontal-row,
+          .requested-places-grid {
             grid-template-columns: 1fr;
-            gap: 1rem;
+            gap: 0.85rem;
           }
-          .operation-single-box {
+          .about-specs-row {
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+          }
+          .operation-horizontal-panel {
             padding: 1.5rem 1.25rem;
+          }
+          .op-actions-horizontal-row {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          .op-antispam-compact {
+            width: 100%;
+            justify-content: space-between;
+          }
+          .op-submit-btn {
+            width: 100%;
           }
           .agenda-card-fused {
             padding: 0.78rem 1rem;
           }
           .form-two-cols { grid-template-columns: 1fr; }
-          .bf-action-card { height: 48px; padding: 0 1rem; }
-          .bf-action-card-title { font-size: 0.8rem; }
-          .hero-stripe-btn { width: 28px; }
-          .hero-stripe-btn.active { width: 66px; }
           .nb-tab-group {
             width: 100%;
             justify-content: center;
@@ -3128,21 +3768,80 @@ export default function Home() {
         </div>
       )}
 
-      <Header
-        activeSection={activeSection}
-        alistamentoAberto={alistamentoAberto}
-        solicitacaoAberta={solicitacaoAberta}
-        onOpenAlistamento={() => setIsFormModalOpen(true)}
-        onOpenDemo={openAgendaSolicitacao}
-        hasLive={true}
-        hasNoticias={hasNoticias}
+      <div
+        className={`side-drawer-backdrop ${sideDrawerOpen ? 'open' : ''}`}
+        onClick={() => setSideDrawerOpen(false)}
       />
+
+      <aside className={`compact-side-drawer noselect ${sideDrawerOpen ? 'open' : ''}`} aria-label="Menu externo">
+        <div className="drawer-header-row">
+          <img src={logoImage} alt="EDAFS" style={{ height: '34px', width: 'auto' }} />
+          <button
+            type="button"
+            onClick={() => setSideDrawerOpen(false)}
+            className="nb-icon-btn"
+            aria-label="Fechar menu"
+          >
+            <X size={17} color="#ffffff" />
+          </button>
+        </div>
+
+        <div className="drawer-nav-list">
+          <button
+            type="button"
+            className="drawer-nav-link"
+            onClick={() => { setSideDrawerOpen(false); navigate('/a29'); }}
+          >
+            <span className="drawer-link-left">
+              <Plane size={15} color="#ffffff" /> A-29 SUPER TUCANO
+            </span>
+            <ArrowRight size={14} color="#ffffff" />
+          </button>
+
+          <a
+            href={YOUTUBE_CHANNEL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="drawer-nav-link"
+            onClick={() => setSideDrawerOpen(false)}
+          >
+            <span className="drawer-link-left">
+              <YouTubeSvg size={15} /> YouTube
+            </span>
+            <ExternalLink size={13} color="#ffffff" />
+          </a>
+
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="drawer-nav-link"
+            onClick={() => setSideDrawerOpen(false)}
+          >
+            <span className="drawer-link-left">
+              <InstagramSvg /> Instagram
+            </span>
+            <ExternalLink size={13} color="#ffffff" />
+          </a>
+
+          <a
+            href={CONTACT_EMAIL}
+            className="drawer-nav-link"
+            onClick={() => setSideDrawerOpen(false)}
+          >
+            <span className="drawer-link-left">
+              <Mail size={15} color="#ffffff" /> E-mail
+            </span>
+            <ExternalLink size={13} color="#ffffff" />
+          </a>
+        </div>
+      </aside>
 
       <div className={`splash-screen ${!isAppLoading ? 'hidden' : ''}`}>
         <img
           src={logoImage}
           alt="EDAFS"
-          style={{ width: '148px', height: 'auto' }}
+          style={{ width: '168px', height: 'auto' }}
         />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
           <div style={{ width: '210px', height: '4px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '4px', overflow: 'hidden' }}>
@@ -3161,10 +3860,10 @@ export default function Home() {
         </div>
       </div>
 
-      <section className="hero-modern-stage">
+      <section ref={heroStageRef} className="tb-hero-stage">
         {heroSlides.map((slideImg, index) => (
           <div
-            key={index}
+            key={`${slideImg}-${index}`}
             className={`hero-slide-layer ${heroSlideIndex === index ? 'active' : ''}`}
             style={{
               backgroundImage: `url(${slideImg})`,
@@ -3173,59 +3872,109 @@ export default function Home() {
           />
         ))}
 
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(180deg, rgba(3, 7, 18, 0.14) 0%, rgba(3, 7, 18, 0) 18%, rgba(3, 7, 18, 0) 78%, rgba(3, 7, 18, 0.72) 93%, #030712 100%)',
-            pointerEvents: 'none',
-            zIndex: 1,
-          }}
-        />
+        <div className="tb-hero-vignette" />
 
-        <div className="hero-bottom-hud">
-          <div className="hero-left-column">
-            <div className="hero-stacked-dock">
-              {hasNoticias && (
-                <div className="bf-action-card card-green" onClick={() => scrollToSection('noticias')}>
-                  <span className="bf-action-card-title">Notícias</span>
-                  <Newspaper size={20} color="#10b981" strokeWidth={2} className="bf-card-icon" />
-                </div>
-              )}
-
-              {solicitacaoAberta && (
-                <div className="bf-action-card card-blue" onClick={openAgendaSolicitacao}>
-                  <span className="bf-action-card-title">Solicitar Demonstração</span>
-                  <SquareFilledPlusIcon size={20} color="#38bdf8" cutColor="#082038" />
-                </div>
-              )}
-
-              <div className="bf-action-card card-yellow" onClick={() => scrollToSection('agenda')}>
-                <span className="bf-action-card-title">Agenda Oficial</span>
-                <Calendar size={20} color="#eab308" strokeWidth={2} className="bf-card-icon" />
-              </div>
-            </div>
+        <div className="tb-hero-topbar">
+          <div
+            onClick={scrollToTop}
+            style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+          >
+            <img src={logoImage} alt="EDAFS" className="tb-hero-logo" />
           </div>
 
-          <div className="hero-stripes-bar" aria-label="Selecionar imagem de destaque">
-            {heroSlides.map((_, idx) => {
-              const isActive = heroSlideIndex === idx;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setHeroSlideIndex(idx)}
-                  className={`hero-stripe-btn ${isActive ? 'active' : ''}`}
-                  aria-label={`Slide ${idx + 1}`}
-                >
-                  {isActive && <span key={`fill-${heroSlideIndex}`} className="hero-stripe-fill" />}
-                </button>
-              );
-            })}
+          <div className="tb-hero-top-actions">
+            {alistamentoAberto && (
+              <button type="button" className="tb-top-action-link" onClick={() => setIsFormModalOpen(true)}>
+                Aliste-se
+              </button>
+            )}
+            <button
+              type="button"
+              className="tb-menu-trigger"
+              onClick={() => setSideDrawerOpen(true)}
+              aria-label="Abrir menu lateral"
+            >
+              <Menu size={25} />
+            </button>
           </div>
         </div>
+
+        <div className="tb-hero-center noselect">
+          <span className="tb-hero-overline">Esquadrilha da Fumaça Virtual</span>
+          <h1 className="tb-hero-title">EDAFS</h1>
+        </div>
       </section>
+
+      {isNavPinned && <div className="tb-navbar-spacer" aria-hidden="true" />}
+      <nav className={`tb-bottom-navbar noselect ${isNavPinned ? 'pinned' : ''}`} aria-label="Navegação principal">
+        <div className="tb-bottom-nav-inner">
+          
+
+          <button
+            type="button"
+            className={`tb-bottom-nav-item ${activeSection === 'pilotos' ? 'active' : ''}`}
+            onClick={() => scrollToSection('pilotos')}
+          >
+            Fumaceiros
+          </button>
+
+          <button
+            type="button"
+            className={`tb-bottom-nav-item ${activeSection === 'agenda' ? 'active' : ''}`}
+            onClick={() => scrollToSection('agenda')}
+          >
+            Agenda
+          </button>
+
+          {hasNoticias && (
+            <button
+              type="button"
+              className={`tb-bottom-nav-item ${activeSection === 'noticias' ? 'active' : ''}`}
+              onClick={() => scrollToSection('noticias')}
+            >
+              Notícias
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={`tb-bottom-nav-item ${activeSection === 'sobre' ? 'active' : ''}`}
+            onClick={() => scrollToSection('sobre')}
+          >
+            O Esquadrão
+          </button>
+
+          {(hasVideos || hasGaleria) && (
+            <button
+              type="button"
+              className={`tb-bottom-nav-item ${activeSection === 'midias' ? 'active' : ''}`}
+              onClick={() => scrollToSection('midias')}
+            >
+              Mídias
+            </button>
+          )}
+
+          {solicitacaoAberta && (
+            <button
+              type="button"
+              className="tb-bottom-nav-item"
+              onClick={openAgendaSolicitacao}
+            >
+              Solicitar Demonstração
+            </button>
+          )}
+
+          {alistamentoAberto && (
+            <button
+              type="button"
+              className="tb-bottom-nav-item"
+              onClick={() => setIsFormModalOpen(true)}
+            >
+              Aliste-se
+            </button>
+          )}
+        </div>
+      </nav>
 
       <div style={{ position: 'relative', background: 'transparent' }}>
         <section id="pilotos" className="section-container">
@@ -3307,14 +4056,9 @@ export default function Home() {
                                 {pos}
                               </span>
 
-                              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                                <span style={{ fontSize: '0.94rem', color: '#f8fafc', letterSpacing: '0.03em' }}>
-                                  {role}
-                                </span>
-                                <span style={{ fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '2px' }}>
-                                  Fumaça #{pos} {pilotosInPos.length > 1 ? `• ${pilotosInPos.length} pilotos` : ''}
-                                </span>
-                              </div>
+                              <span style={{ fontSize: '0.98rem', color: '#f8fafc', letterSpacing: '0.03em' }}>
+                                {role}
+                              </span>
                             </div>
                           </div>
 
@@ -3406,122 +4150,238 @@ export default function Home() {
           <div className="reveal-on-scroll" style={{ maxWidth: '1120px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div key={`agenda-${agendaTab}-${safeAgendaPage}`} className="tab-smooth-view" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               {agendaTab === 'solicitar' ? (
-                demoAlreadyRequested ? (
-                  <div className="glass-panel" style={{ padding: '2.6rem 1.75rem', maxWidth: '660px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.85rem' }}>
-                    <CheckCircle2 size={38} color="#10b981" />
-                    <h3 className="section-title-comum" style={{ margin: 0, fontSize: '1.35rem', color: '#f8fafc' }}>
-                      Solicitação Já Enviada
-                    </h3>
-                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.92rem', maxWidth: '500px', lineHeight: 1.65 }}>
-                      Já existe uma solicitação de demonstração registrada por este dispositivo. Nossa equipe analisará a disponibilidade da data e do aeródromo informado.
-                    </p>
-                    {demoCachedInfo && (
-                      <div style={{ marginTop: '0.35rem', padding: '0.6rem 1.15rem', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.04)', fontSize: '0.82rem', color: '#cbd5e1', display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                        <Lock size={13} color="#38bdf8" />
-                        <span>{demoCachedInfo.cidade}</span>
-                        {demoCachedInfo.icao && <span style={{ color: '#38bdf8' }}>• {demoCachedInfo.icao}</span>}
-                        {demoCachedInfo.data && <span>• {demoCachedInfo.data}</span>}
+                <>
+                  {demoAlreadyRequested ? (
+                    <div className="glass-panel" style={{ padding: '2rem 1.85rem', maxWidth: '1040px', width: '100%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.25rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 320px' }}>
+                        <CheckCircle2 size={34} color="#10b981" style={{ flexShrink: 0 }} />
+                        <div>
+                          <h3 className="section-title-comum" style={{ margin: '0 0 0.25rem 0', fontSize: '1.28rem', color: '#f8fafc' }}>
+                            Solicitação Já Enviada
+                          </h3>
+                          <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.55 }}>
+                            Já existe uma solicitação de demonstração registrada por este dispositivo. Nossa equipe analisará a disponibilidade da data e do aeroporto de apoio informado.
+                          </p>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmitDemoRequest} className="operation-single-box">
-                    <div>
-                      <h3 className="section-title-comum" style={{ margin: '0 0 0.4rem 0', fontSize: '1.48rem', color: '#ffffff' }}>
-                        Dados da Operação
-                      </h3>
-                      <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.55 }}>
-                        Informe a localidade do evento, o aeródromo de apoio e a data pretendida.
-                      </p>
+                      {demoCachedInfo && (
+                        <div style={{ padding: '0.6rem 1.15rem', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.04)', fontSize: '0.83rem', color: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                          <Lock size={13} color="#38bdf8" />
+                          <span>{demoCachedInfo.cidade}</span>
+                        </div>
+                      )}
                     </div>
-
-                    <div className="op-city-icao-row">
-                      <div>
-                        <label className="op-field-label">CIDADE OU EVENTO *</label>
-                        <input
-                          required
-                          type="text"
-                          maxLength={75}
-                          className="op-field-input"
-                          placeholder="Ex: Rio de Janeiro - RJ"
-                          value={demoCidadeEvento}
-                          onChange={(e) => setDemoCidadeEvento(e.target.value)}
-                        />
+                  ) : (
+                    <form onSubmit={handleSubmitDemoRequest} className="operation-horizontal-panel">
+                      <div className="op-header-inline">
+                        <h3 className="section-title-comum" style={{ margin: 0, fontSize: '1.38rem', color: '#ffffff' }}>
+                          Dados da Operação
+                        </h3>
+                        <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.86rem' }}>
+                          Preencha todos os campos obrigatórios abaixo para solicitar uma demonstração.
+                        </p>
                       </div>
 
-                      <div>
-                        <label className="op-field-label" style={{ color: '#38bdf8' }}>ICAO *</label>
-                        <input
-                          required
-                          type="text"
-                          maxLength={4}
-                          className="op-field-input op-icao-box"
-                          placeholder="SBRJ"
-                          value={demoIcao}
-                          onChange={(e) => setDemoIcao(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4))}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="op-field-label">DATA DESEJADA *</label>
-                      <input
-                        required
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={10}
-                        className="op-field-input"
-                        placeholder="DD/MM/AAAA"
-                        value={demoDataDesejada}
-                        onChange={(e) => setDemoDataDesejada(formatDateMaskBR(e.target.value))}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="op-field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <ShieldAlert size={13} color="#38bdf8" /> VERIFICAÇÃO ANTI-SPAM *
-                      </label>
-                      <div className="op-antispam-container">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                          <span style={{ fontSize: '0.86rem', color: '#94a3b8' }}>Quanto é</span>
-                          <span className="op-math-badge">
-                            {mathChallenge.a} + {mathChallenge.b} =
-                          </span>
+                      <div className="op-fields-horizontal-row">
+                        <div>
+                          <label className="op-field-label">CIDADE *</label>
+                          <input
+                            required
+                            type="text"
+                            maxLength={65}
+                            className="op-field-input"
+                            placeholder="Ex: Ribeirão Preto"
+                            value={demoCidade}
+                            onChange={(e) => setDemoCidade(e.target.value)}
+                          />
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto' }}>
+                        <div ref={estadoBoxRef}>
+                          <label className="op-field-label">ESTADO *</label>
+                          <div className="op-searchable-select-wrap">
+                            <input
+                              required
+                              type="text"
+                              autoComplete="off"
+                              className="op-field-input op-searchable-input"
+                              placeholder="Digite ou selecione"
+                              value={demoEstadoQuery}
+                              onFocus={() => setEstadoDropdownOpen(true)}
+                              onChange={handleEstadoInputChange}
+                              onBlur={handleEstadoInputBlur}
+                            />
+                            <span className="op-searchable-chevron">
+                              <ChevronDown size={15} />
+                            </span>
+
+                            {estadoDropdownOpen && (
+                              <div className="op-searchable-dropdown">
+                                {filteredEstadosOptions.length > 0 ? (
+                                  filteredEstadosOptions.map((est) => (
+                                    <button
+                                      key={est.uf}
+                                      type="button"
+                                      className={`op-searchable-option ${demoEstadoUf === est.uf ? 'selected' : ''}`}
+                                      onMouseDown={(ev) => {
+                                        ev.preventDefault();
+                                        handleSelectEstadoOption(est.uf, est.nome);
+                                      }}
+                                    >
+                                      <span>{est.nome}</span>
+                                      <span style={{ color: '#38bdf8', fontSize: '0.78rem', letterSpacing: '0.08em' }}>{est.uf}</span>
+                                    </button>
+                                  ))
+                                ) : (
+                                  <div style={{ padding: '0.55rem 0.7rem', color: '#64748b', fontSize: '0.82rem' }}>
+                                    Nenhum estado encontrado
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="op-field-label">AEROPORTO DE APOIO *</label>
+                          <input
+                            required
+                            type="text"
+                            maxLength={50}
+                            className="op-field-input"
+                            placeholder="Ex: SBRP / Leite Lopes"
+                            value={demoAeroportoApoio}
+                            onChange={(e) => setDemoAeroportoApoio(e.target.value)}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="op-field-label">DATA DESEJADA *</label>
                           <input
                             required
                             type="text"
                             inputMode="numeric"
-                            maxLength={3}
-                            placeholder="?"
-                            value={mathAnswer}
-                            onChange={(e) => setMathAnswer(e.target.value.replace(/\D/g, ''))}
-                            className="op-math-input"
+                            maxLength={10}
+                            className="op-field-input op-date-box"
+                            placeholder="DD/MM/AAAA"
+                            value={demoDataDesejada}
+                            onChange={(e) => setDemoDataDesejada(formatDateMaskBR(e.target.value))}
                           />
-                          <button
-                            type="button"
-                            onClick={refreshMathCaptcha}
-                            className="op-math-refresh"
-                            aria-label="Novo cálculo"
-                            title="Novo cálculo"
-                          >
-                            <RefreshCw size={14} />
-                          </button>
                         </div>
                       </div>
-                    </div>
 
-                    <button
-                      type="submit"
-                      disabled={isSubmittingDemo || !isDemoFormReady}
-                      className="op-submit-btn"
-                    >
-                      {isSubmittingDemo ? 'ENVIANDO...' : 'ENVIAR SOLICITAÇÃO'}
-                    </button>
-                  </form>
-                )
+                      <div className="op-actions-horizontal-row">
+                        <div>
+                          <label className="op-field-label">
+                            VERIFICAÇÃO ANTI-SPAM *
+                          </label>
+                          <div className="op-antispam-compact">
+                            <span style={{ fontSize: '0.84rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>Quanto é</span>
+                            <span className="op-math-badge">
+                              {mathChallenge.a} + {mathChallenge.b} =
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={3}
+                              placeholder="?"
+                              value={mathAnswer}
+                              onChange={(e) => setMathAnswer(e.target.value.replace(/\D/g, ''))}
+                              className="op-math-input"
+                            />
+                            <button
+                              type="button"
+                              onClick={refreshMathCaptcha}
+                              className="op-math-refresh"
+                              aria-label="Novo cálculo"
+                              title="Novo cálculo"
+                            >
+                              <RefreshCw size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={isSubmittingDemo || !isDemoFormReady}
+                          className="op-submit-btn"
+                        >
+                          {isSubmittingDemo ? 'ENVIANDO...' : 'ENVIAR SOLICITAÇÃO'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {dbSolicitacoes.length > 0 && (
+                    <div className="requested-places-section">
+                      <div className="requested-places-header">
+                        <span style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.13em' }}>
+                          Locais já solicitados ({dbSolicitacoes.length})
+                        </span>
+
+                        {totalSolicitacoesPages > 1 && (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                            <button
+                              type="button"
+                              className="nb-btn-secondary"
+                              style={{ padding: '0.32rem 0.68rem', fontSize: '0.7rem' }}
+                              disabled={safeSolicitacoesPage === 1}
+                              onClick={() => setSolicitacoesPage(p => Math.max(1, p - 1))}
+                              aria-label="Página anterior de locais solicitados"
+                            >
+                              <ChevronLeft size={13} />
+                            </button>
+                            <span style={{ fontSize: '0.72rem', color: '#94a3b8', letterSpacing: '0.08em' }}>
+                              {safeSolicitacoesPage} / {totalSolicitacoesPages}
+                            </span>
+                            <button
+                              type="button"
+                              className="nb-btn-secondary"
+                              style={{ padding: '0.32rem 0.68rem', fontSize: '0.7rem' }}
+                              disabled={safeSolicitacoesPage === totalSolicitacoesPages}
+                              onClick={() => setSolicitacoesPage(p => Math.min(totalSolicitacoesPages, p + 1))}
+                              aria-label="Próxima página de locais solicitados"
+                            >
+                              <ChevronRight size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="requested-places-grid">
+                        {currentSolicitacoes.map((req, idx) => {
+                          const normReqStatus = (req.status || '').trim().toLowerCase();
+                          let reqAccent = '#eab308';
+                          let reqBg = 'linear-gradient(90deg, #080d19 0%, #080d19 72%, rgba(234, 179, 8, 0.04) 88%, rgba(234, 179, 8, 0.14) 100%)';
+
+                          if (normReqStatus === 'confirmado' || normReqStatus === 'aprovado') {
+                            reqAccent = '#10b981';
+                            reqBg = 'linear-gradient(90deg, #080d19 0%, #080d19 72%, rgba(16, 185, 129, 0.04) 88%, rgba(16, 185, 129, 0.15) 100%)';
+                          } else if (normReqStatus === 'cancelado' || normReqStatus === 'recusado') {
+                            reqAccent = '#ef4444';
+                            reqBg = 'linear-gradient(90deg, #080d19 0%, #080d19 72%, rgba(239, 68, 68, 0.04) 88%, rgba(239, 68, 68, 0.15) 100%)';
+                          }
+
+                          return (
+                            <div
+                              key={req.id || idx}
+                              className="requested-place-item"
+                              style={{
+                                background: reqBg,
+                                borderLeft: `2px solid ${reqAccent}`,
+                              }}
+                            >
+                              <span className="requested-place-city">{req.cidade}</span>
+                              <span className="requested-place-status">
+                                {formatSolicitacaoStatusLabel(req.status)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
               ) : Object.keys(groupedAgenda).length > 0 ? (
                 Object.keys(groupedAgenda).map(month => {
                   const itemsInMonth = groupedAgenda[month];
@@ -3568,23 +4428,23 @@ export default function Home() {
                           {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
                             const normalizedStatus = (dem.status || '').trim().toLowerCase();
                             let accentColor = '#eab308';
-                            let barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(234, 179, 8, 0.08) 68%, rgba(234, 179, 8, 0.22) 100%)';
+                            let barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(234, 179, 8, 0.06) 85%, rgba(234, 179, 8, 0.2) 100%)';
                             let tagTextColor = '#fde047';
                             let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
 
                             if (normalizedStatus === 'confirmado') {
                               accentColor = '#10b981';
-                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(16, 185, 129, 0.08) 68%, rgba(16, 185, 129, 0.24) 100%)';
+                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(16, 185, 129, 0.06) 85%, rgba(16, 185, 129, 0.22) 100%)';
                               tagTextColor = '#34d399';
                             } else if (normalizedStatus === 'cancelado') {
                               accentColor = '#ef4444';
-                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(239, 68, 68, 0.08) 68%, rgba(239, 68, 68, 0.24) 100%)';
+                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(239, 68, 68, 0.06) 85%, rgba(239, 68, 68, 0.22) 100%)';
                               tagTextColor = '#f87171';
                             }
 
                             if (agendaTab === 'historico') {
                               accentColor = '#475569';
-                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 38%, rgba(71, 85, 105, 0.09) 68%, rgba(71, 85, 105, 0.25) 100%)';
+                              barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(71, 85, 105, 0.07) 85%, rgba(71, 85, 105, 0.22) 100%)';
                               tagTextColor = '#94a3b8';
                               statusLabel = 'REALIZADO';
                             }
@@ -3782,63 +4642,56 @@ export default function Home() {
         </div>
       )}
 
-      {/* SEÇÃO SOBRE EDITORIAL & FOTOGRÁFICA */}
-      <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>
-        <section id="sobre" className="section-container">
+      <section id="sobre" className="about-backdrop-stage">
+        <div
+          className="about-backdrop-image"
+          style={{ backgroundImage: `url(${site3Png})` }}
+          aria-hidden="true"
+        />
+        <div className="about-backdrop-vignette" aria-hidden="true" />
+
+        <div className="about-backdrop-inner">
           <SectionHeaderEditorial
             title="Sobre o Esquadrão."
-            subtitle="Voo de formação e acrobacia aérea no Microsoft Flight Simulator."
+            subtitle="Doutrina de voo em formação e demonstração aérea virtual no Microsoft Flight Simulator 2024."
           />
 
-          <div className="reveal-on-scroll about-editorial-grid">
-            <div className="about-editorial-copy">
-              <h2 className="about-editorial-lead">
-                Sete aeronaves, um objetivo: representar o Brasil nos céus virtuais do Brasil e do mundo.
-              </h2>
+          <div className="reveal-on-scroll about-editorial-layout">
+            <div>
+              <h3 className="about-editorial-lead">
+                Precisão, disciplina de ala e paixão pela aviação militar brasileira traduzidas em cada apresentação.
+              </h3>
 
-              <p className="about-editorial-text">
-                O EDAFS reúne pilotos virtuais dedicados ao voo acrobático em formação cerrada. Nossas apresentações seguem procedimentos reais de briefing, separação visual e fraseologia padronizada do início da decolagem ao pouso.
-              </p>
+              <div className="about-paragraphs-columns">
+                <p className="about-editorial-text">
+                  O EDAFS nasceu com a proposta de reproduzir com fidelidade técnica a rotina e o espetáculo do Esquadrão de Demonstração Aérea no ambiente virtual. Cada exibição envolve planejamento meteorológico, briefing detalhado, fonia padronizada e referências visuais rigorosas do acionamento ao corte dos motores.
+                </p>
 
-              <p className="about-editorial-text" style={{ marginBottom: 0 }}>
-                Operamos o Embraer A-29B Super Tucano desenvolvido pela RPSIMULATIONS no Microsoft Flight Simulator 2024, levando demonstrações ao vivo para eventos e encontros da comunidade.
-              </p>
-
-              <div className="about-tech-strip">
-                <div>
-                  <span className="about-tech-label">Aeronave</span>
-                  <span className="about-tech-val">A-29B Super Tucano</span>
-                </div>
-                <div>
-                  <span className="about-tech-label">Plataforma</span>
-                  <span className="about-tech-val">MSFS 2024</span>
-                </div>
-              </div>
-
-              <div className="about-editorial-actions">
-                <button type="button" className="about-link-action" onClick={() => navigate('/a29')}>
-                  Conhecer a aeronave <ArrowRight size={15} />
-                </button>
-
-                {alistamentoAberto && (
-                  <button type="button" className="about-link-action secondary" onClick={() => setIsFormModalOpen(true)}>
-                    Inscrições abertas <ArrowRight size={15} />
-                  </button>
-                )}
+                <p className="about-editorial-text">
+                  Após consolidar sua trajetória inicial com dezenas de apresentações na era T-27 Tucano, o esquadrão opera atualmente sete aeronaves Embraer A-29B Super Tucano desenvolvidas pela RPSIMULATIONS, participando ao vivo de eventos, festivais aéreos virtuais e transmissões para toda a comunidade.
+                </p>
               </div>
             </div>
+            <div className="about-editorial-actions">
+              <button type="button" className="about-link-action" onClick={() => navigate('/a29')}>
+                Conhecer o A-29B Super Tucano <ArrowRight size={15} />
+              </button>
 
-            <div className="about-photo-frame">
-              <img
-                src={site2Png}
-                alt="Formação A-29B Super Tucano EDAFS"
-                loading="lazy"
-                decoding="async"
-              />
+              {solicitacaoAberta && (
+                <button type="button" className="about-link-action secondary" onClick={openAgendaSolicitacao}>
+                  Agenda e Solicitações <ArrowRight size={15} />
+                </button>
+              )}
+
+              {alistamentoAberto && (
+                <button type="button" className="about-link-action secondary" onClick={() => setIsFormModalOpen(true)}>
+                  Inscrições abertas <ArrowRight size={15} />
+                </button>
+              )}
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
       {(hasVideos || hasGaleria) && (
         <div style={{ position: 'relative', overflow: 'hidden', background: 'transparent' }}>

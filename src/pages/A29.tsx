@@ -1,10 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
-import { GitCommit, Calendar, CheckCircle2, RefreshCw, Shield, Gauge, Cpu, Flame, Lock, Globe } from 'lucide-react';
+import { Shield, Gauge, Cpu, Flame, Globe } from 'lucide-react';
 
 import '../App.css';
 
@@ -16,14 +14,7 @@ import socialCoverImg from '../images/1.jpg';
 
 const RP_DISCORD_URL = "https://discord.gg/nFkEd8vpHs";
 const PAGE_TITLE = "RPSIMULATIONS | A-29";
-const PAGE_DESCRIPTION = "Conheça o A-29 Super Tucano oficial da RPSIMULATIONS para Microsoft Flight Simulator 2020 e 2024. Aviônica completa, modelo de voo avançado, especificações e notas de atualização.";
-
-interface ReleaseData {
-  version: string;
-  releaseDate: string;
-  patchNotes: string[];
-  updatedAt?: string;
-}
+const PAGE_DESCRIPTION = "Conheça o A-29 Super Tucano oficial da RPSIMULATIONS para Microsoft Flight Simulator 2020 e 2024. Aviônica completa, modelo de voo avançado e especificações técnicas.";
 
 const DiscordIcon = () => (
   <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -33,12 +24,6 @@ const DiscordIcon = () => (
 
 export default function A29Page() {
   const navigate = useNavigate();
-  const [release, setRelease] = useState<ReleaseData>({
-    version: "v1.0.0",
-    releaseDate: "--/--/----",
-    patchNotes: [],
-  });
-  const [loadingRelease, setLoadingRelease] = useState(true);
 
   useEffect(() => {
     document.title = PAGE_TITLE;
@@ -113,27 +98,6 @@ export default function A29Page() {
       }
     });
 
-    const unsubA29 = onSnapshot(
-      doc(db, 'config', 'a29'),
-      (docSnap) => {
-        if (docSnap.exists()) {
-          const d = docSnap.data();
-          setRelease({
-            version: typeof d.version === 'string' && d.version.trim() ? d.version.trim() : "v1.0.0",
-            releaseDate: typeof d.releaseDate === 'string' && d.releaseDate.trim() ? d.releaseDate.trim() : "--/--/----",
-            patchNotes: Array.isArray(d.patchNotes)
-              ? d.patchNotes.map((n: unknown) => String(n).trim()).filter(Boolean)
-              : [],
-            updatedAt: d.updatedAt || undefined,
-          });
-        }
-        setLoadingRelease(false);
-      },
-      () => {
-        setLoadingRelease(false);
-      }
-    );
-
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -147,24 +111,9 @@ export default function A29Page() {
     elements.forEach((el) => observer.observe(el));
 
     return () => {
-      unsubA29();
       observer.disconnect();
     };
   }, []);
-
-  const formatSyncTime = (iso?: string) => {
-    if (!iso) return null;
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return null;
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  };
-
-  const roadmapItems = [
-    { code: 'PRJ // 01', status: 'progress' },
-    { code: 'PRJ // 02', status: 'classified' },
-    { code: 'PRJ // 03', status: 'classified' },
-    { code: 'PRJ // 04', status: 'classified' },
-  ];
 
   return (
     <main id="top" className="a29-page-root">
@@ -264,21 +213,6 @@ export default function A29Page() {
           white-space: nowrap;
         }
 
-        .accent-blue-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.48rem;
-          background-color: #0284c7;
-          border: 1px solid #38bdf8;
-          color: #ffffff;
-          padding: 0.46rem 1.05rem;
-          border-radius: 999px;
-          font-family: 'Comum', system-ui, sans-serif;
-          font-weight: 600;
-          font-size: 0.86rem;
-          letter-spacing: 0.06em;
-        }
-
         .subtle-divider-line {
           width: 100%;
           max-width: 460px;
@@ -331,55 +265,6 @@ export default function A29Page() {
           font-weight: 400;
         }
 
-        .patch-panel {
-          background: rgba(14, 17, 24, 0.88);
-          border: 1px solid rgba(56, 189, 248, 0.18);
-          border-radius: 20px;
-          padding: 2.4rem;
-          box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
-        }
-        .patch-top {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 1.25rem;
-          padding-bottom: 1.4rem;
-          margin-bottom: 1.6rem;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        }
-        .patch-notes-grid {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 0.7rem;
-        }
-        .patch-note-row {
-          display: flex;
-          align-items: flex-start;
-          gap: 0.85rem;
-          background: rgba(0, 0, 0, 0.32);
-          border: 1px solid rgba(255, 255, 255, 0.05);
-          padding: 0.9rem 1.15rem;
-          border-radius: 11px;
-          color: #d1d5db;
-          font-size: 0.94rem;
-          font-weight: 400;
-          line-height: 1.55;
-        }
-        .empty-patch-box {
-          padding: 2.2rem 1.5rem;
-          text-align: center;
-          background: rgba(0, 0, 0, 0.28);
-          border: 1px dashed rgba(255, 255, 255, 0.1);
-          border-radius: 12px;
-          color: #8b95a5;
-          font-size: 0.94rem;
-          letter-spacing: 0.02em;
-        }
-
         .features-bento {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
@@ -410,82 +295,6 @@ export default function A29Page() {
           align-items: center;
           justify-content: center;
           margin-bottom: 0.3rem;
-        }
-
-        .roadmap-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 1.15rem;
-        }
-        .classified-card {
-          position: relative;
-          background:
-            repeating-linear-gradient(
-              -45deg,
-              rgba(255, 255, 255, 0.015),
-              rgba(255, 255, 255, 0.015) 10px,
-              transparent 10px,
-              transparent 20px
-            ),
-            rgba(12, 15, 22, 0.9);
-          border: 1px solid rgba(255, 255, 255, 0.09);
-          border-radius: 16px;
-          padding: 1.75rem 1.4rem;
-          min-height: 170px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          overflow: hidden;
-          transition: border-color 0.25s ease, transform 0.25s ease;
-        }
-        .classified-card.active-progress {
-          border-color: rgba(14, 165, 233, 0.5);
-          box-shadow: 0 14px 36px rgba(14, 165, 233, 0.14);
-        }
-        .classified-stamp {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          font-family: 'Comum', system-ui, sans-serif;
-          font-size: 0.72rem;
-          letter-spacing: 0.16em;
-          text-transform: uppercase;
-          color: #64748b;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          background: rgba(0, 0, 0, 0.4);
-          padding: 0.3rem 0.65rem;
-          border-radius: 6px;
-          width: fit-content;
-        }
-        .redacted-bar {
-          height: 8px;
-          border-radius: 4px;
-          background: rgba(255, 255, 255, 0.07);
-          width: 75%;
-          margin-top: 0.45rem;
-        }
-
-        @keyframes pulseBlink {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.25; }
-        }
-        .blink-progress {
-          animation: pulseBlink 1.35s ease-in-out infinite;
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          color: #38bdf8;
-          font-family: 'Comum', system-ui, sans-serif;
-          font-size: 0.95rem;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-        }
-        .blink-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #0ea5e9;
-          box-shadow: 0 0 12px #0ea5e9;
         }
 
         .specs-showcase {
@@ -599,20 +408,15 @@ export default function A29Page() {
           background: rgba(14, 165, 233, 0.08);
         }
 
-        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .spin-icon { animation: spinSlow 1.2s linear infinite; }
-
         @media (max-width: 960px) {
-          .stats-grid, .roadmap-grid { grid-template-columns: repeat(2, 1fr); }
+          .stats-grid { grid-template-columns: repeat(2, 1fr); }
           .features-bento, .specs-showcase { grid-template-columns: 1fr; gap: 2rem; }
           .specs-showcase { padding: 2rem 1.5rem; }
           .hero-actions { flex-direction: column; width: 100%; }
           .hero-actions a, .hero-actions button { width: 100%; }
-          .patch-panel { padding: 1.6rem; }
         }
 
         @media (max-width: 560px) {
-          .roadmap-grid { grid-template-columns: 1fr; }
           .hero-title-metallic { white-space: normal; }
         }
       `}</style>
@@ -675,8 +479,8 @@ export default function A29Page() {
             <a href={RP_DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn-primary-blue">
               <DiscordIcon /> Discord Oficial
             </a>
-            <a href="#atualizacoes" className="btn-secondary-outline">
-              Notas da Versão
+            <a href="#ficha" className="btn-secondary-outline">
+              Ficha Técnica
             </a>
           </div>
         </div>
@@ -700,51 +504,6 @@ export default function A29Page() {
             <span className="stat-number">35.000 FT</span>
             <span className="stat-caption">Teto Operacional</span>
           </div>
-        </div>
-      </section>
-
-      <section id="atualizacoes" className="section-container reveal-on-scroll">
-        <div className="patch-panel" style={{ opacity: loadingRelease ? 0.7 : 1, transition: 'opacity 0.3s ease' }}>
-          <div className="patch-top">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <h2 className="section-heading-metallic" style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.15rem)' }}>
-                VERSÃO & PATCH NOTES
-              </h2>
-              {loadingRelease && <RefreshCw size={15} color="#38bdf8" className="spin-icon" />}
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
-              <span className="accent-blue-tag">
-                <GitCommit size={15} color="#ffffff" />
-                <span>{release.version}</span>
-              </span>
-              <span className="accent-blue-tag">
-                <Calendar size={15} color="#ffffff" />
-                <span>{release.releaseDate}</span>
-              </span>
-            </div>
-          </div>
-
-          {release.patchNotes.length === 0 ? (
-            <div className="empty-patch-box">
-              Esta versão não possui notas públicas.
-            </div>
-          ) : (
-            <ul className="patch-notes-grid">
-              {release.patchNotes.map((nota, idx) => (
-                <li key={`${idx}-${nota.slice(0, 12)}`} className="patch-note-row">
-                  <CheckCircle2 size={18} color="#0ea5e9" style={{ flexShrink: 0, marginTop: '3px' }} />
-                  <span>{nota}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {formatSyncTime(release.updatedAt) && (
-            <div style={{ marginTop: '1.4rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)', fontSize: '0.76rem', color: '#64748b', textAlign: 'right' }}>
-              Sincronizado em {formatSyncTime(release.updatedAt)}
-            </div>
-          )}
         </div>
       </section>
 
@@ -791,45 +550,6 @@ export default function A29Page() {
               Configuração dinâmica de tanques subalares nos pilones com lógica real de transferência e intertravamento de segurança do freio aerodinâmico.
             </p>
           </div>
-        </div>
-      </section>
-
-      <section id="roadmap" className="section-container reveal-on-scroll">
-        <div style={{ marginBottom: '1.8rem' }}>
-          <h2 className="section-heading-metallic" style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.35rem)' }}>
-            ROADMAP
-          </h2>
-        </div>
-
-        <div className="roadmap-grid">
-          {roadmapItems.map((item) => {
-            const isProgress = item.status === 'progress';
-            return (
-              <div key={item.code} className={`classified-card ${isProgress ? 'active-progress' : ''}`}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', letterSpacing: '0.1em' }}>{item.code}</span>
-                  <span className="classified-stamp">
-                    <Lock size={11} /> Classified
-                  </span>
-                </div>
-
-                <div style={{ marginTop: '1.6rem' }}>
-                  {isProgress ? (
-                    <div className="blink-progress">
-                      <span className="blink-dot" />
-                      EM PROGRESSO...
-                    </div>
-                  ) : (
-                    <span style={{ fontFamily: 'Comum, system-ui, sans-serif', fontSize: '1.05rem', letterSpacing: '0.14em', color: '#475569', textTransform: 'uppercase' }}>
-                      [ CLASSIFIED ]
-                    </span>
-                  )}
-                  <div className="redacted-bar" />
-                  <div className="redacted-bar" style={{ width: '48%', opacity: 0.5 }} />
-                </div>
-              </div>
-            );
-          })}
         </div>
       </section>
 
@@ -880,7 +600,7 @@ export default function A29Page() {
             </div>
 
             <p style={{ color: '#64748b', fontSize: '0.78rem', fontWeight: 400, lineHeight: 1.55, marginTop: '1.2rem', marginBottom: 0 }}>
-              * Projeto desenvolvido com base em dados públicos para uso recreativo em simuladores civis.
+              - Projeto desenvolvido com base em dados públicos para uso recreativo em simuladores civis.
             </p>
           </div>
         </div>

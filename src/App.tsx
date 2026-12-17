@@ -7,7 +7,6 @@ import { auth, db } from './firebase';
 import Home from './pages/Home';
 import Intranet from './pages/Workspace';
 import Login from './pages/Login';
-import Solicitacao from './pages/Solicitacao';
 import A29 from './pages/A29';
 import Studio from './pages/Studio';
 import Briefing from './pages/Briefing';
@@ -47,7 +46,6 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<Navigate to="/" replace />} />
 
-        <Route path="/solicitacao" element={<Solicitacao />} />
         <Route path="/a29" element={<A29 />} />
         <Route path="/login" element={<Login />} />
 

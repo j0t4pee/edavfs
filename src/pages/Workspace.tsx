@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, onSnapshot, addDoc, deleteDoc, doc, updateDoc, setDoc
@@ -10,16 +10,56 @@ import { signOut } from 'firebase/auth';
 
 import {
   LayoutDashboard, Users, CalendarCheck2, Settings, LogOut, Plus, Trash2, Edit2, X, AlertTriangle,
-  Link2, Unlink, ChevronDown, CheckCircle2, UserCircle, Menu, Calendar, Globe, Shield, Clock,
+  Link2, Unlink, ChevronDown, ChevronUp, CheckCircle2, UserCircle, Menu, Calendar, Globe, Shield, Clock,
   Search, Inbox, Check, Play, PlaneTakeoff, Plane,
-  FileText, Eye, Phone, MessageSquare, Palette, GitCommit, ChevronUp,
-  ExternalLink, Newspaper, Image as ImageIcon, EyeOff, BookOpen, Presentation, MapIcon,
+  FileText, Eye, MessageSquare, Palette,
+  Newspaper, Image as ImageIcon, EyeOff, BookOpen, Presentation, MapIcon,
   PanelLeftClose, PanelLeftOpen, ArrowRight
 } from 'lucide-react';
 
-import logoImage from '../images/logo.svg';
+import logoImage from '../images/logo.png';
 import faviconImage from '../images/favicon.png';
 import a29TopDown from '../images/a-29.png';
+
+import site1Png from '../images/site1.png';
+import site2Png from '../images/site2.png';
+import site3Png from '../images/site3.png';
+import heroA291 from '../images/voo2.jpg';
+import heroImg1Jpg from '../images/img1.jpg';
+import heroImg2Jpg from '../images/img2.jpg';
+import heroImg3Jpg from '../images/img3.jpg';
+import heroImg4Jpg from '../images/img4.jpg';
+import heroImg5Jpg from '../images/img5.jpg';
+import heroImg6Jpg from '../images/img6.jpg';
+import heroImg7Jpg from '../images/img7.jpg';
+import heroTucano16 from '../images/tucano16.jpg';
+import tucano17jpg from '../images/tucano17.jpg';
+
+const HERO_PRESET_CATALOG = [
+  { key: 'preset:site1', label: 'Formação Principal 01', preview: site1Png },
+  { key: 'preset:site2', label: 'Formação Principal 02', preview: site2Png },
+  { key: 'preset:site3', label: 'Formação Principal 03', preview: site3Png },
+  { key: 'preset:voo2', label: 'Voo A-29', preview: heroA291 },
+  { key: 'preset:img1', label: 'Acervo 01', preview: heroImg1Jpg },
+  { key: 'preset:img2', label: 'Acervo 02', preview: heroImg2Jpg },
+  { key: 'preset:img3', label: 'Acervo 03', preview: heroImg3Jpg },
+  { key: 'preset:img4', label: 'Acervo 04', preview: heroImg4Jpg },
+  { key: 'preset:img5', label: 'Acervo 05', preview: heroImg5Jpg },
+  { key: 'preset:img6', label: 'Acervo 06', preview: heroImg6Jpg },
+  { key: 'preset:img7', label: 'Acervo 07', preview: heroImg7Jpg },
+  { key: 'preset:tucano16', label: 'Super Tucano 16', preview: heroTucano16 },
+  { key: 'preset:tucano17', label: 'Super Tucano 17', preview: tucano17jpg },
+];
+
+const resolveHeroPreview = (urlOrKey: string): string => {
+  const found = HERO_PRESET_CATALOG.find(p => p.key === urlOrKey);
+  return found ? found.preview : urlOrKey;
+};
+
+interface HeroSlideEntry {
+  url: string;
+  ativo: boolean;
+}
 
 interface Piloto {
   id?: string;
@@ -71,13 +111,14 @@ interface NoticiaWorkspace {
 
 interface Solicitacao {
   id?: string;
-  solicitante?: string;
   cidade: string;
+  estado?: string;
+  uf?: string;
+  aeroportoApoio?: string;
   icao?: string;
   dataDesejada?: string;
-  transmissao?: string;
-  canal?: string;
-  dataSolicitacao: string;
+  dataSolicitacao?: string;
+  dataEnvio?: string;
   status: string;
 }
 
@@ -96,12 +137,10 @@ interface Alistamento {
   nome: string;
   idade?: number;
   discord: string;
-  whatsapp?: string;
-  dataNascimento?: string;
+  possuiFS24?: string;
   possuiA29: string;
   vooAcrobatico: string;
   disponibilidade: string;
-  motivoIngresso?: string;
   comoConheceu?: string;
   status: string;
   dataEnvio: string;
@@ -152,52 +191,52 @@ const FORMATION_LIST: FormationKey[] = [
 
 const FORMATIONS_MAP: Record<FormationKey, Record<string, PlaneCoord>> = {
   'Flecha': {
-    '1': { x: 50, y: 18 }, '3': { x: 36, y: 37 }, '2': { x: 64, y: 37 },
-    '5': { x: 22, y: 56 }, '4': { x: 50, y: 55 }, '6': { x: 78, y: 56 }, '7': { x: 50, y: 78 },
+    '1': { x: 50, y: 28 }, '3': { x: 41, y: 41 }, '2': { x: 59, y: 41 },
+    '5': { x: 32, y: 54 }, '4': { x: 50, y: 53 }, '6': { x: 68, y: 54 }, '7': { x: 50, y: 68 },
   },
   'Delta 6': {
-    '1': { x: 50, y: 20 }, '3': { x: 36, y: 44 }, '2': { x: 64, y: 44 },
-    '5': { x: 22, y: 68 }, '4': { x: 50, y: 68 }, '6': { x: 78, y: 68 }, '7': { x: 50, y: 90, hidden: true },
+    '1': { x: 50, y: 30 }, '3': { x: 41, y: 45 }, '2': { x: 59, y: 45 },
+    '5': { x: 32, y: 60 }, '4': { x: 50, y: 60 }, '6': { x: 68, y: 60 }, '7': { x: 50, y: 85, hidden: true },
   },
   'Delta 7': {
-    '1': { x: 50, y: 18 }, '3': { x: 35, y: 36 }, '2': { x: 65, y: 36 },
-    '5': { x: 20, y: 54 }, '6': { x: 80, y: 54 }, '7': { x: 35, y: 72 }, '4': { x: 65, y: 72 },
+    '1': { x: 50, y: 27 }, '3': { x: 41, y: 40 }, '2': { x: 59, y: 40 },
+    '5': { x: 32, y: 53 }, '6': { x: 68, y: 53 }, '7': { x: 41, y: 66 }, '4': { x: 59, y: 66 },
   },
   'Cobrinha Show': {
-    '1': { x: 50, y: 7 }, '2': { x: 50, y: 21 }, '3': { x: 50, y: 35 },
-    '4': { x: 50, y: 49 }, '5': { x: 50, y: 63 }, '6': { x: 50, y: 77 }, '7': { x: 50, y: 91 },
+    '1': { x: 50, y: 17 }, '2': { x: 50, y: 28 }, '3': { x: 50, y: 39 },
+    '4': { x: 50, y: 50 }, '5': { x: 50, y: 61 }, '6': { x: 50, y: 72 }, '7': { x: 50, y: 83 },
   },
   'V-7': {
-    '1': { x: 50, y: 20 }, '3': { x: 39, y: 36 }, '2': { x: 61, y: 36 },
-    '5': { x: 28, y: 53 }, '6': { x: 72, y: 53 }, '7': { x: 17, y: 70 }, '4': { x: 83, y: 70 },
+    '1': { x: 50, y: 29 }, '3': { x: 42, y: 40 }, '2': { x: 58, y: 40 },
+    '5': { x: 34, y: 51 }, '6': { x: 66, y: 51 }, '7': { x: 26, y: 62 }, '4': { x: 74, y: 62 },
   },
   'Linha de Frente': {
-    '7': { x: 8, y: 50 }, '5': { x: 22, y: 50 }, '3': { x: 36, y: 50 },
-    '1': { x: 50, y: 50 }, '2': { x: 64, y: 50 }, '4': { x: 78, y: 50 }, '6': { x: 92, y: 50 },
+    '7': { x: 20, y: 50 }, '5': { x: 30, y: 50 }, '3': { x: 40, y: 50 },
+    '1': { x: 50, y: 50 }, '2': { x: 60, y: 50 }, '4': { x: 70, y: 50 }, '6': { x: 80, y: 50 },
   },
   'Linha de Frente 4': {
-    '3': { x: 26, y: 50 }, '1': { x: 42, y: 50 }, '2': { x: 58, y: 50 }, '4': { x: 74, y: 50 },
-    '5': { x: 18, y: 85, hidden: true }, '6': { x: 82, y: 85, hidden: true }, '7': { x: 50, y: 85, hidden: true },
+    '3': { x: 35, y: 50 }, '1': { x: 45, y: 50 }, '2': { x: 55, y: 50 }, '4': { x: 65, y: 50 },
+    '5': { x: 22, y: 85, hidden: true }, '6': { x: 78, y: 85, hidden: true }, '7': { x: 50, y: 85, hidden: true },
   },
   'Seta': {
-    '1': { x: 50, y: 15 }, '3': { x: 36, y: 33 }, '2': { x: 64, y: 33 },
-    '5': { x: 22, y: 50 }, '6': { x: 78, y: 50 }, '4': { x: 50, y: 52 }, '7': { x: 50, y: 76 },
+    '1': { x: 50, y: 26 }, '3': { x: 41, y: 39 }, '2': { x: 59, y: 39 },
+    '5': { x: 32, y: 51 }, '6': { x: 68, y: 51 }, '4': { x: 50, y: 52 }, '7': { x: 50, y: 67 },
   },
   'Decolagem em Flecha': {
-    '1': { x: 50, y: 18 }, '3': { x: 40, y: 34 }, '2': { x: 60, y: 34 },
-    '5': { x: 30, y: 50 }, '4': { x: 50, y: 50 }, '6': { x: 70, y: 50 }, '7': { x: 50, y: 68 },
+    '1': { x: 50, y: 28 }, '3': { x: 43, y: 40 }, '2': { x: 57, y: 40 },
+    '5': { x: 36, y: 52 }, '4': { x: 50, y: 52 }, '6': { x: 64, y: 52 }, '7': { x: 50, y: 65 },
   },
   '4 + 3': {
-    '1': { x: 50, y: 14 }, '3': { x: 36, y: 29 }, '2': { x: 64, y: 29 }, '4': { x: 50, y: 44 },
-    '7': { x: 50, y: 66 }, '5': { x: 36, y: 80 }, '6': { x: 64, y: 80 },
+    '1': { x: 50, y: 22 }, '3': { x: 41, y: 33 }, '2': { x: 59, y: 33 }, '4': { x: 50, y: 44 },
+    '7': { x: 50, y: 61 }, '5': { x: 41, y: 72 }, '6': { x: 59, y: 72 },
   },
   'Quatrilho': {
-    '1': { x: 50, y: 24 }, '3': { x: 35, y: 47 }, '2': { x: 65, y: 47 }, '4': { x: 50, y: 70 },
-    '5': { x: 20, y: 85, hidden: true }, '6': { x: 80, y: 85, hidden: true }, '7': { x: 50, y: 90, hidden: true },
+    '1': { x: 50, y: 32 }, '3': { x: 40, y: 48 }, '2': { x: 60, y: 48 }, '4': { x: 50, y: 64 },
+    '5': { x: 22, y: 85, hidden: true }, '6': { x: 78, y: 85, hidden: true }, '7': { x: 50, y: 88, hidden: true },
   },
   'Concorde': {
-    '1': { x: 50, y: 20 }, '4': { x: 50, y: 42 }, '3': { x: 37, y: 55 }, '2': { x: 63, y: 55 },
-    '5': { x: 24, y: 71 }, '7': { x: 50, y: 71 }, '6': { x: 76, y: 71 },
+    '1': { x: 50, y: 28 }, '4': { x: 50, y: 43 }, '3': { x: 41, y: 53 }, '2': { x: 59, y: 53 },
+    '5': { x: 32, y: 65 }, '7': { x: 50, y: 65 }, '6': { x: 68, y: 65 },
   },
 };
 
@@ -213,33 +252,18 @@ const ROLE_OPTIONS = [
   { value: 'admin', label: 'Administrador', desc: 'Acesso total ao sistema, alistamentos, solicitações e configurações', color: '#10b981' },
   { value: 'editor', label: 'Oficial RP / Gestão', desc: 'Publica Agenda, Notícias, Vídeos, gerencia Pilotos + Operacional', color: '#38bdf8' },
   { value: 'piloto', label: 'Piloto', desc: 'Briefing, Registro de Voos, Formações, Studio e próprio perfil', color: '#cbd5e1' },
-  { value: 'rpsim', label: 'RPSIMULATIONS', desc: 'Acesso dedicado ao módulo A-29 Patch Notes', color: '#a78bfa' },
   { value: 'pendente', label: 'Pendente (Bloqueado)', desc: 'Aguardando aprovação da administração', color: '#eab308' },
 ];
 
-const DEFAULT_A29_RELEASE = {
-  version: "v1.2.0",
-  releaseDate: "05/11/2026",
-  patchNotes: [
-    "Compatibilidade aprimorada e ajustes de performance para o Microsoft Flight Simulator 2024.",
-    "Refinamento na dinâmica do motor turboélice PT6A-68C em regimes acrobáticos High-G.",
-    "Melhorias visuais na dispersão volumétrica do efeito de fumaça de demonstração.",
-    "Correções na lógica de transferência dos tanques externos e intertravamento do speed brake.",
-    "Ajustes de iluminação interna nos painéis MFD, UFCP e HUD para operações noturnas."
-  ]
-};
+const MIN_FLIGHT_MINUTES = 10;
 
-const MIN_FLIGHT_MINUTES = 5;
-
-const compressNewsImage = (file: File): Promise<string> => {
+const compressWideImage = (file: File, targetWidth = 1280, targetHeight = 720, quality = 0.8): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const targetWidth = 960;
-        const targetHeight = 540;
         canvas.width = targetWidth;
         canvas.height = targetHeight;
         const ctx = canvas.getContext('2d');
@@ -258,7 +282,7 @@ const compressNewsImage = (file: File): Promise<string> => {
         }
 
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = reject;
       img.src = ev.target?.result as string;
@@ -329,7 +353,7 @@ const ufsBrasileiros = [
   'PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'
 ].map(uf => ({ value: uf, label: uf }));
 
-const FilterTabBtn = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
+const FilterTabBtn = React.memo(({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
   <button
     type="button"
     onClick={onClick}
@@ -348,9 +372,9 @@ const FilterTabBtn = ({ label, active, onClick }: { label: string; active: boole
   >
     {label}
   </button>
-);
+));
 
-const CustomSelect = ({
+const CustomSelect = React.memo(({
   value, options, onChange, placeholder, searchable = false, inline = false, disabled = false
 }: {
   value: string;
@@ -453,9 +477,9 @@ const CustomSelect = ({
       )}
     </div>
   );
-};
+});
 
-const CustomDatePicker = ({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
+const CustomDatePicker = React.memo(({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
   const [isOpen, setIsOpen] = useState(false);
   const parseDate = (val: string) => {
     if (!val) return new Date();
@@ -563,12 +587,12 @@ const CustomDatePicker = ({ value, onChange }: { value: string; onChange: (val: 
       )}
     </div>
   );
-};
+});
 
 const HOURS_1_TO_24 = Array.from({ length: 24 }, (_, i) => String(i + 1).padStart(2, '0'));
 const MINUTES_0_TO_59 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
 
-const CustomTimePicker = ({
+const CustomTimePicker = React.memo(({
   value,
   onChange,
   placeholder = '--:--'
@@ -724,9 +748,9 @@ const CustomTimePicker = ({
       )}
     </div>
   );
-};
+});
 
-const CustomDateTimePicker = ({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
+const CustomDateTimePicker = React.memo(({ value, onChange }: { value: string; onChange: (val: string) => void }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const [viewDate, setViewDate] = useState(value ? new Date(value.split('T')[0] + 'T12:00:00') : new Date());
@@ -838,12 +862,12 @@ const CustomDateTimePicker = ({ value, onChange }: { value: string; onChange: (v
           </div>
           <div style={{ flex: 1, borderLeft: '1px solid var(--fs-border)', paddingLeft: '1rem', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', gap: '0.4rem', flex: 1, marginBottom: '0.75rem' }}>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '190px', overflowY: 'auto', gap: '2px' }} className="time-scroll">
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '190px', overflowY: 'auto', gap: '2px' }}>
                 {HOURS_1_TO_24.map((h) => (
                   <div key={h} onClick={() => setHour(h)} style={{ padding: '5px 0', textAlign: 'center', cursor: 'pointer', borderRadius: '4px', background: hour === h ? 'rgba(14,165,233,0.16)' : 'transparent', color: hour === h ? '#38bdf8' : '#64748b', fontSize: '0.84rem' }}>{h}</div>
                 ))}
               </div>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '190px', overflowY: 'auto', gap: '2px' }} className="time-scroll">
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '190px', overflowY: 'auto', gap: '2px' }}>
                 {MINUTES_0_TO_59.map((m) => (
                   <div key={m} onClick={() => setMinute(m)} style={{ padding: '5px 0', textAlign: 'center', cursor: 'pointer', borderRadius: '4px', background: minute === m ? 'rgba(14,165,233,0.16)' : 'transparent', color: minute === m ? '#38bdf8' : '#64748b', fontSize: '0.84rem' }}>{m}</div>
                 ))}
@@ -855,7 +879,41 @@ const CustomDateTimePicker = ({ value, onChange }: { value: string; onChange: (v
       )}
     </div>
   );
-};
+});
+
+const DashboardCard = React.memo(({ title, value, subtitle, icon, color, onClick }: { title: string; value: string | number; subtitle?: string; icon: React.ReactNode; color: string; onClick?: () => void }) => (
+  <div
+    className="fs-card dash-clickable-card"
+    onClick={onClick}
+    style={{
+      padding: '1.35rem 1.4rem',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '1.1rem',
+      cursor: onClick ? 'pointer' : 'default'
+    }}
+  >
+    <div style={{
+      background: `${color}16`,
+      border: `1px solid ${color}32`,
+      width: '44px',
+      height: '44px',
+      borderRadius: '10px',
+      color: color,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0
+    }}>
+      {icon}
+    </div>
+    <div style={{ minWidth: 0 }}>
+      <span style={{ display: 'block', margin: '0 0 0.2rem 0', color: '#94a3b8', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{title}</span>
+      <span style={{ display: 'block', fontSize: '1.42rem', color: '#f8fafc', fontFamily: '"Comum", sans-serif', lineHeight: 1.15 }}>{value}</span>
+      {subtitle && <span style={{ display: 'block', marginTop: '3px', fontSize: '0.74rem', color: '#64748b' }}>{subtitle}</span>}
+    </div>
+  </div>
+));
 
 export default function Workspace() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -890,6 +948,14 @@ export default function Workspace() {
   const [solicitacaoAberta, setSolicitacaoAberta] = useState(true);
   const [mostrarNoticias, setMostrarNoticias] = useState(true);
 
+  const [heroSlidesList, setHeroSlidesList] = useState<HeroSlideEntry[]>([
+    { url: 'preset:site1', ativo: true },
+    { url: 'preset:site2', ativo: true },
+    { url: 'preset:site3', ativo: true },
+  ]);
+  const [customHeroUrlInput, setCustomHeroUrlInput] = useState('');
+  const [savingHeroConfig, setSavingHeroConfig] = useState(false);
+
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loadingGeocode, setLoadingGeocode] = useState(false);
@@ -912,7 +978,6 @@ export default function Workspace() {
   const [onbOcultarBio, setOnbOcultarBio] = useState(false);
   const [savingOnboarding, setSavingOnboarding] = useState(false);
 
-  // Sala de Registro de Voos
   const [vooData, setVooData] = useState(() => new Date().toLocaleDateString('pt-BR'));
   const [vooPartida, setVooPartida] = useState('');
   const [vooTemDestino, setVooTemDestino] = useState(false);
@@ -924,14 +989,6 @@ export default function Workspace() {
   const [filtroVoosEscopo, setFiltroVoosEscopo] = useState<'todos' | 'meus'>('todos');
   const [buscaVooTexto, setBuscaVooTexto] = useState('');
 
-  // A-29 Patch Notes
-  const [a29Version, setA29Version] = useState(DEFAULT_A29_RELEASE.version);
-  const [a29Date, setA29Date] = useState(DEFAULT_A29_RELEASE.releaseDate);
-  const [a29Notes, setA29Notes] = useState<string[]>(DEFAULT_A29_RELEASE.patchNotes);
-  const [newPatchNote, setNewPatchNote] = useState('');
-  const [savingA29, setSavingA29] = useState(false);
-
-  // Formulário Pilotos
   const [novoPosicao, setNovoPosicao] = useState('1');
   const [novoNome, setNovoNome] = useState('');
   const [novoNomeVisivel, setNovoNomeVisivel] = useState('');
@@ -944,15 +1001,12 @@ export default function Workspace() {
   const [piOcultarBio, setPiOcultarBio] = useState(false);
   const [piPatente, setPiPatente] = useState('');
 
-  // Formulário Agenda
   const [agCidade, setAgCidade] = useState('');
   const [agDataHoraIso, setAgDataHoraIso] = useState('');
   const [agStatus, setAgStatus] = useState('Planejamento');
 
-  // Formulário Vídeo
   const [vidUrl, setVidUrl] = useState('');
 
-  // Formulário Notícias
   const [newsCategoria, setNewsCategoria] = useState('OPERAÇÕES');
   const [newsData, setNewsData] = useState('');
   const [newsTitulo, setNewsTitulo] = useState('');
@@ -966,21 +1020,26 @@ export default function Workspace() {
   const [modal, setModal] = useState({ isOpen: false, title: '', message: '', onConfirm: () => {} });
   const [toast, setToast] = useState({ show: false, msg: '', type: 'success' });
 
-  const showConfirmModal = (title: string, message: string, onConfirm: () => void) => setModal({ isOpen: true, title, message, onConfirm });
-  const closeConfirmModal = () => setModal(prev => ({ ...prev, isOpen: false }));
+  const showConfirmModal = useCallback((title: string, message: string, onConfirm: () => void) => {
+    setModal({ isOpen: true, title, message, onConfirm });
+  }, []);
 
-  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+  const closeConfirmModal = useCallback(() => {
+    setModal(prev => ({ ...prev, isOpen: false }));
+  }, []);
+
+  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ show: true, msg, type });
     setTimeout(() => setToast(prev => ({ ...prev, show: false })), 3600);
-  };
+  }, []);
 
-  const toggleSidebarCollapse = () => {
+  const toggleSidebarCollapse = useCallback(() => {
     setSidebarCollapsed(prev => {
       const next = !prev;
       localStorage.setItem('edafs_sidebar_collapsed', String(next));
       return next;
     });
-  };
+  }, []);
 
   useEffect(() => {
     document.title = "Workspace | EDAFS";
@@ -1025,19 +1084,6 @@ export default function Workspace() {
 
     const role = currentUserInfo.role?.toLowerCase();
 
-    if (role === 'rpsim') {
-      setActiveTab('a29');
-      const unsubOnlyA29 = onSnapshot(doc(db, 'config', 'a29'), (docSnap) => {
-        if (docSnap.exists()) {
-          const d = docSnap.data();
-          if (d.version !== undefined) setA29Version(d.version);
-          if (d.releaseDate !== undefined) setA29Date(d.releaseDate);
-          if (Array.isArray(d.patchNotes)) setA29Notes(d.patchNotes);
-        }
-      });
-      return () => unsubOnlyA29();
-    }
-
     const unsubs = [
       onSnapshot(collection(db, 'pilotos'), snap => {
         const arr: Piloto[] = [];
@@ -1073,16 +1119,21 @@ export default function Workspace() {
           setAlistamentoAberto(d.alistamentoAberto || false);
           setSolicitacaoAberta(d.solicitacaoAberta !== undefined ? d.solicitacaoAberta : true);
           setMostrarNoticias(d.mostrarNoticias !== undefined ? d.mostrarNoticias : true);
+
+          if (Array.isArray(d.heroSlides) && d.heroSlides.length > 0) {
+            const parsed: HeroSlideEntry[] = d.heroSlides
+              .map((item: any) => {
+                if (typeof item === 'string') return { url: item, ativo: true };
+                if (item && typeof item === 'object' && item.url) {
+                  return { url: String(item.url), ativo: item.ativo !== false };
+                }
+                return null;
+              })
+              .filter(Boolean) as HeroSlideEntry[];
+            if (parsed.length > 0) setHeroSlidesList(parsed);
+          }
         }
       }),
-      onSnapshot(doc(db, 'config', 'a29'), docSnap => {
-        if (docSnap.exists()) {
-          const d = docSnap.data();
-          if (d.version !== undefined) setA29Version(d.version);
-          if (d.releaseDate !== undefined) setA29Date(d.releaseDate);
-          if (Array.isArray(d.patchNotes)) setA29Notes(d.patchNotes);
-        }
-      })
     ];
 
     if (role === 'admin' || role === 'editor') {
@@ -1100,7 +1151,11 @@ export default function Workspace() {
         onSnapshot(collection(db, 'solicitacoes'), snap => {
           const arr: Solicitacao[] = [];
           snap.forEach(d => arr.push({ id: d.id, ...d.data() } as Solicitacao));
-          arr.sort((a, b) => new Date(b.dataSolicitacao).getTime() - new Date(a.dataSolicitacao).getTime());
+          arr.sort((a, b) => {
+            const ta = new Date(a.dataSolicitacao || a.dataEnvio || 0).getTime();
+            const tb = new Date(b.dataSolicitacao || b.dataEnvio || 0).getTime();
+            return tb - ta;
+          });
           setSolicitacoes(arr);
         }),
         onSnapshot(collection(db, 'alistamentos'), snap => {
@@ -1115,27 +1170,20 @@ export default function Workspace() {
     return () => unsubs.forEach(u => u());
   }, [currentUserInfo]);
 
-  // Perfis de acesso simplificados
   const userRole = currentUserInfo?.role?.toLowerCase() || 'pendente';
   const isAdmin = userRole === 'admin';
   const isStaff = isAdmin || userRole === 'editor';
-  const isRpSim = userRole === 'rpsim';
 
   const canEditAgenda = isStaff;
   const canEditVideo = isStaff;
   const canEditNoticias = isStaff;
   const canEditPilots = isStaff;
-  const canEditA29 = isAdmin || isRpSim;
-
-  const effectiveTab = isRpSim ? 'a29' : activeTab;
 
   const roleDisplayLabel = isAdmin
     ? 'Administrador'
     : userRole === 'editor'
       ? 'Oficial RP / Gestão'
-      : isRpSim
-        ? 'RPSIMULATIONS'
-        : 'Piloto';
+      : 'Piloto';
 
   const myLinkedPilot = useMemo(() => {
     if (!currentUserInfo?.uid) return null;
@@ -1144,14 +1192,13 @@ export default function Workspace() {
 
   const myProfileIncomplete = useMemo(() => isPilotProfileIncomplete(myLinkedPilot), [myLinkedPilot]);
 
-  // Validação em tempo real da duração do voo (mínimo 5 min)
   const minutosVooAtual = useMemo(
     () => calcularMinutosVoo(vooHoraInicial, vooHoraFinal),
     [vooHoraInicial, vooHoraFinal]
   );
   const vooTempoInvalido = minutosVooAtual !== null && minutosVooAtual < MIN_FLIGHT_MINUTES;
 
-  const populateOnboardingFields = (p: Piloto) => {
+  const populateOnboardingFields = useCallback((p: Piloto) => {
     setOnbNome(p.nome || currentUserInfo?.nome || '');
     setOnbNomeVisivel(p.nomeVisivel || p.nome || '');
     setOnbIdade(p.idade ? String(p.idade) : '');
@@ -1159,22 +1206,22 @@ export default function Workspace() {
     setOnbUf(p.uf || '');
     setOnbBio(p.descricao || '');
     setOnbOcultarBio(Boolean(p.ocultarBio));
-  };
+  }, [currentUserInfo?.nome]);
 
   useEffect(() => {
-    if (!isRpSim && myLinkedPilot && myProfileIncomplete && !onboardingDismissedThisView) {
+    if (myLinkedPilot && myProfileIncomplete && !onboardingDismissedThisView) {
       populateOnboardingFields(myLinkedPilot);
       setShowOnboardingModal(true);
     } else if (myLinkedPilot && !myProfileIncomplete) {
       setShowOnboardingModal(false);
     }
-  }, [myLinkedPilot, myProfileIncomplete, onboardingDismissedThisView, isRpSim]);
+  }, [myLinkedPilot, myProfileIncomplete, onboardingDismissedThisView, populateOnboardingFields]);
 
-  const handleOpenOnboardingModal = () => {
+  const handleOpenOnboardingModal = useCallback(() => {
     if (!myLinkedPilot) return;
     populateOnboardingFields(myLinkedPilot);
     setShowOnboardingModal(true);
-  };
+  }, [myLinkedPilot, populateOnboardingFields]);
 
   const handleSaveOnboardingProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1197,8 +1244,6 @@ export default function Workspace() {
         uf: onbUf,
         descricao: onbOcultarBio ? '' : onbBio.trim(),
         ocultarBio: onbOcultarBio,
-        plataforma: '2024',
-        simulador: 'MSFS 2024',
         ocultarSimulador: true
       });
       setShowOnboardingModal(false);
@@ -1221,7 +1266,7 @@ export default function Workspace() {
     }
   };
 
-  const fecharFormulario = () => {
+  const fecharFormulario = useCallback(() => {
     setShowForm(false);
     setEditingId(null);
     setNovoPosicao('1');
@@ -1247,18 +1292,18 @@ export default function Workspace() {
     setNewsImagem('');
     setNewsLinkExterno('');
     setNewsAtivo(true);
-  };
+  }, []);
 
-  const abrirNovoPiloto = () => {
+  const abrirNovoPiloto = useCallback(() => {
     fecharFormulario();
     setShowForm(true);
-  };
+  }, [fecharFormulario]);
 
-  const abrirNovaNoticia = () => {
+  const abrirNovaNoticia = useCallback(() => {
     fecharFormulario();
     setNewsData(new Date().toLocaleDateString('pt-BR'));
     setShowForm(true);
-  };
+  }, [fecharFormulario]);
 
   const handleEditarNoticia = (n: NoticiaWorkspace) => {
     setEditingId(n.id || null);
@@ -1278,7 +1323,7 @@ export default function Workspace() {
     if (!file) return;
     setUploadingNewsImg(true);
     try {
-      const base64 = await compressNewsImage(file);
+      const base64 = await compressWideImage(file, 960, 540, 0.78);
       setNewsImagem(base64);
       showToast("Imagem 16:9 carregada com sucesso!", "success");
     } catch {
@@ -1393,58 +1438,6 @@ export default function Workspace() {
     }
   };
 
-  const handleAddPatchNote = () => {
-    const trimmed = newPatchNote.trim();
-    if (!trimmed) return;
-    setA29Notes(prev => [...prev, trimmed]);
-    setNewPatchNote('');
-  };
-
-  const handleUpdatePatchNoteItem = (idx: number, val: string) => {
-    setA29Notes(prev => prev.map((item, i) => (i === idx ? val : item)));
-  };
-
-  const handleRemovePatchNoteItem = (idx: number) => {
-    setA29Notes(prev => prev.filter((_, i) => i !== idx));
-  };
-
-  const handleMovePatchNoteItem = (idx: number, dir: 'up' | 'down') => {
-    setA29Notes(prev => {
-      const target = dir === 'up' ? idx - 1 : idx + 1;
-      if (target < 0 || target >= prev.length) return prev;
-      const copy = [...prev];
-      const [moved] = copy.splice(idx, 1);
-      copy.splice(target, 0, moved);
-      return copy;
-    });
-  };
-
-  const handleSalvarA29Config = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canEditA29) return showToast("Acesso Negado.", "error");
-    const cleanNotes = a29Notes.map(n => n.trim()).filter(Boolean);
-    if (!a29Version.trim()) return showToast("Informe o código da versão.", "error");
-    if (!a29Date.trim()) return showToast("Informe a data da versão.", "error");
-    if (cleanNotes.length === 0) return showToast("Adicione pelo menos 1 item no Patch Notes.", "error");
-
-    setSavingA29(true);
-    try {
-      await setDoc(doc(db, 'config', 'a29'), {
-        version: a29Version.trim(),
-        releaseDate: a29Date.trim(),
-        patchNotes: cleanNotes,
-        updatedAt: new Date().toISOString(),
-        updatedBy: currentUserInfo?.nome || 'RPSIMULATIONS'
-      }, { merge: true });
-      setA29Notes(cleanNotes);
-      showToast("Página do A-29 e Patch Notes atualizados!", "success");
-    } catch {
-      showToast("Erro ao salvar.", "error");
-    } finally {
-      setSavingA29(false);
-    }
-  };
-
   const handleDeletarItem = (id: string | undefined, colecao: string, nomeItem: string) => {
     if (!id) return;
     const isOwnFlight = colecao === 'voos' && voos.find(v => v.id === id)?.pilotoUid === currentUserInfo?.uid;
@@ -1469,6 +1462,75 @@ export default function Workspace() {
     } catch {
       showToast("Erro ao atualizar.", "error");
     }
+  };
+
+  const persistHeroSlides = async (nextSlides: HeroSlideEntry[]) => {
+    if (!isAdmin) return;
+    setSavingHeroConfig(true);
+    try {
+      const serialized = nextSlides.map((s, idx) => ({
+        url: s.url,
+        ativo: s.ativo,
+        ordem: idx,
+      }));
+      await setDoc(doc(db, 'config', 'geral'), { heroSlides: serialized }, { merge: true });
+      setHeroSlidesList(nextSlides);
+      showToast("Slides do Hero atualizados na Home!", "success");
+    } catch {
+      showToast("Erro ao salvar slides do Hero.", "error");
+    } finally {
+      setSavingHeroConfig(false);
+    }
+  };
+
+  const handleTogglePresetSlide = (presetKey: string) => {
+    const exists = heroSlidesList.some(s => s.url === presetKey);
+    if (exists) {
+      const remaining = heroSlidesList.filter(s => s.url !== presetKey);
+      if (remaining.filter(s => s.ativo).length === 0) {
+        return showToast("Mantenha pelo menos 1 imagem ativa no Hero.", "error");
+      }
+      persistHeroSlides(remaining);
+    } else {
+      persistHeroSlides([...heroSlidesList, { url: presetKey, ativo: true }]);
+    }
+  };
+
+  const handleAddCustomHeroUrl = () => {
+    const clean = customHeroUrlInput.trim();
+    if (!clean) return;
+    setCustomHeroUrlInput('');
+    persistHeroSlides([...heroSlidesList, { url: clean, ativo: true }]);
+  };
+
+  const handleUploadCustomHeroImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSavingHeroConfig(true);
+    try {
+      const base64 = await compressWideImage(file, 1440, 810, 0.8);
+      await persistHeroSlides([...heroSlidesList, { url: base64, ativo: true }]);
+    } catch {
+      showToast("Falha ao processar imagem para o Hero.", "error");
+      setSavingHeroConfig(false);
+    }
+  };
+
+  const handleMoveHeroSlide = (index: number, dir: 'up' | 'down') => {
+    const target = dir === 'up' ? index - 1 : index + 1;
+    if (target < 0 || target >= heroSlidesList.length) return;
+    const copy = [...heroSlidesList];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(target, 0, moved);
+    persistHeroSlides(copy);
+  };
+
+  const handleRemoveHeroSlide = (index: number) => {
+    const next = heroSlidesList.filter((_, i) => i !== index);
+    if (next.filter(s => s.ativo).length === 0) {
+      return showToast("Mantenha pelo menos 1 imagem ativa no Hero.", "error");
+    }
+    persistHeroSlides(next);
   };
 
   const handleMudarCargo = async (userId: string, newRole: string) => {
@@ -1539,8 +1601,6 @@ export default function Workspace() {
         cidade: novaCidade.trim(),
         uf: novaUf,
         idade: piIdade ? parseInt(piIdade, 10) : null,
-        plataforma: '2024',
-        simulador: 'MSFS 2024',
         ocultarSimulador: true,
         descricao: piOcultarBio ? '' : piDescricao.trim(),
         ocultarBio: piOcultarBio
@@ -1646,7 +1706,6 @@ export default function Workspace() {
         cssClass: agStatus === 'Confirmado' ? 'status-ok' : 'status-warn',
         coordsText: lat !== 0 ? `${lat.toFixed(3)}, ${lng.toFixed(3)}` : 'S/ Coordenadas',
         tipo: 'M-PREC',
-        plataforma: '2024',
         ocultarSimulador: true
       };
       if (editingId) await updateDoc(doc(db, 'agenda', editingId), data);
@@ -1679,12 +1738,11 @@ export default function Workspace() {
     }
   };
 
-  const handleMenuClick = (tabName: string) => {
-    if (isRpSim && tabName !== 'a29') return;
+  const handleMenuClick = useCallback((tabName: string) => {
     setActiveTab(tabName);
     fecharFormulario();
     setMobileSidebarOpen(false);
-  };
+  }, [fecharFormulario]);
 
   const renderFormationPlane = (posicao: string) => {
     const coord = FORMATIONS_MAP[selectedFormation][posicao];
@@ -1748,40 +1806,6 @@ export default function Workspace() {
     }, 0);
   }, [filteredVoos]);
 
-  const DashboardCard = ({ title, value, subtitle, icon, color, onClick }: { title: string; value: string | number; subtitle?: string; icon: React.ReactNode; color: string; onClick?: () => void }) => (
-    <div
-      className="fs-card dash-clickable-card"
-      onClick={onClick}
-      style={{
-        padding: '1.35rem 1.4rem',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '1.1rem',
-        cursor: onClick ? 'pointer' : 'default'
-      }}
-    >
-      <div style={{
-        background: `${color}16`,
-        border: `1px solid ${color}32`,
-        width: '44px',
-        height: '44px',
-        borderRadius: '10px',
-        color: color,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0
-      }}>
-        {icon}
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', margin: '0 0 0.2rem 0', color: '#94a3b8', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{title}</span>
-        <span style={{ display: 'block', fontSize: '1.42rem', color: '#f8fafc', fontFamily: '"Comum", sans-serif', lineHeight: 1.15 }}>{value}</span>
-        {subtitle && <span style={{ display: 'block', marginTop: '3px', fontSize: '0.74rem', color: '#64748b' }}>{subtitle}</span>}
-      </div>
-    </div>
-  );
-
   if (currentUserInfo && (currentUserInfo.status !== 'ativo' || currentUserInfo.role === 'pendente' || currentUserInfo.role === 'recusado')) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#030712', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
@@ -1797,20 +1821,19 @@ export default function Workspace() {
 
   const pageTitleMap: Record<string, { title: string; subtitle: string }> = {
     dashboard: { title: 'Visão Geral', subtitle: 'Resumo operacional, escala de pilotos e atividades recentes do esquadrão.' },
-    'briefing-apresentacao': { title: 'Briefing • Sala de Apresentação', subtitle: 'Ambiente tático para coordenação de voo, mapa interativo e alinhamento da esquadrilha.' },
+    'briefing-apresentacao': { title: 'Briefing • Sala de Apresentação', subtitle: 'Ambiente tático para coordenação de voo, desenho no mapa e alinhamento da esquadrilha.' },
     'briefing-registro': { title: 'Diário Operacional de Voos', subtitle: 'Registro de partidas, deslocamentos e missões precursoras do efetivo (mínimo de 5 minutos).' },
     formacoes: { title: 'Quadro de Formações', subtitle: 'Visualização espacial das 12 formações táticas de demonstração.' },
     pilotos: { title: 'Efetivo de Pilotos', subtitle: 'Posições da esquadrilha, dados públicos e vínculo de contas.' },
     agenda: { title: 'Agenda Oficial', subtitle: 'Programação pública de demonstrações aéreas.' },
     noticias: { title: 'Aconteceu no EDAFS', subtitle: 'Publicação editorial da seção de notícias na página inicial.' },
     videos: { title: 'Galeria de Vídeos', subtitle: 'Gerenciamento de transmissões e vídeos destacados na Home.' },
-    a29: { title: 'A-29 • Versão & Patch Notes', subtitle: 'Controle oficial de atualizações exibidas na página /a29.' },
     solicitacoes: { title: 'Solicitações de Demonstração', subtitle: 'Pedidos externos enviados por organizadores de eventos.' },
     alistamentos: { title: 'Fichas de Alistamento', subtitle: 'Avaliação de candidatos inscritos no processo seletivo.' },
-    config: { title: 'Configurações e Perfis de Acesso', subtitle: 'Visibilidade da Home e definição simplificada de perfis dos membros.' }
+    config: { title: 'Configurações, Hero e Perfis', subtitle: 'Visibilidade da Home, seleção das imagens do Hero e perfis dos membros.' }
   };
 
-  const currentHeader = pageTitleMap[effectiveTab] || { title: 'Workspace EDAFS', subtitle: '' };
+  const currentHeader = pageTitleMap[activeTab] || { title: 'Workspace EDAFS', subtitle: '' };
 
   const SidebarItem = ({
     tab,
@@ -1829,7 +1852,7 @@ export default function Workspace() {
     badgeBg?: string;
     onClickCustom?: () => void;
   }) => {
-    const isActive = tab ? effectiveTab === tab : false;
+    const isActive = tab ? activeTab === tab : false;
     return (
       <button
         type="button"
@@ -1882,7 +1905,9 @@ export default function Workspace() {
 
         @font-face {
           font-family: 'PosicaoFont';
-          src: local('posicao'), url('/fonts/posicao.otf') format('opentype'), url('../fonts/posicao.otf') format('opentype');
+          src: local('posicao'),
+               url('/fonts/posicao.ttf') format('truetype'),
+               url('/fonts/posicao.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
           font-display: swap;
@@ -1949,6 +1974,9 @@ export default function Workspace() {
           padding: 1.15rem 0.55rem;
         }
 
+        .sidebar-collapse-desktop { display: inline-flex; }
+        .sidebar-close-mobile { display: none; }
+
         .sidebar-section-label {
           font-size: 0.66rem;
           color: #475569;
@@ -2006,9 +2034,19 @@ export default function Workspace() {
           margin-bottom: 0.5rem;
           transition: border-color 0.18s ease;
         }
-        .list-row:hover {
-          border-color: rgba(255, 255, 255, 0.12);
-        }
+        .list-row:hover { border-color: rgba(255, 255, 255, 0.12); }
+
+        .agenda-row-editable { grid-template-columns: 2.5fr 1fr auto; }
+        .agenda-row-readonly { grid-template-columns: 2.5fr 1fr; }
+        .alistamento-row-grid { grid-template-columns: 105px 2fr 1.4fr 110px auto; gap: 1rem; }
+        .solicitacao-row-grid { grid-template-columns: 120px 1.8fr 1.2fr auto; gap: 1rem; }
+
+        .grid-2col-split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.2rem; }
+        .grid-equal-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+        .grid-pos-name { display: grid; grid-template-columns: 155px 1fr; gap: 0.85rem; }
+        .grid-city-uf-age { display: grid; grid-template-columns: 1fr 95px 100px; gap: 0.85rem; }
+        .grid-age-city-uf { display: grid; grid-template-columns: 105px 1fr 100px; gap: 0.85rem; }
+        .grid-cat-date { display: grid; grid-template-columns: 1fr 180px; gap: 0.85rem; }
 
         .pilot-clean-row {
           display: grid;
@@ -2034,9 +2072,7 @@ export default function Workspace() {
           padding: 0.95rem 1.25rem;
           border-bottom: 1px solid rgba(255, 255, 255, 0.045);
         }
-        .access-user-row:last-child {
-          border-bottom: none;
-        }
+        .access-user-row:last-child { border-bottom: none; }
 
         .icon-action-btn {
           width: 32px;
@@ -2051,10 +2087,7 @@ export default function Workspace() {
           cursor: pointer;
           transition: all 0.16s ease;
         }
-        .icon-action-btn:hover {
-          background: rgba(255, 255, 255, 0.07);
-          color: #f8fafc;
-        }
+        .icon-action-btn:hover { background: rgba(255, 255, 255, 0.07); color: #f8fafc; }
         .icon-action-btn.linked {
           color: #34d399;
           border-color: rgba(16, 185, 129, 0.25);
@@ -2079,7 +2112,6 @@ export default function Workspace() {
           font-size: 0.88rem;
           width: 100%;
         }
-
         .form-input:focus { border-color: #0284c7; }
 
         .form-label {
@@ -2162,7 +2194,30 @@ export default function Workspace() {
         }
         .toggle-switch.active::after { transform: translateX(18px); }
 
-        /* Novo Layout da Sala de Registro de Voo */
+        .hero-preset-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+          gap: 0.65rem;
+        }
+        .hero-preset-thumb {
+          position: relative;
+          aspect-ratio: 16/9;
+          border-radius: 8px;
+          overflow: hidden;
+          cursor: pointer;
+          border: 2px solid transparent;
+          transition: border-color 0.18s ease, transform 0.18s ease;
+        }
+        .hero-preset-thumb.selected {
+          border-color: #38bdf8;
+        }
+        .hero-preset-thumb img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+
         .flight-entry-card {
           background: linear-gradient(180deg, #0b1426 0%, #09101e 100%);
           border: 1px solid rgba(56, 189, 248, 0.16);
@@ -2255,7 +2310,7 @@ export default function Workspace() {
 
         .brief-stage {
           position: relative;
-          min-height: 760px;
+          min-height: 700px;
           border-radius: 12px;
           background: linear-gradient(180deg, #071120 0%, #0a192f 100%);
           border: 1px solid var(--fs-border);
@@ -2276,7 +2331,7 @@ export default function Workspace() {
           position: relative;
           flex: 1;
           width: 100%;
-          min-height: 700px;
+          min-height: 640px;
           overflow: hidden;
         }
         .brief-plane-node {
@@ -2287,14 +2342,14 @@ export default function Workspace() {
           pointer-events: none;
         }
         .brief-plane-node.plane-hidden { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
-        .brief-plane-img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
+        .brief-plane-img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
         .brief-plane-node.vacant .brief-plane-img { filter: grayscale(80%) opacity(42%); }
         .brief-num-label {
           position: absolute;
           bottom: 4px;
-          right: -10px;
+          right: -8px;
           font-family: "PosicaoFont", "Comum", sans-serif !important;
-          font-size: 1.5rem;
+          font-size: 1.45rem;
           background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
@@ -2338,22 +2393,18 @@ export default function Workspace() {
         @media (max-width: 1040px) {
           .flight-entry-grid { grid-template-columns: 1fr 1fr; }
           .flight-dest-grid { grid-template-columns: 1fr; }
-          .flight-table-row {
-            grid-template-columns: 1fr auto;
-            gap: 0.55rem;
-          }
-          .access-user-row {
-            grid-template-columns: 1fr;
-            gap: 0.75rem;
-            padding: 1.1rem;
-          }
+          .flight-table-row { grid-template-columns: 1fr auto; gap: 0.55rem; }
+          .access-user-row { grid-template-columns: 1fr; gap: 0.75rem; padding: 1.1rem; }
         }
 
         @media (max-width: 900px) {
+          .sidebar-collapse-desktop { display: none !important; }
+          .sidebar-close-mobile { display: block !important; }
+          .grid-2col-split { grid-template-columns: 1fr; }
           .pilot-clean-row { grid-template-columns: 1fr; gap: 0.65rem; }
           .brief-formations-grid { grid-template-columns: 1fr; }
           .brief-sidebar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-          .brief-plane-img { width: 76px; height: 76px; }
+          .brief-plane-img { width: 72px; height: 72px; }
           .workspace-sidebar, .workspace-sidebar.collapsed {
             width: 264px;
             padding: 1.25rem 0.9rem;
@@ -2380,6 +2431,16 @@ export default function Workspace() {
           .list-row { grid-template-columns: 1fr !important; gap: 0.75rem; padding: 1rem; }
           .flight-entry-grid { grid-template-columns: 1fr; }
         }
+
+        @media (max-width: 640px) {
+          .grid-equal-2,
+          .grid-pos-name,
+          .grid-city-uf-age,
+          .grid-age-city-uf,
+          .grid-cat-date {
+            grid-template-columns: 1fr;
+          }
+        }
       `}</style>
 
       {toast.show && (
@@ -2389,7 +2450,6 @@ export default function Workspace() {
         </div>
       )}
 
-      {/* Modal de Confirmação */}
       {modal.isOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100000, backgroundColor: 'rgba(2, 6, 18, 0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={closeConfirmModal}>
           <div className="modal-modern fs-card" style={{ padding: '2rem', width: '100%', maxWidth: '430px', background: '#0a1120', border: '1px solid rgba(255,255,255,0.1)' }} onClick={e => e.stopPropagation()}>
@@ -2406,7 +2466,6 @@ export default function Workspace() {
         </div>
       )}
 
-      {/* Modal de Preenchimento de Perfil no Login */}
       {showOnboardingModal && myLinkedPilot && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 99995, backgroundColor: 'rgba(2, 6, 18, 0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', overflowY: 'auto' }}>
           <div className="modal-modern fs-card" style={{ background: '#0a1120', border: '1px solid rgba(234, 179, 8, 0.35)', borderRadius: '14px', width: '100%', maxWidth: '560px', overflow: 'hidden', boxShadow: '0 24px 60px rgba(0,0,0,0.8)' }}>
@@ -2432,7 +2491,7 @@ export default function Workspace() {
                 Preencha seus dados básicos e complete (ou oculte) sua biografia pública.
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 560 ? '1fr 1fr' : '1fr', gap: '0.85rem' }}>
+              <div className="grid-equal-2">
                 <div>
                   <label className="form-label">Nome Completo *</label>
                   <input required type="text" value={onbNome} onChange={e => setOnbNome(e.target.value)} className="form-input" placeholder="Seu nome completo" />
@@ -2443,7 +2502,7 @@ export default function Workspace() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 560 ? '105px 1fr 100px' : '1fr', gap: '0.85rem' }}>
+              <div className="grid-age-city-uf">
                 <div>
                   <label className="form-label">Idade *</label>
                   <input required type="number" min="14" max="99" value={onbIdade} onChange={e => setOnbIdade(e.target.value)} className="form-input" placeholder="26" />
@@ -2495,7 +2554,6 @@ export default function Workspace() {
         </div>
       )}
 
-      {/* Modal de Vínculo de E-mail */}
       {showLinkModal && linkTargetPilot && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 99990, backgroundColor: 'rgba(2, 6, 18, 0.86)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowLinkModal(false)}>
           <div className="modal-modern fs-card" style={{ background: '#0a1120', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '14px', width: '100%', maxWidth: '520px' }} onClick={e => e.stopPropagation()}>
@@ -2573,7 +2631,6 @@ export default function Workspace() {
         </div>
       )}
 
-      {/* Modal de Ficha de Alistamento */}
       {selectedAlistamento && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(2, 6, 18, 0.88)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setSelectedAlistamento(null)}>
           <div className="fs-card modal-modern" style={{ background: '#0a1120', padding: '2rem', maxWidth: '600px', width: '100%', maxHeight: '90vh', overflowY: 'auto', position: 'relative', border: '1px solid rgba(56,189,248,0.25)' }} onClick={e => e.stopPropagation()}>
@@ -2582,29 +2639,23 @@ export default function Workspace() {
             <span style={{ color: '#38bdf8', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Ficha de Inscrição</span>
             <h3 style={{ fontSize: '1.4rem', color: '#fff', margin: '0.3rem 0 1.4rem' }}>{selectedAlistamento.nome}</h3>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'rgba(3,7,18,0.55)', padding: '1.15rem', borderRadius: '10px', marginBottom: '1.35rem', fontSize: '0.85rem' }}>
+            <div className="grid-equal-2" style={{ background: 'rgba(3,7,18,0.55)', padding: '1.15rem', borderRadius: '10px', marginBottom: '1.35rem', fontSize: '0.85rem' }}>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem' }}>IDADE</span>
-                <span style={{ color: '#f8fafc' }}>{selectedAlistamento.idade ? `${selectedAlistamento.idade} anos` : (selectedAlistamento.dataNascimento || '--')}</span>
+                <span style={{ color: '#f8fafc' }}>{selectedAlistamento.idade ? `${selectedAlistamento.idade} anos` : '--'}</span>
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem' }}>DISCORD</span>
                 <span style={{ color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '4px' }}><MessageSquare size={13} /> {selectedAlistamento.discord}</span>
               </div>
               <div>
-                <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem' }}>POSSUI A-29 RPSIMULATIONS</span>
+                <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem' }}>POSSUI A-29</span>
                 <span style={{ color: selectedAlistamento.possuiA29 === 'Sim' ? '#10b981' : '#ef4444' }}>{selectedAlistamento.possuiA29}</span>
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem' }}>ORIGEM</span>
                 <span style={{ color: '#f8fafc' }}>{selectedAlistamento.comoConheceu || '--'}</span>
               </div>
-              {selectedAlistamento.whatsapp && (
-                <div>
-                  <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem' }}>WHATSAPP</span>
-                  <span style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}><Phone size={13} /> {selectedAlistamento.whatsapp}</span>
-                </div>
-              )}
             </div>
 
             <div style={{ marginBottom: '1.15rem' }}>
@@ -2615,7 +2666,7 @@ export default function Workspace() {
             <div style={{ marginBottom: '1.75rem' }}>
               <span style={{ color: '#94a3b8', fontSize: '0.72rem', textTransform: 'uppercase' }}>Experiência em Voo Acrobático</span>
               <p style={{ margin: '0.35rem 0 0', background: 'rgba(255,255,255,0.03)', padding: '0.95rem', borderRadius: '8px', color: '#cbd5e1', fontSize: '0.88rem', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                {selectedAlistamento.vooAcrobatico || selectedAlistamento.motivoIngresso || '--'}
+                {selectedAlistamento.vooAcrobatico || '--'}
               </p>
             </div>
 
@@ -2629,7 +2680,6 @@ export default function Workspace() {
 
       {mobileSidebarOpen && <div onClick={() => setMobileSidebarOpen(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 35 }} />}
 
-      {/* Barra Lateral Recolhível */}
       <aside className={`workspace-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileSidebarOpen ? 'open' : ''}`}>
         <div style={{
           padding: sidebarCollapsed ? '0 0 1rem' : '0 0.35rem 1rem',
@@ -2645,7 +2695,7 @@ export default function Workspace() {
             {!sidebarCollapsed && (
               <div style={{ minWidth: 0 }}>
                 <h2 style={{ fontSize: '0.92rem', color: '#f8fafc', margin: 0, letterSpacing: '0.06em' }}>
-                  {isRpSim ? 'RPSIM • A-29' : 'EDAFS'}
+                  EDAFS
                 </h2>
                 <span style={{ fontSize: '0.64rem', color: '#38bdf8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                   Workspace
@@ -2658,22 +2708,24 @@ export default function Workspace() {
             <button
               type="button"
               onClick={toggleSidebarCollapse}
-              className="icon-action-btn"
+              className="icon-action-btn sidebar-collapse-desktop"
               title="Recolher menu lateral"
-              style={{ display: window.innerWidth <= 900 ? 'none' : 'inline-flex', width: 28, height: 28 }}
+              style={{ width: 28, height: 28 }}
             >
               <PanelLeftClose size={15} />
             </button>
           )}
 
-          <button type="button" onClick={() => setMobileSidebarOpen(false)} style={{ display: window.innerWidth <= 900 ? 'block' : 'none', background: 'transparent', border: 'none', color: 'var(--fs-muted)', cursor: 'pointer' }}><X size={20} /></button>
+          <button type="button" onClick={() => setMobileSidebarOpen(false)} className="sidebar-close-mobile" style={{ background: 'transparent', border: 'none', color: 'var(--fs-muted)', cursor: 'pointer' }}>
+            <X size={20} />
+          </button>
         </div>
 
-        {sidebarCollapsed && window.innerWidth > 900 && (
+        {sidebarCollapsed && (
           <button
             type="button"
             onClick={toggleSidebarCollapse}
-            className="nav-item rail"
+            className="nav-item rail sidebar-collapse-desktop"
             title="Expandir menu lateral"
             style={{ marginBottom: '0.4rem', color: '#38bdf8' }}
           >
@@ -2682,105 +2734,91 @@ export default function Workspace() {
         )}
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.18rem', flexGrow: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-          {isRpSim ? (
+          {!sidebarCollapsed && <span className="sidebar-section-label">Operacional</span>}
+          <SidebarItem tab="dashboard" label="Visão Geral" icon={<LayoutDashboard size={17} />} />
+
+          {sidebarCollapsed ? (
             <>
-              {!sidebarCollapsed && <span className="sidebar-section-label">Desenvolvimento</span>}
-              <SidebarItem tab="a29" label="A-29 Patch Notes" icon={<GitCommit size={17} color="#38bdf8" />} badge={a29Version} />
-              <div style={{ flexGrow: 1 }} />
-              <SidebarItem label="Ver Página /a29" icon={<Globe size={17} />} onClickCustom={() => window.open('/a29', '_blank')} />
+              <SidebarItem tab="briefing-apresentacao" label="Sala de Apresentação" icon={<Presentation size={17} color="#10b981" />} />
+              <SidebarItem tab="briefing-registro" label="Registro de Voos" icon={<BookOpen size={17} color="#34d399" />} />
             </>
           ) : (
             <>
-              {!sidebarCollapsed && <span className="sidebar-section-label">Operacional</span>}
-              <SidebarItem tab="dashboard" label="Visão Geral" icon={<LayoutDashboard size={17} />} />
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => setBriefingMenuAberto(!briefingMenuAberto)}
+                style={{ color: activeTab.startsWith('briefing-') ? '#ffffff' : undefined }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                  <MapIcon size={17} color="#10b981" /> <span>Briefing</span>
+                </div>
+                <ChevronDown size={14} style={{ transform: briefingMenuAberto ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
+              </button>
 
-              {sidebarCollapsed ? (
-                <>
-                  <SidebarItem tab="briefing-apresentacao" label="Sala de Apresentação" icon={<Presentation size={17} color="#10b981" />} />
-                  <SidebarItem tab="briefing-registro" label="Registro de Voos" icon={<BookOpen size={17} color="#34d399" />} />
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="nav-item"
-                    onClick={() => setBriefingMenuAberto(!briefingMenuAberto)}
-                    style={{ color: effectiveTab.startsWith('briefing-') ? '#ffffff' : undefined }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-                      <MapIcon size={17} color="#10b981" /> <span>Briefing</span>
-                    </div>
-                    <ChevronDown size={14} style={{ transform: briefingMenuAberto ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
-                  </button>
-
-                  {briefingMenuAberto && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', paddingLeft: '0.7rem', borderLeft: '1px solid rgba(16, 185, 129, 0.25)', marginLeft: '1.05rem', marginBottom: '0.2rem' }}>
-                      <SidebarItem tab="briefing-apresentacao" label="Sala de Apresentação" icon={<Presentation size={14} />} />
-                      <SidebarItem tab="briefing-registro" label="Registro de Voos" icon={<BookOpen size={14} />} badge={voos.length} badgeColor="#34d399" badgeBg="rgba(16,185,129,0.14)" />
-                    </div>
-                  )}
-                </>
+              {briefingMenuAberto && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', paddingLeft: '0.7rem', borderLeft: '1px solid rgba(16, 185, 129, 0.25)', marginLeft: '1.05rem', marginBottom: '0.2rem' }}>
+                  <SidebarItem tab="briefing-apresentacao" label="Sala de Apresentação" icon={<Presentation size={14} />} />
+                  <SidebarItem tab="briefing-registro" label="Registro de Voos" icon={<BookOpen size={14} />} badge={voos.length} badgeColor="#34d399" badgeBg="rgba(16,185,129,0.14)" />
+                </div>
               )}
-
-              <SidebarItem tab="formacoes" label="Formações" icon={<Plane size={17} color="#eab308" />} />
-
-              {!sidebarCollapsed && <span className="sidebar-section-label">Institucional</span>}
-
-              {sidebarCollapsed ? (
-                <>
-                  <SidebarItem tab="pilotos" label="Pilotos" icon={<Users size={17} />} />
-                  <SidebarItem tab="agenda" label="Agenda Oficial" icon={<CalendarCheck2 size={17} />} />
-                  <SidebarItem tab="noticias" label="Notícias" icon={<Newspaper size={17} />} />
-                  <SidebarItem tab="videos" label="Vídeos" icon={<Play size={17} />} />
-                  <SidebarItem label="Social Studio" icon={<Palette size={17} color="#38bdf8" />} onClickCustom={() => navigate('/studio')} />
-                  {canEditA29 && <SidebarItem tab="a29" label="A-29 Patch Notes" icon={<GitCommit size={17} />} />}
-                  {isAdmin && <SidebarItem tab="alistamentos" label="Alistamentos" icon={<FileText size={17} />} />}
-                  {isAdmin && <SidebarItem tab="solicitacoes" label="Solicitações Demo" icon={<PlaneTakeoff size={17} />} />}
-                </>
-              ) : (
-                <>
-                  <button type="button" className="nav-item" onClick={() => setGerenciaisAberto(!gerenciaisAberto)}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-                      <Users size={17} color="#38bdf8" /> <span>Gestão do Site</span>
-                    </div>
-                    <ChevronDown size={14} style={{ transform: gerenciaisAberto ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
-                  </button>
-
-                  {gerenciaisAberto && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', paddingLeft: '0.7rem', borderLeft: '1px solid rgba(56, 189, 248, 0.2)', marginLeft: '1.05rem' }}>
-                      <SidebarItem tab="pilotos" label="Pilotos" icon={<Users size={14} />} />
-                      <SidebarItem tab="agenda" label="Agenda" icon={<CalendarCheck2 size={14} />} />
-                      <SidebarItem tab="noticias" label="Notícias" icon={<Newspaper size={14} />} badge={noticias.filter(n => n.ativo !== false).length} />
-                      <SidebarItem tab="videos" label="Vídeos" icon={<Play size={14} />} />
-                      <SidebarItem label="Social Studio" icon={<Palette size={14} />} onClickCustom={() => navigate('/studio')} />
-                      {canEditA29 && <SidebarItem tab="a29" label="A-29 Patch Notes" icon={<GitCommit size={14} />} badge={a29Version} />}
-                      {isAdmin && (
-                        <>
-                          <SidebarItem tab="alistamentos" label="Alistamentos" icon={<FileText size={14} />} badge={alistamentos.filter(a => a.status === 'Pendente').length} badgeBg="#0284c7" badgeColor="#fff" />
-                          <SidebarItem tab="solicitacoes" label="Solicitações Demo" icon={<PlaneTakeoff size={14} />} badge={solicitacoes.filter(s => s.status === 'Pendente').length} badgeBg="#eab308" badgeColor="#080e1c" />
-                        </>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {isAdmin && (
-                <>
-                  {!sidebarCollapsed && <span className="sidebar-section-label">Sistema</span>}
-                  <SidebarItem tab="config" label="Config. e Perfis" icon={<Settings size={17} />} />
-                </>
-              )}
-
-              <div style={{ flexGrow: 1 }} />
-              <div style={{ height: '1px', background: 'var(--fs-border)', margin: '0.6rem 0.2rem' }} />
-              <SidebarItem label="Abrir Site Público" icon={<Globe size={17} />} onClickCustom={() => window.open('/', '_blank')} />
             </>
           )}
+
+          <SidebarItem tab="formacoes" label="Formações" icon={<Plane size={17} color="#eab308" />} />
+
+          {!sidebarCollapsed && <span className="sidebar-section-label">Institucional</span>}
+
+          {sidebarCollapsed ? (
+            <>
+              <SidebarItem tab="pilotos" label="Pilotos" icon={<Users size={17} />} />
+              <SidebarItem tab="agenda" label="Agenda Oficial" icon={<CalendarCheck2 size={17} />} />
+              <SidebarItem tab="noticias" label="Notícias" icon={<Newspaper size={17} />} />
+              <SidebarItem tab="videos" label="Vídeos" icon={<Play size={17} />} />
+              <SidebarItem label="Social Studio" icon={<Palette size={17} color="#38bdf8" />} onClickCustom={() => navigate('/studio')} />
+              {isAdmin && <SidebarItem tab="alistamentos" label="Alistamentos" icon={<FileText size={17} />} />}
+              {isAdmin && <SidebarItem tab="solicitacoes" label="Solicitações Demo" icon={<PlaneTakeoff size={17} />} />}
+            </>
+          ) : (
+            <>
+              <button type="button" className="nav-item" onClick={() => setGerenciaisAberto(!gerenciaisAberto)}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                  <Users size={17} color="#38bdf8" /> <span>Gestão do Site</span>
+                </div>
+                <ChevronDown size={14} style={{ transform: gerenciaisAberto ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
+              </button>
+
+              {gerenciaisAberto && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', paddingLeft: '0.7rem', borderLeft: '1px solid rgba(56, 189, 248, 0.2)', marginLeft: '1.05rem' }}>
+                  <SidebarItem tab="pilotos" label="Pilotos" icon={<Users size={14} />} />
+                  <SidebarItem tab="agenda" label="Agenda" icon={<CalendarCheck2 size={14} />} />
+                  <SidebarItem tab="noticias" label="Notícias" icon={<Newspaper size={14} />} badge={noticias.filter(n => n.ativo !== false).length} />
+                  <SidebarItem tab="videos" label="Vídeos" icon={<Play size={14} />} />
+                  <SidebarItem label="Social Studio" icon={<Palette size={14} />} onClickCustom={() => navigate('/studio')} />
+                  {isAdmin && (
+                    <>
+                      <SidebarItem tab="alistamentos" label="Alistamentos" icon={<FileText size={14} />} badge={alistamentos.filter(a => a.status === 'Pendente').length} badgeBg="#0284c7" badgeColor="#fff" />
+                      <SidebarItem tab="solicitacoes" label="Solicitações Demo" icon={<PlaneTakeoff size={14} />} badge={solicitacoes.filter(s => s.status === 'Pendente').length} badgeBg="#eab308" badgeColor="#080e1c" />
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {isAdmin && (
+            <>
+              {!sidebarCollapsed && <span className="sidebar-section-label">Sistema</span>}
+              <SidebarItem tab="config" label="Config. e Perfis" icon={<Settings size={17} />} />
+            </>
+          )}
+
+          <div style={{ flexGrow: 1 }} />
+          <div style={{ height: '1px', background: 'var(--fs-border)', margin: '0.6rem 0.2rem' }} />
+          <SidebarItem label="Abrir Site Público" icon={<Globe size={17} />} onClickCustom={() => window.open('/', '_blank')} />
         </nav>
       </aside>
 
-      {/* Área Principal */}
       <main style={{ flex: 1, overflowY: 'auto', position: 'relative', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
         <div className="mobile-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -2795,19 +2833,15 @@ export default function Workspace() {
 
         <header className="desktop-header" style={{ padding: '0.85rem 2.25rem', borderBottom: '1px solid var(--fs-border)', background: '#050914', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 30 }}>
           <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center' }}>
-            {!isRpSim && (
-              <>
-                <button type="button" onClick={() => navigate('/briefing')} className="ws-btn-secondary" style={{ padding: '0.44rem 0.9rem', fontSize: '0.76rem', color: '#34d399', borderColor: 'rgba(16,185,129,0.22)' }}>
-                  <Presentation size={14} /> Sala de Apresentação
-                </button>
-                <button type="button" onClick={() => handleMenuClick('briefing-registro')} className="ws-btn-secondary" style={{ padding: '0.44rem 0.9rem', fontSize: '0.76rem' }}>
-                  <BookOpen size={14} color="#38bdf8" /> Registrar Voo
-                </button>
-                <button type="button" onClick={() => navigate('/studio')} className="ws-btn-secondary" style={{ padding: '0.44rem 0.9rem', fontSize: '0.76rem' }}>
-                  <Palette size={14} color="#38bdf8" /> Social Studio
-                </button>
-              </>
-            )}
+            <button type="button" onClick={() => navigate('/briefing')} className="ws-btn-secondary" style={{ padding: '0.44rem 0.9rem', fontSize: '0.76rem', color: '#34d399', borderColor: 'rgba(16,185,129,0.22)' }}>
+              <Presentation size={14} /> Sala de Apresentação
+            </button>
+            <button type="button" onClick={() => handleMenuClick('briefing-registro')} className="ws-btn-secondary" style={{ padding: '0.44rem 0.9rem', fontSize: '0.76rem' }}>
+              <BookOpen size={14} color="#38bdf8" /> Registrar Voo
+            </button>
+            <button type="button" onClick={() => navigate('/studio')} className="ws-btn-secondary" style={{ padding: '0.44rem 0.9rem', fontSize: '0.76rem' }}>
+              <Palette size={14} color="#38bdf8" /> Social Studio
+            </button>
           </div>
 
           <div style={{ position: 'relative' }}>
@@ -2819,7 +2853,7 @@ export default function Workspace() {
               )}
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: '0.8rem', color: '#f8fafc', lineHeight: 1.15 }}>{currentUserInfo ? currentUserInfo.nome.split(' ')[0] : 'Piloto'}</span>
-                <span style={{ fontSize: '0.66rem', color: isRpSim ? '#a78bfa' : '#10b981' }}>
+                <span style={{ fontSize: '0.66rem', color: '#10b981' }}>
                   {myLinkedPilot ? `Fumaça #${myLinkedPilot.posicao} • ${roleDisplayLabel}` : roleDisplayLabel}
                 </span>
               </div>
@@ -2845,7 +2879,7 @@ export default function Workspace() {
         </header>
 
         <div className="main-content" style={{ padding: '1.8rem 2.25rem 2.5rem', flexGrow: 1, maxWidth: '1220px', margin: '0 auto', width: '100%' }}>
-          {!isRpSim && myLinkedPilot && myProfileIncomplete && (
+          {myLinkedPilot && myProfileIncomplete && (
             <div style={{ marginBottom: '1.4rem', padding: '0.85rem 1.15rem', borderRadius: '10px', background: 'rgba(234, 179, 8, 0.08)', border: '1px solid rgba(234, 179, 8, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
                 <AlertTriangle size={17} color="#eab308" style={{ flexShrink: 0 }} />
@@ -2859,7 +2893,6 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* Cabeçalho da Seção */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <h2 style={{ margin: '0 0 0.25rem 0', fontSize: '1.45rem', color: '#f8fafc' }}>{currentHeader.title}</h2>
@@ -2867,36 +2900,30 @@ export default function Workspace() {
             </div>
 
             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-              {!isRpSim && effectiveTab === 'pilotos' && myLinkedPilot && (
+              {activeTab === 'pilotos' && myLinkedPilot && (
                 <button type="button" onClick={handleOpenOnboardingModal} className="ws-btn-secondary">
                   <UserCircle size={15} color="#38bdf8" /> Meu Perfil
                 </button>
               )}
-              {!isRpSim && effectiveTab === 'pilotos' && canEditPilots && (
+              {activeTab === 'pilotos' && canEditPilots && (
                 <button type="button" onClick={abrirNovoPiloto} className="ws-btn-primary">
                   <Plus size={15} /> Novo Piloto
                 </button>
               )}
-              {!isRpSim && ((effectiveTab === 'agenda' && canEditAgenda) || (effectiveTab === 'videos' && canEditVideo)) && (
+              {((activeTab === 'agenda' && canEditAgenda) || (activeTab === 'videos' && canEditVideo)) && (
                 <button type="button" onClick={() => { fecharFormulario(); setShowForm(true); }} className="ws-btn-primary">
                   <Plus size={15} /> Adicionar
                 </button>
               )}
-              {!isRpSim && effectiveTab === 'noticias' && canEditNoticias && (
+              {activeTab === 'noticias' && canEditNoticias && (
                 <button type="button" onClick={abrirNovaNoticia} className="ws-btn-primary">
                   <Plus size={15} /> Nova Matéria
-                </button>
-              )}
-              {effectiveTab === 'a29' && (
-                <button type="button" onClick={() => window.open('/a29', '_blank')} className="ws-btn-secondary">
-                  <ExternalLink size={14} color="#38bdf8" /> Abrir /a29
                 </button>
               )}
             </div>
           </div>
 
-          {/* ABA: VISÃO GERAL */}
-          {!isRpSim && effectiveTab === 'dashboard' && (
+          {activeTab === 'dashboard' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.6rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.95rem' }}>
                 <DashboardCard
@@ -2918,7 +2945,7 @@ export default function Workspace() {
                 <DashboardCard
                   title="Sala de Apresentação"
                   value="Briefing"
-                  subtitle="Mapa tático ao vivo"
+                  subtitle="Desenho tático ao vivo"
                   icon={<Presentation size={20} />}
                   color="#10b981"
                   onClick={() => handleMenuClick('briefing-apresentacao')}
@@ -2969,7 +2996,7 @@ export default function Workspace() {
                 )}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 900 ? '1.3fr 1fr' : '1fr', gap: '1.2rem' }}>
+              <div className="grid-2col-split">
                 <div className="fs-card" style={{ padding: '1.4rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.1rem' }}>
                     <h3 style={{ margin: 0, color: '#f8fafc', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -3033,9 +3060,8 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: BRIEFING -> SALA DE APRESENTAÇÃO */}
-          {!isRpSim && effectiveTab === 'briefing-apresentacao' && (
-            <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 860 ? '1.3fr 1fr' : '1fr', gap: '1.2rem' }}>
+          {activeTab === 'briefing-apresentacao' && (
+            <div className="grid-2col-split">
               <div className="fs-card" style={{ padding: '1.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.4rem', background: 'linear-gradient(135deg, #07192e 0%, #09101e 100%)', borderColor: 'rgba(56, 189, 248, 0.2)' }}>
                 <div>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.7rem', color: '#34d399', background: 'rgba(16,185,129,0.12)', padding: '4px 10px', borderRadius: '6px', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.9rem' }}>
@@ -3043,7 +3069,7 @@ export default function Workspace() {
                   </span>
                   <h3 style={{ margin: '0 0 0.6rem 0', fontSize: '1.35rem', color: '#f8fafc' }}>Sala de Apresentação & Briefing</h3>
                   <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.65 }}>
-                    Conduza briefings pré-voo, visualize eixos de exibição no mapa interativo e alinhe as posições da formação com o efetivo antes de cada demonstração.
+                    Conduza briefings pré-voo, desenhe eixos de exibição no mapa interativo e alinhe as posições da formação com o efetivo no MSFS 2024.
                   </p>
                 </div>
 
@@ -3069,10 +3095,8 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: SALA DE REGISTRO DE VOOS (NOVO LAYOUT HORIZONTAL + VALIDAÇÃO MÍNIMA DE 5 MIN) */}
-          {!isRpSim && effectiveTab === 'briefing-registro' && (
+          {activeTab === 'briefing-registro' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {/* Cards de Métricas */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
                 <div className="fs-card" style={{ padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
@@ -3105,7 +3129,6 @@ export default function Workspace() {
                 </div>
               </div>
 
-              {/* Barra Horizontal de Lançamento de Voo */}
               <form onSubmit={handleRegistrarVoo} className="flight-entry-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
@@ -3129,7 +3152,6 @@ export default function Workspace() {
                     </div>
                   </div>
 
-                  {/* Seletor rápido: Operação Local vs Com Destino */}
                   <div style={{ display: 'inline-flex', background: 'rgba(3,7,18,0.65)', padding: '3px', borderRadius: '9px', border: '1px solid var(--fs-border)' }}>
                     <button
                       type="button"
@@ -3251,7 +3273,6 @@ export default function Workspace() {
                 )}
               </form>
 
-              {/* Tabela Limpa do Diário de Voos */}
               <div className="fs-card" style={{ overflow: 'hidden' }}>
                 <div style={{ padding: '1.1rem 1.35rem', borderBottom: '1px solid var(--fs-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -3285,12 +3306,10 @@ export default function Workspace() {
 
                       return (
                         <div key={v.id} className="flight-table-row">
-                          {/* Data */}
                           <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
                             {v.dataVoo}
                           </span>
 
-                          {/* Rota & Natureza */}
                           <div style={{ minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                               <span style={{ color: '#f8fafc', fontSize: '0.92rem', letterSpacing: '0.03em' }}>{v.partida}</span>
@@ -3312,7 +3331,6 @@ export default function Workspace() {
                             )}
                           </div>
 
-                          {/* Piloto */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                             {v.pilotoPosicao && (
                               <span style={{ color: '#fde047', background: 'rgba(234,179,8,0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '0.7rem', flexShrink: 0 }}>
@@ -3324,19 +3342,16 @@ export default function Workspace() {
                             </span>
                           </div>
 
-                          {/* Horário */}
                           <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
                             {v.horaInicial} – {v.horaFinal}
                           </span>
 
-                          {/* Duração */}
                           <div>
                             <span style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '6px', background: 'rgba(16,185,129,0.12)', color: '#34d399', fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums' }}>
                               {duracao}
                             </span>
                           </div>
 
-                          {/* Excluir */}
                           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             {canRemoveFlight && (
                               <button
@@ -3358,8 +3373,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: FORMAÇÕES */}
-          {!isRpSim && effectiveTab === 'formacoes' && (
+          {activeTab === 'formacoes' && (
             <div className="brief-formations-grid">
               <div className="brief-sidebar">
                 {FORMATION_LIST.map((fName) => (
@@ -3399,8 +3413,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: PILOTOS */}
-          {!isRpSim && effectiveTab === 'pilotos' && (
+          {activeTab === 'pilotos' && (
             <div>
               {showForm && (
                 <div style={{ position: 'fixed', inset: 0, zIndex: 9990, backgroundColor: 'rgba(2, 6, 18, 0.86)', overflowY: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={fecharFormulario}>
@@ -3413,7 +3426,7 @@ export default function Workspace() {
                     </div>
 
                     <form onSubmit={handleSalvarPiloto} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 560 ? '155px 1fr' : '1fr', gap: '0.85rem' }}>
+                      <div className="grid-pos-name">
                         <div>
                           <label className="form-label">Posição *</label>
                           <CustomSelect
@@ -3437,7 +3450,7 @@ export default function Workspace() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 560 ? '1fr 1fr' : '1fr', gap: '0.85rem' }}>
+                      <div className="grid-equal-2">
                         <div>
                           <label className="form-label">Nome de Exibição</label>
                           <input type="text" value={novoNomeVisivel} onChange={e => setNovoNomeVisivel(e.target.value)} placeholder="Opcional" className="form-input" />
@@ -3459,7 +3472,7 @@ export default function Workspace() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 560 ? '1fr 95px 100px' : '1fr', gap: '0.85rem' }}>
+                      <div className="grid-city-uf-age">
                         <div>
                           <label className="form-label">Cidade *</label>
                           <input required type="text" value={novaCidade} onChange={e => setNovaCidade(e.target.value)} placeholder="Ex: Pirassununga" className="form-input" />
@@ -3640,8 +3653,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: NOTÍCIAS */}
-          {!isRpSim && effectiveTab === 'noticias' && (
+          {activeTab === 'noticias' && (
             <div>
               {showForm && (
                 <div style={{ position: 'fixed', inset: 0, zIndex: 9990, backgroundColor: 'rgba(2, 6, 18, 0.86)', overflowY: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={fecharFormulario}>
@@ -3654,7 +3666,7 @@ export default function Workspace() {
                     </div>
 
                     <form onSubmit={handleSalvarNoticia} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 600 ? '1fr 180px' : '1fr', gap: '0.85rem' }}>
+                      <div className="grid-cat-date">
                         <div>
                           <label className="form-label">Categoria *</label>
                           <CustomSelect
@@ -3719,7 +3731,7 @@ export default function Workspace() {
                         )}
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 600 ? '1fr 180px' : '1fr', gap: '0.85rem', alignItems: 'end' }}>
+                      <div className="grid-cat-date" style={{ alignItems: 'end' }}>
                         <div>
                           <label className="form-label">Link Externo Opcional</label>
                           <input type="url" value={newsLinkExterno} onChange={e => setNewsLinkExterno(e.target.value)} placeholder="https://..." className="form-input" />
@@ -3783,8 +3795,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: AGENDA */}
-          {!isRpSim && effectiveTab === 'agenda' && (
+          {activeTab === 'agenda' && (
             <div>
               {showForm && (
                 <div style={{ position: 'fixed', inset: 0, zIndex: 9990, backgroundColor: 'rgba(2, 6, 18, 0.86)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={fecharFormulario}>
@@ -3825,7 +3836,7 @@ export default function Workspace() {
 
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {agendas.map((a) => (
-                  <div key={a.id} className="list-row" style={{ gridTemplateColumns: window.innerWidth > 900 ? (canEditAgenda ? '2.5fr 1fr auto' : '2.5fr 1fr') : '1fr' }}>
+                  <div key={a.id} className={`list-row ${canEditAgenda ? 'agenda-row-editable' : 'agenda-row-readonly'}`}>
                     <div>
                       <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.76rem' }}>{a.dataHora}</span>
                       <span style={{ color: '#f8fafc', fontSize: '0.96rem' }}>{a.cidade}</span>
@@ -3848,8 +3859,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: VÍDEOS */}
-          {!isRpSim && effectiveTab === 'videos' && (
+          {activeTab === 'videos' && (
             <div>
               {showForm && (
                 <div style={{ position: 'fixed', inset: 0, zIndex: 9990, backgroundColor: 'rgba(2, 6, 18, 0.86)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={fecharFormulario}>
@@ -3890,66 +3900,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: A-29 PATCH NOTES */}
-          {effectiveTab === 'a29' && canEditA29 && (
-            <form onSubmit={handleSalvarA29Config} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', maxWidth: '860px' }}>
-              <div className="fs-card" style={{ padding: '1.65rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: window.innerWidth > 700 ? '210px 1fr' : '1fr', gap: '1rem' }}>
-                  <div>
-                    <label className="form-label">Versão Atual *</label>
-                    <input required type="text" value={a29Version} onChange={e => setA29Version(e.target.value)} placeholder="Ex: v1.2.0" className="form-input" style={{ color: '#38bdf8' }} />
-                  </div>
-                  <div>
-                    <label className="form-label">Data da Release *</label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px', gap: '0.6rem' }}>
-                      <input required type="text" value={a29Date} onChange={e => setA29Date(e.target.value)} placeholder="Ex: 05/11/2026" className="form-input" />
-                      <CustomDatePicker value={a29Date.includes('/') ? a29Date : ''} onChange={val => { if (val) setA29Date(val); }} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="fs-card" style={{ padding: '1.65rem' }}>
-                <h3 style={{ margin: '0 0 0.95rem 0', color: '#f8fafc', fontSize: '1.05rem' }}>Notas de Atualização ({a29Notes.length})</h3>
-                <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '1.15rem' }}>
-                  <input
-                    type="text"
-                    value={newPatchNote}
-                    onChange={e => setNewPatchNote(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddPatchNote(); } }}
-                    placeholder="Adicionar item ao changelog..."
-                    className="form-input"
-                  />
-                  <button type="button" onClick={handleAddPatchNote} className="ws-btn-secondary" style={{ color: '#38bdf8', borderColor: 'rgba(56,189,248,0.3)' }}>
-                    <Plus size={15} /> Adicionar
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {a29Notes.map((note, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', background: 'rgba(3,7,18,0.5)', border: '1px solid var(--fs-border)', padding: '0.45rem 0.65rem', borderRadius: '9px' }}>
-                      <span style={{ color: '#38bdf8', fontSize: '0.76rem', minWidth: '22px', textAlign: 'center' }}>{String(idx + 1).padStart(2, '0')}</span>
-                      <input type="text" value={note} onChange={e => handleUpdatePatchNoteItem(idx, e.target.value)} className="form-input" style={{ padding: '0.52rem 0.8rem' }} />
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-                        <button type="button" onClick={() => handleMovePatchNoteItem(idx, 'up')} disabled={idx === 0} style={{ background: 'transparent', border: 'none', color: idx === 0 ? '#334155' : '#94a3b8', cursor: 'pointer', padding: '4px' }}><ChevronUp size={15} /></button>
-                        <button type="button" onClick={() => handleMovePatchNoteItem(idx, 'down')} disabled={idx === a29Notes.length - 1} style={{ background: 'transparent', border: 'none', color: idx === a29Notes.length - 1 ? '#334155' : '#94a3b8', cursor: 'pointer', padding: '4px' }}><ChevronDown size={15} /></button>
-                        <button type="button" onClick={() => handleRemovePatchNoteItem(idx)} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}><Trash2 size={15} /></button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.4rem', paddingTop: '1rem', borderTop: '1px solid var(--fs-border)' }}>
-                  <button type="submit" disabled={savingA29} className="ws-btn-primary">
-                    <CheckCircle2 size={15} /> {savingA29 ? 'Publicando...' : 'Publicar Patch Notes'}
-                  </button>
-                </div>
-              </div>
-            </form>
-          )}
-
-          {/* ABA: ALISTAMENTOS */}
-          {!isRpSim && effectiveTab === 'alistamentos' && isAdmin && (
+          {activeTab === 'alistamentos' && isAdmin && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -3975,7 +3926,7 @@ export default function Workspace() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {alistamentos.filter(a => filtroAlistamento === 'Todos' ? true : a.status === filtroAlistamento).map((a) => (
-                    <div key={a.id} className="list-row" style={{ gridTemplateColumns: window.innerWidth > 900 ? '105px 2fr 1.4fr 110px auto' : '1fr', gap: '1rem' }}>
+                    <div key={a.id} className="list-row alistamento-row-grid">
                       <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{a.dataEnvio ? new Date(a.dataEnvio).toLocaleDateString('pt-BR') : '--/--/----'}</div>
                       <div>
                         <span style={{ display: 'block', color: '#f8fafc', fontSize: '0.94rem' }}>{a.nome} {a.idade ? <span style={{ color: '#64748b' }}>({a.idade} anos)</span> : null}</span>
@@ -4004,8 +3955,7 @@ export default function Workspace() {
             </div>
           )}
 
-          {/* ABA: SOLICITAÇÕES DE DEMONSTRAÇÃO */}
-          {!isRpSim && effectiveTab === 'solicitacoes' && isAdmin && (
+          {activeTab === 'solicitacoes' && isAdmin && (
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {solicitacoes.length === 0 ? (
                 <div className="fs-card" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
@@ -4013,43 +3963,42 @@ export default function Workspace() {
                   <p style={{ color: '#64748b', margin: 0, fontSize: '0.88rem' }}>Não há solicitações registradas.</p>
                 </div>
               ) : (
-                solicitacoes.map((s) => (
-                  <div key={s.id} className="list-row" style={{ gridTemplateColumns: window.innerWidth > 900 ? '120px 1.8fr 1fr auto' : '1fr', opacity: s.status !== 'Pendente' ? 0.65 : 1 }}>
-                    <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>
-                      {s.dataDesejada || new Date(s.dataSolicitacao).toLocaleDateString('pt-BR')}
-                      <span style={{ display: 'block', fontSize: '0.68rem', color: '#64748b' }}>Pedido: {new Date(s.dataSolicitacao).toLocaleDateString('pt-BR')}</span>
+                solicitacoes.map((s) => {
+                  const reqDateRaw = s.dataSolicitacao || s.dataEnvio;
+                  const reqDateFmt = reqDateRaw ? new Date(reqDateRaw).toLocaleDateString('pt-BR') : '--/--/----';
+                  const airportInfo = s.aeroportoApoio || s.icao;
+                  return (
+                    <div key={s.id} className="list-row solicitacao-row-grid" style={{ opacity: s.status !== 'Pendente' ? 0.65 : 1 }}>
+                      <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>
+                        {s.dataDesejada || reqDateFmt}
+                        <span style={{ display: 'block', fontSize: '0.68rem', color: '#64748b' }}>Enviado: {reqDateFmt}</span>
+                      </div>
+                      <div>
+                        <span style={{ color: '#f8fafc', fontSize: '0.94rem' }}>{s.cidade}</span>
+                        {s.estado && <span style={{ display: 'block', fontSize: '0.74rem', color: '#64748b' }}>{s.estado}</span>}
+                      </div>
+                      <div style={{ color: '#38bdf8', fontSize: '0.8rem' }}>
+                        {airportInfo ? `Apoio: ${airportInfo}` : 'Aeroporto não informado'}
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', justifyContent: 'flex-end' }}>
+                        {s.status === 'Pendente' ? (
+                          <>
+                            <button type="button" onClick={() => handleMudarStatusDocumento('solicitacoes', s.id!, 'Aprovado')} className="icon-action-btn linked" title="Aprovar"><Check size={14} /></button>
+                            <button type="button" onClick={() => handleMudarStatusDocumento('solicitacoes', s.id!, 'Recusado')} className="icon-action-btn danger" title="Recusar"><X size={14} /></button>
+                          </>
+                        ) : (
+                          <span style={{ color: s.status === 'Aprovado' ? '#10b981' : '#ef4444', fontSize: '0.7rem', textTransform: 'uppercase', padding: '3px 8px', background: s.status === 'Aprovado' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)', borderRadius: '5px' }}>{s.status}</span>
+                        )}
+                        <button type="button" onClick={() => handleDeletarItem(s.id, 'solicitacoes', `Solicitação de ${s.cidade}`)} className="icon-action-btn danger" title="Excluir"><Trash2 size={14} /></button>
+                      </div>
                     </div>
-                    <div>
-                      <span style={{ color: '#f8fafc', fontSize: '0.94rem' }}>{s.cidade} {s.icao ? `(${s.icao})` : ''}</span>
-                      {s.solicitante && <span style={{ display: 'block', fontSize: '0.74rem', color: '#94a3b8' }}>{s.solicitante}</span>}
-                    </div>
-                    <div>
-                      <span style={{ color: s.transmissao === 'sim' ? '#10b981' : '#94a3b8', fontSize: '0.73rem', textTransform: 'uppercase' }}>
-                        {s.transmissao === 'sim' ? 'Com Live' : 'Sem Live'}
-                      </span>
-                      {s.transmissao === 'sim' && s.canal && (
-                        <a href={s.canal} target="_blank" rel="noreferrer" style={{ color: '#38bdf8', fontSize: '0.73rem', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}><Link2 size={12} /> Canal</a>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', justifyContent: 'flex-end' }}>
-                      {s.status === 'Pendente' ? (
-                        <>
-                          <button type="button" onClick={() => handleMudarStatusDocumento('solicitacoes', s.id!, 'Aprovado')} className="icon-action-btn linked" title="Aprovar"><Check size={14} /></button>
-                          <button type="button" onClick={() => handleMudarStatusDocumento('solicitacoes', s.id!, 'Recusado')} className="icon-action-btn danger" title="Recusar"><X size={14} /></button>
-                        </>
-                      ) : (
-                        <span style={{ color: s.status === 'Aprovado' ? '#10b981' : '#ef4444', fontSize: '0.7rem', textTransform: 'uppercase', padding: '3px 8px', background: s.status === 'Aprovado' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)', borderRadius: '5px' }}>{s.status}</span>
-                      )}
-                      <button type="button" onClick={() => handleDeletarItem(s.id, 'solicitacoes', `Solicitação de ${s.cidade}`)} className="icon-action-btn danger" title="Excluir"><Trash2 size={14} /></button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
 
-          {/* ABA: CONFIGURAÇÕES E PERFIS SIMPLIFICADOS */}
-          {!isRpSim && effectiveTab === 'config' && isAdmin && (
+          {activeTab === 'config' && isAdmin && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', maxWidth: '1120px' }}>
               <div className="fs-card" style={{ padding: '1.5rem' }}>
                 <span style={{ display: 'block', fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.9rem' }}>
@@ -4083,6 +4032,97 @@ export default function Workspace() {
                 </div>
               </div>
 
+              <div className="fs-card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.72rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.25rem' }}>
+                      Imagens do Hero (Página Inicial)
+                    </span>
+                    <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                      Clique nas imagens do acervo para adicionar/remover do slideshow ou envie uma foto personalizada.
+                    </span>
+                  </div>
+                  {savingHeroConfig && <span style={{ fontSize: '0.78rem', color: '#38bdf8' }}>Sincronizando...</span>}
+                </div>
+
+                <div>
+                  <span className="form-label">Slides Atuais ({heroSlidesList.length})</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '0.75rem' }}>
+                    {heroSlidesList.map((slide, idx) => (
+                      <div key={`${slide.url}-${idx}`} style={{ background: 'rgba(3,7,18,0.55)', border: '1px solid var(--fs-border)', borderRadius: '10px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ width: '100%', aspectRatio: '16/9', background: '#050912', position: 'relative' }}>
+                          <img src={resolveHeroPreview(slide.url)} alt={`Slide ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <span style={{ position: 'absolute', top: 6, left: 6, background: 'rgba(3,7,18,0.82)', color: '#38bdf8', fontSize: '0.68rem', padding: '2px 7px', borderRadius: '5px' }}>
+                            #{idx + 1}
+                          </span>
+                        </div>
+                        <div style={{ padding: '0.5rem 0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem' }}>
+                          <span style={{ fontSize: '0.72rem', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {HERO_PRESET_CATALOG.find(p => p.key === slide.url)?.label || 'Imagem Personalizada'}
+                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+                            <button type="button" onClick={() => handleMoveHeroSlide(idx, 'up')} disabled={idx === 0} className="icon-action-btn" style={{ width: 26, height: 26 }} title="Subir">
+                              <ChevronUp size={13} />
+                            </button>
+                            <button type="button" onClick={() => handleMoveHeroSlide(idx, 'down')} disabled={idx === heroSlidesList.length - 1} className="icon-action-btn" style={{ width: 26, height: 26 }} title="Descer">
+                              <ChevronDown size={13} />
+                            </button>
+                            <button type="button" onClick={() => handleRemoveHeroSlide(idx)} className="icon-action-btn danger" style={{ width: 26, height: 26 }} title="Remover slide">
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="form-label">Escolher do Acervo Interno</span>
+                  <div className="hero-preset-grid">
+                    {HERO_PRESET_CATALOG.map((preset) => {
+                      const isSelected = heroSlidesList.some(s => s.url === preset.key);
+                      return (
+                        <div
+                          key={preset.key}
+                          className={`hero-preset-thumb ${isSelected ? 'selected' : ''}`}
+                          onClick={() => handleTogglePresetSlide(preset.key)}
+                          title={preset.label}
+                        >
+                          <img src={preset.preview} alt={preset.label} loading="lazy" />
+                          {isSelected && (
+                            <div style={{ position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: '50%', background: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <Check size={13} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center', paddingTop: '0.5rem', borderTop: '1px solid var(--fs-border)' }}>
+                  <label className="ws-btn-secondary" style={{ color: '#38bdf8', borderColor: 'rgba(56,189,248,0.3)', cursor: 'pointer' }}>
+                    <ImageIcon size={15} /> Enviar Foto do Computador
+                    <input type="file" accept="image/*" onChange={handleUploadCustomHeroImage} style={{ display: 'none' }} />
+                  </label>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', flex: '1 1 260px' }}>
+                    <input
+                      type="url"
+                      value={customHeroUrlInput}
+                      onChange={e => setCustomHeroUrlInput(e.target.value)}
+                      placeholder="Ou cole a URL de uma imagem externa (https://...)"
+                      className="form-input"
+                      style={{ padding: '0.58rem 0.9rem' }}
+                    />
+                    <button type="button" onClick={handleAddCustomHeroUrl} disabled={!customHeroUrlInput.trim()} className="ws-btn-primary">
+                      <Plus size={15} /> Adicionar URL
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="fs-card" style={{ overflow: 'hidden' }}>
                 <div style={{ padding: '1.25rem 1.4rem', borderBottom: '1px solid var(--fs-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                   <div>
@@ -4106,7 +4146,7 @@ export default function Workspace() {
                   {filteredUsuarios.map(u => {
                     const uRole = u.role?.toLowerCase() || 'pendente';
                     const isSelf = u.id === currentUserInfo?.id;
-                    const roleMeta = ROLE_OPTIONS.find(r => r.value === uRole) || ROLE_OPTIONS[4];
+                    const roleMeta = ROLE_OPTIONS.find(r => r.value === uRole) || ROLE_OPTIONS[3];
 
                     return (
                       <div key={u.id} className="access-user-row">
