@@ -467,11 +467,11 @@ const SectionHeaderEditorial = React.memo(({
 }) => (
   <div className="section-header-row noselect reveal-on-scroll">
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minWidth: 0 }}>
-      <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.7rem, 3.2vw, 2.35rem)', margin: subtitle ? '0 0 0.42rem 0' : 0, lineHeight: 1.12 }}>
+      <h2 className="section-title-comum" style={{ letterSpacing: '-0.01em', color: '#f8fafc', fontSize: 'clamp(1.65rem, 3.2vw, 2.35rem)', margin: subtitle ? '0 0 0.42rem 0' : 0, lineHeight: 1.12 }}>
         {title}
       </h2>
       {subtitle && (
-        <p style={{ color: '#94a3b8', fontSize: '0.94rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6, maxWidth: '580px' }}>
+        <p style={{ color: '#94a3b8', fontSize: '0.93rem', margin: 0, fontWeight: 400, fontFamily: '"Regular", Arial, sans-serif', lineHeight: 1.6, maxWidth: '580px' }}>
           {subtitle}
         </p>
       )}
@@ -1540,7 +1540,7 @@ export default function Home() {
         <div className="plane-hover-box" style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <img
             src={a29TopDown}
-            alt={`Posição ${posicao}`}
+            alt=""
             className="tatic-plane"
             decoding="async"
             style={{ width: '172px', height: '172px', objectFit: 'contain' }}
@@ -1632,7 +1632,6 @@ export default function Home() {
                           setActiveSlotPos(null);
                         }}
                         aria-label={`Ver perfil de ${displayName}`}
-                        title="Abrir perfil do piloto"
                       >
                         <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
                       </button>
@@ -1684,6 +1683,16 @@ export default function Home() {
         @font-face {
           font-family: 'OrbitronHero';
           src: url('${orbitronHeroUrl}') format('opentype'),
+               url('/fonts/orbitron-2.otf') format('opentype');
+          font-weight: normal;
+          font-style: normal;
+          font-display: swap;
+        }
+
+        @font-face {
+          font-family: 'OrbitronStatus';
+          src: url('/fonts/orbitron.ttf') format('truetype'),
+               url('${orbitronHeroUrl}') format('opentype'),
                url('/fonts/orbitron-2.otf') format('opentype');
           font-weight: normal;
           font-style: normal;
@@ -1949,8 +1958,8 @@ export default function Home() {
 
         .tb-hero-overline {
           font-family: 'OrbitronHero', sans-serif !important;
-          font-size: clamp(0.76rem, 1.1vw, 0.94rem);
-          letter-spacing: 0.34em;
+          font-size: clamp(0.72rem, 1.1vw, 0.94rem);
+          letter-spacing: 0.32em;
           text-transform: uppercase;
           color: #ffffff;
           text-shadow:
@@ -1963,7 +1972,7 @@ export default function Home() {
           margin: 0;
           font-family: 'stratumbold', sans-serif !important;
           font-weight: normal !important;
-          font-size: clamp(3.15rem, 6.6vw, 5.25rem);
+          font-size: clamp(2.85rem, 6.6vw, 5.25rem);
           letter-spacing: 0.16em;
           text-transform: uppercase;
           color: #ffffff !important;
@@ -2276,6 +2285,7 @@ export default function Home() {
         }
 
         .agenda-card-fused {
+          position: relative;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -2285,6 +2295,18 @@ export default function Home() {
           border-radius: 9px;
           overflow: hidden;
           box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+        }
+
+        .agenda-card-fused.is-previsto::before,
+        .requested-place-item.is-pending-gold::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 3px;
+          background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
+          z-index: 2;
         }
 
         .agenda-card-info {
@@ -2301,15 +2323,26 @@ export default function Home() {
           align-items: center;
           justify-content: flex-end;
           margin-left: auto;
-          font-family: "Regular", sans-serif !important;
+          font-family: 'OrbitronStatus', sans-serif !important;
           font-weight: 400 !important;
           font-size: 0.71rem;
-          letter-spacing: 0.13em;
+          letter-spacing: 0.14em;
           text-transform: uppercase;
           line-height: 1;
           white-space: nowrap;
           position: relative;
           z-index: 1;
+        }
+
+        .agenda-status-fused.previsto-gold,
+        .requested-place-status.status-gold {
+          font-family: 'OrbitronStatus', sans-serif !important;
+          font-size: 0.7rem;
+          letter-spacing: 0.14em;
+          background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          color: transparent;
         }
 
         .operation-horizontal-panel {
@@ -2544,36 +2577,43 @@ export default function Home() {
         .requested-places-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
-          gap: 0.5rem 0.85rem;
+          gap: 0.55rem 0.85rem;
         }
 
         .requested-place-item {
+          position: relative;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 0.75rem;
-          padding: 0.72rem 1.08rem;
-          border-radius: 8px;
+          min-height: 50px;
+          padding: 0.78rem 1.15rem;
+          border-radius: 9px;
           min-width: 0;
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+          overflow: hidden;
+          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
         }
 
         .requested-place-city {
-          color: #f1f5f9;
-          font-size: 0.88rem;
+          color: #f8fafc;
+          font-size: 0.91rem;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
           min-width: 0;
+          position: relative;
+          z-index: 1;
         }
 
         .requested-place-status {
-          color: #ffffff !important;
-          font-size: 0.69rem;
-          letter-spacing: 0.12em;
+          font-family: 'OrbitronStatus', sans-serif !important;
+          font-size: 0.68rem;
+          letter-spacing: 0.13em;
           text-transform: uppercase;
           white-space: nowrap;
           flex-shrink: 0;
+          position: relative;
+          z-index: 1;
         }
 
         .about-backdrop-stage {
@@ -2590,20 +2630,20 @@ export default function Home() {
           inset: 0;
           background-size: cover;
           background-position: center right;
-          opacity: 0.34;
-          filter: contrast(1.05) saturate(0.95);
+          opacity: 0.62;
+          filter: brightness(1.16) contrast(1.06) saturate(1.04);
           mask-image: linear-gradient(
             180deg,
             rgba(0, 0, 0, 0) 0%,
-            rgba(0, 0, 0, 0.85) 18%,
-            rgba(0, 0, 0, 0.85) 82%,
+            rgba(0, 0, 0, 0.94) 15%,
+            rgba(0, 0, 0, 0.94) 85%,
             rgba(0, 0, 0, 0) 100%
           );
           -webkit-mask-image: linear-gradient(
             180deg,
             rgba(0, 0, 0, 0) 0%,
-            rgba(0, 0, 0, 0.85) 18%,
-            rgba(0, 0, 0, 0.85) 82%,
+            rgba(0, 0, 0, 0.94) 15%,
+            rgba(0, 0, 0, 0.94) 85%,
             rgba(0, 0, 0, 0) 100%
           );
           pointer-events: none;
@@ -2614,8 +2654,8 @@ export default function Home() {
           position: absolute;
           inset: 0;
           background:
-            linear-gradient(90deg, #030712 0%, rgba(3, 7, 18, 0.88) 46%, rgba(3, 7, 18, 0.42) 100%),
-            linear-gradient(180deg, #030712 0%, rgba(3, 7, 18, 0.12) 22%, rgba(3, 7, 18, 0.12) 78%, #030712 100%);
+            linear-gradient(90deg, rgba(3, 7, 18, 0.92) 0%, rgba(3, 7, 18, 0.72) 48%, rgba(3, 7, 18, 0.18) 100%),
+            linear-gradient(180deg, #030712 0%, rgba(3, 7, 18, 0.04) 20%, rgba(3, 7, 18, 0.04) 80%, #030712 100%);
           pointer-events: none;
           z-index: 1;
         }
@@ -2630,62 +2670,17 @@ export default function Home() {
         .about-editorial-layout {
           display: flex;
           flex-direction: column;
-          gap: 2.35rem;
-          max-width: 820px;
+          gap: 1.9rem;
+          max-width: 680px;
         }
 
-        .about-editorial-lead {
-          font-family: "Comum", Arial, sans-serif !important;
-          font-size: clamp(1.48rem, 2.6vw, 2.05rem);
-          line-height: 1.24;
-          color: #ffffff;
-          margin: 0 0 1.25rem 0;
-          letter-spacing: -0.01em;
-        }
-
-        .about-paragraphs-columns {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 1.85rem;
-        }
-
-        .about-editorial-text {
+        .about-single-justified-text {
           margin: 0;
-          color: #cbd5e1;
-          font-size: 0.94rem;
-          line-height: 1.78;
-        }
-
-        .about-specs-row {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 1.5rem;
-          padding-top: 1.65rem;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .about-spec-label {
-          display: block;
-          font-size: 0.68rem;
-          color: #38bdf8;
-          text-transform: uppercase;
-          letter-spacing: 0.13em;
-          margin-bottom: 0.35rem;
-        }
-
-        .about-spec-val {
-          display: block;
-          font-family: "Comum", Arial, sans-serif !important;
-          font-size: 1.05rem;
-          color: #f8fafc;
-          line-height: 1.25;
-        }
-
-        .about-spec-sub {
-          display: block;
-          font-size: 0.76rem;
-          color: #94a3b8;
-          margin-top: 0.2rem;
+          color: #e2e8f0;
+          font-size: 0.98rem;
+          line-height: 1.84;
+          text-align: justify;
+          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
         }
 
         .about-editorial-actions {
@@ -2725,7 +2720,7 @@ export default function Home() {
           position: relative;
           max-width: 1120px;
           width: 100%;
-          min-height: 330px;
+          min-height: 310px;
           margin: 0 auto;
           background: #0b1222;
           border-radius: 12px;
@@ -2739,12 +2734,12 @@ export default function Home() {
           position: absolute;
           top: 0;
           right: 0;
-          width: 66%;
+          width: 68%;
           height: 100%;
           background-size: cover;
           background-position: center;
-          mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 55%, rgba(0, 0, 0, 0) 100%);
-          -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 55%, rgba(0, 0, 0, 0) 100%);
+          mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
+          -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
           z-index: 0;
           pointer-events: none;
         }
@@ -2753,19 +2748,18 @@ export default function Home() {
           position: relative;
           z-index: 2;
           padding: 2.75rem 3rem;
-          max-width: 560px;
+          max-width: 590px;
           width: 100%;
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: 1.1rem;
+          gap: 1.35rem;
         }
 
         .youtube-actions-row {
           display: grid;
           grid-template-columns: repeat(2, 190px);
           gap: 0.85rem;
-          margin-top: 0.35rem;
         }
 
         .youtube-equal-btn {
@@ -3017,6 +3011,15 @@ export default function Home() {
           z-index: 80;
         }
 
+        .plane-hover-box {
+          padding: 0;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+
         .tatic-plane {
           transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), filter 0.48s ease;
         }
@@ -3086,41 +3089,40 @@ export default function Home() {
           gap: 1rem;
           width: 100%;
           min-width: 245px;
-          background: #030914;
+          background: linear-gradient(135deg, rgba(8, 15, 29, 0.88) 0%, rgba(5, 10, 20, 0.84) 100%);
+          backdrop-filter: blur(24px) saturate(150%);
+          -webkit-backdrop-filter: blur(24px) saturate(150%);
           border: none !important;
           outline: none !important;
-          border-left: 3px solid #0369a1 !important;
-          border-radius: 9px;
-          padding: 0.8rem 1rem 0.8rem 1.15rem;
+          border-radius: 12px;
+          padding: 0.9rem 1.1rem 0.9rem 1.25rem;
           white-space: nowrap;
           pointer-events: auto;
-          box-shadow: 0 18px 38px rgba(0, 0, 0, 0.78);
+          box-shadow: 0 22px 48px rgba(0, 0, 0, 0.78);
           cursor: default;
         }
 
         .bio-card.recruit-card {
-          border-left: 3px solid #eab308 !important;
+          background: linear-gradient(135deg, rgba(16, 18, 28, 0.9) 0%, rgba(9, 12, 22, 0.86) 100%);
+          border: none !important;
         }
         .slot-left .bio-card.recruit-card {
           border: none !important;
-          border-right: 3px solid #eab308 !important;
         }
 
         .bio-card.empty-card {
           justify-content: center;
           min-width: 200px;
           border: none !important;
-          border-left: 3px solid #475569 !important;
-          background: #030914;
-          padding: 0.7rem 1.1rem;
+          background: rgba(7, 13, 25, 0.86);
+          padding: 0.75rem 1.15rem;
         }
 
         .slot-right .bio-card { flex-direction: row; }
         .slot-left .bio-card {
           flex-direction: row-reverse;
-          padding: 0.8rem 1.15rem 0.8rem 1rem;
+          padding: 0.9rem 1.25rem 0.9rem 1.1rem;
           border: none !important;
-          border-right: 3px solid #0369a1 !important;
         }
 
         .bio-multi-panel {
@@ -3128,27 +3130,28 @@ export default function Home() {
           flex-direction: column;
           width: 100%;
           min-width: 260px;
-          background: #030914;
-          border-left: 3px solid #0369a1;
-          border-radius: 10px;
+          background: linear-gradient(135deg, rgba(8, 15, 29, 0.9) 0%, rgba(5, 10, 20, 0.86) 100%);
+          backdrop-filter: blur(24px) saturate(150%);
+          -webkit-backdrop-filter: blur(24px) saturate(150%);
+          border: none !important;
+          border-radius: 12px;
           overflow: hidden;
-          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.82);
+          box-shadow: 0 24px 52px rgba(0, 0, 0, 0.82);
           pointer-events: auto;
         }
         .slot-left .bio-multi-panel {
-          border-left: none;
-          border-right: 3px solid #0369a1;
+          border: none !important;
         }
         .bio-multi-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 0.75rem;
-          padding: 0.55rem 0.95rem;
-          background: rgba(3, 105, 161, 0.12);
+          padding: 0.6rem 1.05rem;
+          background: rgba(56, 189, 248, 0.08);
           border-bottom: 1px solid rgba(255, 255, 255, 0.045);
           font-size: 0.68rem;
-          color: #38bdf8;
+          color: #7dd3fc;
           text-transform: uppercase;
           letter-spacing: 0.12em;
           white-space: nowrap;
@@ -3158,10 +3161,14 @@ export default function Home() {
           align-items: center;
           justify-content: space-between;
           gap: 0.9rem;
-          padding: 0.7rem 0.95rem;
+          padding: 0.75rem 1.05rem;
           cursor: default;
           border-bottom: 1px solid rgba(255, 255, 255, 0.035);
           white-space: nowrap;
+          transition: background 0.2s ease;
+        }
+        .bio-multi-item:hover {
+          background: rgba(255, 255, 255, 0.04);
         }
         .bio-multi-item:last-child {
           border-bottom: none;
@@ -3493,9 +3500,6 @@ export default function Home() {
           .gallery-grid {
             grid-template-columns: repeat(2, 1fr);
           }
-          .about-specs-row {
-            grid-template-columns: repeat(2, 1fr);
-          }
           .op-fields-horizontal-row {
             grid-template-columns: 1fr 1fr;
           }
@@ -3508,37 +3512,53 @@ export default function Home() {
           }
 
           .tb-hero-stage {
-            height: 66svh;
-            min-height: 420px;
+            height: 62svh;
+            min-height: 400px;
           }
           .tb-hero-topbar {
-            padding: 1.15rem 1.25rem;
+            padding: 1.05rem 1.15rem;
           }
           .tb-hero-logo {
-            height: 54px;
+            height: 50px;
           }
           .tb-top-action-link {
             display: none;
           }
+          .tb-hero-center {
+            padding: 0 1.25rem 2.15rem;
+          }
+          .tb-bottom-navbar {
+            height: 54px;
+          }
+          .tb-navbar-spacer {
+            height: 54px;
+          }
           .tb-bottom-nav-inner {
             justify-content: flex-start;
-            gap: 1.65rem;
-            padding: 0 1.25rem;
+            gap: 1.45rem;
+            padding: 0 1.15rem;
+          }
+          .tb-bottom-nav-item {
+            font-size: 0.84rem;
           }
 
           .about-backdrop-stage {
-            padding: 3.5rem 1.15rem;
+            padding: 3.25rem 1.15rem;
           }
-          .about-paragraphs-columns {
-            grid-template-columns: 1fr;
-            gap: 1.15rem;
+          .about-backdrop-image {
+            background-position: center;
+            opacity: 0.44;
+          }
+          .about-backdrop-vignette {
+            background:
+              linear-gradient(180deg, #030712 0%, rgba(3, 7, 18, 0.72) 35%, rgba(3, 7, 18, 0.72) 70%, #030712 100%);
           }
 
           .youtube-feature-bg {
             width: 100%;
-            opacity: 0.28;
-            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.85) 100%);
-            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.85) 100%);
+            opacity: 0.34;
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.88) 100%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.88) 100%);
           }
           .youtube-feature-content {
             padding: 1.85rem 1.4rem;
@@ -3595,34 +3615,35 @@ export default function Home() {
             flex-direction: row !important;
             justify-content: space-between !important;
             align-items: center !important;
-            padding: 0.75rem 1rem !important;
+            padding: 0.82rem 1.1rem !important;
             white-space: nowrap !important;
             border: none !important;
-            border-left: 3px solid #0369a1 !important;
           }
           .slot-left .bio-multi-panel {
-            border-right: none !important;
-            border-left: 3px solid #0369a1 !important;
+            border: none !important;
           }
           .slot-left .bio-multi-item {
             flex-direction: row !important;
           }
           .slot-left .bio-card.recruit-card, .slot-right .bio-card.recruit-card {
             border: none !important;
-            border-left: 3px solid #eab308 !important;
           }
           .slot-left .bio-text, .slot-right .bio-text {
             text-align: left !important;
             align-items: flex-start !important;
           }
 
-          .section-container { padding: 2.75rem 1.15rem !important; }
+          .section-container { padding: 2.65rem 1.15rem !important; }
           .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
           .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
 
+          .formacao-scroll-container {
+            padding-bottom: 2.5rem !important;
+            overflow-x: hidden !important;
+          }
           .formacao-wrapper {
             transform: scale(0.62) !important;
-            margin-bottom: -155px !important;
+            margin-bottom: -175px !important;
           }
 
           .pilot-bg-img {
@@ -3649,39 +3670,57 @@ export default function Home() {
         }
 
         @media (max-width: 640px) {
+          .tb-hero-stage {
+            height: 56svh;
+            min-height: 360px;
+          }
+          .tb-hero-overline {
+            letter-spacing: 0.2em;
+            font-size: 0.68rem;
+          }
+          .compact-side-drawer {
+            margin: 0.65rem;
+            width: calc(100vw - 1.3rem);
+            max-width: 310px;
+          }
           .section-header-row {
-            align-items: stretch;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
           }
           .section-header-right-menu {
             width: 100%;
-            justify-content: flex-end;
+            justify-content: stretch;
             margin-left: 0;
           }
           .pilots-independent-columns {
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.85rem;
           }
           .pilots-independent-col {
             width: 100%;
-            gap: 1rem;
+            gap: 0.85rem;
           }
           .news-uniform-grid,
           .gallery-grid,
           .op-fields-horizontal-row,
           .requested-places-grid {
             grid-template-columns: 1fr;
-            gap: 0.85rem;
-          }
-          .about-specs-row {
-            grid-template-columns: 1fr 1fr;
-            gap: 1.25rem;
+            gap: 0.75rem;
           }
           .operation-horizontal-panel {
-            padding: 1.5rem 1.25rem;
+            padding: 1.35rem 1.1rem;
+            gap: 1.05rem;
+          }
+          .op-header-inline {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.35rem;
           }
           .op-actions-horizontal-row {
             flex-direction: column;
             align-items: stretch;
+            gap: 0.95rem;
           }
           .op-antispam-compact {
             width: 100%;
@@ -3691,7 +3730,39 @@ export default function Home() {
             width: 100%;
           }
           .agenda-card-fused {
-            padding: 0.78rem 1rem;
+            padding: 0.78rem 0.95rem;
+            gap: 0.65rem;
+            align-items: center;
+          }
+          .agenda-card-info {
+            gap: 0.35rem 0.55rem;
+            min-width: 0;
+            flex: 1;
+          }
+          .agenda-status-fused {
+            font-size: 0.64rem;
+            letter-spacing: 0.1em;
+          }
+          .requested-place-item {
+            padding: 0.74rem 0.95rem;
+            gap: 0.6rem;
+          }
+          .requested-place-city {
+            font-size: 0.85rem;
+          }
+          .requested-place-status,
+          .requested-place-status.status-gold {
+            font-size: 0.63rem;
+            letter-spacing: 0.1em;
+          }
+          .about-single-justified-text {
+            font-size: 0.92rem;
+            line-height: 1.75;
+          }
+          .about-editorial-actions {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.1rem;
           }
           .form-two-cols { grid-template-columns: 1fr; }
           .nb-tab-group {
@@ -3699,8 +3770,8 @@ export default function Home() {
             justify-content: center;
           }
           .nb-tab-pill {
-            padding: 0.48rem 0.82rem;
-            font-size: 0.74rem;
+            padding: 0.5rem 0.72rem;
+            font-size: 0.72rem;
             flex: 1 1 auto;
             justify-content: center;
           }
@@ -3709,8 +3780,8 @@ export default function Home() {
             width: 100%;
           }
           .back-to-top-btn {
-            bottom: 1.15rem;
-            right: 1.15rem;
+            bottom: 1.1rem;
+            right: 1.1rem;
             width: 40px;
             height: 40px;
           }
@@ -3722,14 +3793,14 @@ export default function Home() {
           .nav-lightbox-btn.next-lb { right: 8px !important; }
           .formacao-wrapper {
             transform: scale(0.41) !important;
-            margin-bottom: -230px !important;
+            margin-bottom: -260px !important;
           }
         }
 
         @media (max-width: 400px) {
           .formacao-wrapper {
             transform: scale(0.35) !important;
-            margin-bottom: -255px !important;
+            margin-bottom: -290px !important;
           }
         }
       `}</style>
@@ -3746,7 +3817,6 @@ export default function Home() {
         onClick={scrollToTop}
         className={`back-to-top-btn ${showBackToTop ? 'visible' : ''}`}
         aria-label="Voltar ao topo"
-        title="Voltar ao topo"
       >
         <ChevronUp size={20} strokeWidth={2.2} />
       </button>
@@ -3775,7 +3845,7 @@ export default function Home() {
 
       <aside className={`compact-side-drawer noselect ${sideDrawerOpen ? 'open' : ''}`} aria-label="Menu externo">
         <div className="drawer-header-row">
-          <img src={logoImage} alt="EDAFS" style={{ height: '34px', width: 'auto' }} />
+          <img src={logoImage} alt="" style={{ height: '34px', width: 'auto' }} />
           <button
             type="button"
             onClick={() => setSideDrawerOpen(false)}
@@ -3840,7 +3910,7 @@ export default function Home() {
       <div className={`splash-screen ${!isAppLoading ? 'hidden' : ''}`}>
         <img
           src={logoImage}
-          alt="EDAFS"
+          alt=""
           style={{ width: '168px', height: 'auto' }}
         />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
@@ -3879,7 +3949,7 @@ export default function Home() {
             onClick={scrollToTop}
             style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
           >
-            <img src={logoImage} alt="EDAFS" className="tb-hero-logo" />
+            <img src={logoImage} alt="" className="tb-hero-logo" />
           </div>
 
           <div className="tb-hero-top-actions">
@@ -3908,8 +3978,6 @@ export default function Home() {
       {isNavPinned && <div className="tb-navbar-spacer" aria-hidden="true" />}
       <nav className={`tb-bottom-navbar noselect ${isNavPinned ? 'pinned' : ''}`} aria-label="Navegação principal">
         <div className="tb-bottom-nav-inner">
-          
-
           <button
             type="button"
             className={`tb-bottom-nav-item ${activeSection === 'pilotos' ? 'active' : ''}`}
@@ -4089,7 +4157,6 @@ export default function Home() {
                                         setSelectedPiloto(piloto);
                                       }}
                                       aria-label={`Ver perfil de ${displayName}`}
-                                      title="Abrir perfil do piloto"
                                     >
                                       <Plus size={19} strokeWidth={2.1} color="#38bdf8" />
                                     </button>
@@ -4172,7 +4239,7 @@ export default function Home() {
                       )}
                     </div>
                   ) : (
-                    <form onSubmit={handleSubmitDemoRequest} className="operation-horizontal-panel">
+                    <form noValidate onSubmit={handleSubmitDemoRequest} className="operation-horizontal-panel">
                       <div className="op-header-inline">
                         <h3 className="section-title-comum" style={{ margin: 0, fontSize: '1.38rem', color: '#ffffff' }}>
                           Dados da Operação
@@ -4186,8 +4253,8 @@ export default function Home() {
                         <div>
                           <label className="op-field-label">CIDADE *</label>
                           <input
-                            required
                             type="text"
+                            title=""
                             maxLength={65}
                             className="op-field-input"
                             placeholder="Ex: Ribeirão Preto"
@@ -4200,8 +4267,8 @@ export default function Home() {
                           <label className="op-field-label">ESTADO *</label>
                           <div className="op-searchable-select-wrap">
                             <input
-                              required
                               type="text"
+                              title=""
                               autoComplete="off"
                               className="op-field-input op-searchable-input"
                               placeholder="Digite ou selecione"
@@ -4244,8 +4311,8 @@ export default function Home() {
                         <div>
                           <label className="op-field-label">AEROPORTO DE APOIO *</label>
                           <input
-                            required
                             type="text"
+                            title=""
                             maxLength={50}
                             className="op-field-input"
                             placeholder="Ex: SBRP / Leite Lopes"
@@ -4257,8 +4324,8 @@ export default function Home() {
                         <div>
                           <label className="op-field-label">DATA DESEJADA *</label>
                           <input
-                            required
                             type="text"
+                            title=""
                             inputMode="numeric"
                             maxLength={10}
                             className="op-field-input op-date-box"
@@ -4280,8 +4347,8 @@ export default function Home() {
                               {mathChallenge.a} + {mathChallenge.b} =
                             </span>
                             <input
-                              required
                               type="text"
+                              title=""
                               inputMode="numeric"
                               maxLength={3}
                               placeholder="?"
@@ -4294,7 +4361,6 @@ export default function Home() {
                               onClick={refreshMathCaptcha}
                               className="op-math-refresh"
                               aria-label="Novo cálculo"
-                              title="Novo cálculo"
                             >
                               <RefreshCw size={14} />
                             </button>
@@ -4351,28 +4417,38 @@ export default function Home() {
                       <div className="requested-places-grid">
                         {currentSolicitacoes.map((req, idx) => {
                           const normReqStatus = (req.status || '').trim().toLowerCase();
-                          let reqAccent = '#eab308';
-                          let reqBg = 'linear-gradient(90deg, #080d19 0%, #080d19 72%, rgba(234, 179, 8, 0.04) 88%, rgba(234, 179, 8, 0.14) 100%)';
+                          const isConfirmed = normReqStatus === 'confirmado' || normReqStatus === 'aprovado';
+                          const isCanceled = normReqStatus === 'cancelado' || normReqStatus === 'recusado';
+                          const isPendingGold = !isConfirmed && !isCanceled;
 
-                          if (normReqStatus === 'confirmado' || normReqStatus === 'aprovado') {
+                          let reqAccent = '#d97706';
+                          let reqBg = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(253, 224, 71, 0.06) 85%, rgba(217, 119, 6, 0.22) 100%)';
+                          let reqTextColor = '#fde047';
+
+                          if (isConfirmed) {
                             reqAccent = '#10b981';
-                            reqBg = 'linear-gradient(90deg, #080d19 0%, #080d19 72%, rgba(16, 185, 129, 0.04) 88%, rgba(16, 185, 129, 0.15) 100%)';
-                          } else if (normReqStatus === 'cancelado' || normReqStatus === 'recusado') {
+                            reqBg = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(16, 185, 129, 0.06) 85%, rgba(16, 185, 129, 0.22) 100%)';
+                            reqTextColor = '#34d399';
+                          } else if (isCanceled) {
                             reqAccent = '#ef4444';
-                            reqBg = 'linear-gradient(90deg, #080d19 0%, #080d19 72%, rgba(239, 68, 68, 0.04) 88%, rgba(239, 68, 68, 0.15) 100%)';
+                            reqBg = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(239, 68, 68, 0.06) 85%, rgba(239, 68, 68, 0.22) 100%)';
+                            reqTextColor = '#f87171';
                           }
 
                           return (
                             <div
                               key={req.id || idx}
-                              className="requested-place-item"
+                              className={`requested-place-item ${isPendingGold ? 'is-pending-gold' : ''}`}
                               style={{
                                 background: reqBg,
-                                borderLeft: `2px solid ${reqAccent}`,
+                                borderLeft: isPendingGold ? 'none' : `3px solid ${reqAccent}`,
                               }}
                             >
                               <span className="requested-place-city">{req.cidade}</span>
-                              <span className="requested-place-status">
+                              <span
+                                className={`requested-place-status ${isPendingGold ? 'status-gold' : ''}`}
+                                style={isPendingGold ? undefined : { color: reqTextColor }}
+                              >
                                 {formatSolicitacaoStatusLabel(req.status)}
                               </span>
                             </div>
@@ -4427,8 +4503,10 @@ export default function Home() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                           {visibleMonthItems.map((dem: Demonstracao, idx: number) => {
                             const normalizedStatus = (dem.status || '').trim().toLowerCase();
-                            let accentColor = '#eab308';
-                            let barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(234, 179, 8, 0.06) 85%, rgba(234, 179, 8, 0.2) 100%)';
+                            const isPrevisto = agendaTab !== 'historico' && (dem.status === 'Planejamento' || !dem.status || normalizedStatus === 'previsto');
+
+                            let accentColor = '#d97706';
+                            let barGradient = 'linear-gradient(90deg, #09101e 0%, #09101e 66%, rgba(253, 224, 71, 0.06) 85%, rgba(217, 119, 6, 0.22) 100%)';
                             let tagTextColor = '#fde047';
                             let statusLabel = dem.status === 'Planejamento' || !dem.status ? 'PREVISTO' : dem.status;
 
@@ -4455,10 +4533,10 @@ export default function Home() {
                             return (
                               <div
                                 key={dem.id || idx}
-                                className="agenda-card-fused"
+                                className={`agenda-card-fused ${isPrevisto ? 'is-previsto' : ''}`}
                                 style={{
                                   background: barGradient,
-                                  borderLeft: `3px solid ${accentColor}`,
+                                  borderLeft: isPrevisto ? 'none' : `3px solid ${accentColor}`,
                                   opacity: agendaTab === 'historico' ? 0.85 : 1
                                 }}
                               >
@@ -4473,8 +4551,8 @@ export default function Home() {
                                 </div>
 
                                 <span
-                                  className="agenda-status-fused"
-                                  style={{ color: tagTextColor }}
+                                  className={`agenda-status-fused ${isPrevisto ? 'previsto-gold' : ''}`}
+                                  style={isPrevisto ? undefined : { color: tagTextColor }}
                                 >
                                   {statusLabel}
                                 </span>
@@ -4566,7 +4644,7 @@ export default function Home() {
                   <div className="news-uniform-thumb">
                     <img
                       src={item.imagem || (idx % 3 === 0 ? img5 : idx % 3 === 1 ? tucano10png : img6)}
-                      alt={item.titulo}
+                      alt=""
                       loading="lazy"
                       decoding="async"
                     />
@@ -4657,21 +4735,10 @@ export default function Home() {
           />
 
           <div className="reveal-on-scroll about-editorial-layout">
-            <div>
-              <h3 className="about-editorial-lead">
-                Precisão, disciplina de ala e paixão pela aviação militar brasileira traduzidas em cada apresentação.
-              </h3>
+            <p className="about-single-justified-text">
+              O EDAFS nasceu para reproduzir com fidelidade técnica a rotina e o espetáculo do Esquadrão de Demonstração Aérea no ambiente virtual, aplicando planejamento meteorológico, briefing detalhado, fonia padronizada e referências visuais rigorosas do acionamento ao corte dos motores. Após consolidar sua trajetória inicial na era T-27 Tucano, o esquadrão opera atualmente sete aeronaves Embraer A-29B Super Tucano desenvolvidas pela RPSIMULATIONS, participando ao vivo de eventos, festivais aéreos virtuais e transmissões para toda a comunidade.
+            </p>
 
-              <div className="about-paragraphs-columns">
-                <p className="about-editorial-text">
-                  O EDAFS nasceu com a proposta de reproduzir com fidelidade técnica a rotina e o espetáculo do Esquadrão de Demonstração Aérea no ambiente virtual. Cada exibição envolve planejamento meteorológico, briefing detalhado, fonia padronizada e referências visuais rigorosas do acionamento ao corte dos motores.
-                </p>
-
-                <p className="about-editorial-text">
-                  Após consolidar sua trajetória inicial com dezenas de apresentações na era T-27 Tucano, o esquadrão opera atualmente sete aeronaves Embraer A-29B Super Tucano desenvolvidas pela RPSIMULATIONS, participando ao vivo de eventos, festivais aéreos virtuais e transmissões para toda a comunidade.
-                </p>
-              </div>
-            </div>
             <div className="about-editorial-actions">
               <button type="button" className="about-link-action" onClick={() => navigate('/a29')}>
                 Conhecer o A-29B Super Tucano <ArrowRight size={15} />
@@ -4725,15 +4792,12 @@ export default function Home() {
             <div key={`midias-${midiaTab}-${midiaTab === 'galeria' ? galeriaPage : safeVideoPage}`} className="tab-smooth-view">
               {midiaTab === 'youtube' && (
                 <div className="youtube-feature-box">
-                  <div className="youtube-feature-bg" style={{ backgroundImage: `url(${heroImg2Jpg})` }} />
+                  <div className="youtube-feature-bg" style={{ backgroundImage: `url(${heroTucano16})` }} />
 
                   <div className="youtube-feature-content">
-                    <h3 style={{ margin: 0, fontFamily: '"Regular", sans-serif', fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.2rem)', lineHeight: 1.18, color: '#ffffff' }}>
-                      Assista às demonstrações completas no YouTube.
+                    <h3 style={{ margin: 0, fontFamily: '"Regular", sans-serif', fontWeight: 400, fontSize: 'clamp(1.32rem, 2.5vw, 1.82rem)', lineHeight: 1.32, color: '#ffffff' }}>
+                      Acompanhe nossas atividades no canal do EDAFS e não perca os trechos de nossas demonstrações e transmissões ao vivo.
                     </h3>
-                    <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.94rem', lineHeight: 1.65 }}>
-                      Acompanhe nossas transmissões ao vivo, câmeras onboard com fonia real da esquadrilha e bastidores dos treinos no Microsoft Flight Simulator 2024.
-                    </p>
                     <div className="youtube-actions-row">
                       <a
                         href={YOUTUBE_SUBSCRIBE_URL}
@@ -4770,7 +4834,7 @@ export default function Home() {
                             frameBorder="0"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
-                            title={`Vídeo EDAFS ${idx + 1}`}
+                            aria-label={`Vídeo EDAFS ${idx + 1}`}
                           />
                         </div>
                       ))
@@ -4801,7 +4865,7 @@ export default function Home() {
                         className="gallery-card"
                         onClick={() => setLightboxIndex(startGaleriaIndex + idx)}
                       >
-                        <img src={img} alt={`EDAFS ${startGaleriaIndex + idx + 1}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <img src={img} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
                     ))}
                   </div>
@@ -4868,7 +4932,7 @@ export default function Home() {
             </div>
 
             <div className="news-reader-media-col">
-              <img src={selectedNoticia.imagem || img5} alt={selectedNoticia.titulo} decoding="async" />
+              <img src={selectedNoticia.imagem || img5} alt="" decoding="async" />
               <div className="news-reader-fade" />
             </div>
 
@@ -4931,13 +4995,13 @@ export default function Home() {
                 </p>
               </div>
 
-              <form onSubmit={submitAlistamento} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <form noValidate onSubmit={submitAlistamento} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div className="form-two-cols">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Nome e Sobrenome *</label>
                     <input
-                      required
                       type="text"
+                      title=""
                       className="modern-input"
                       placeholder="Ex: João Silva"
                       value={nomeSobrenome}
@@ -4947,8 +5011,8 @@ export default function Home() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     <label style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>Idade *</label>
                     <input
-                      required
                       type="text"
+                      title=""
                       inputMode="numeric"
                       className="modern-input"
                       placeholder="Ex: 22"
@@ -4963,8 +5027,8 @@ export default function Home() {
                     Usuário do Discord <span style={{ color: '#64748b', fontSize: '0.72rem' }}>(ex: @seunome)</span> *
                   </label>
                   <input
-                    required
                     type="text"
+                    title=""
                     className="modern-input"
                     placeholder="Ex: @joaosilva"
                     value={discord}
@@ -4993,8 +5057,8 @@ export default function Home() {
                     Experiência em voo acrobático <span style={{ color: '#64748b', fontSize: '0.72rem' }}>(será avaliado durante o processo seletivo)</span> *
                   </label>
                   <textarea
-                    required
                     rows={3}
+                    title=""
                     maxLength={600}
                     className="modern-input"
                     placeholder="Conte brevemente sua experiência com acrobacia aérea..."
@@ -5129,7 +5193,7 @@ export default function Home() {
                 <ChevronLeft size={24} strokeWidth={2} />
               </button>
 
-              <img src={galeriaImagens[lightboxIndex]} alt={`EDAFS ${lightboxIndex + 1}`} decoding="async" style={{ maxWidth: '100%', maxHeight: '88svh', objectFit: 'contain', borderRadius: '9px' }} />
+              <img src={galeriaImagens[lightboxIndex]} alt="" decoding="async" style={{ maxWidth: '100%', maxHeight: '88svh', objectFit: 'contain', borderRadius: '9px' }} />
 
               <button
                 className="nav-lightbox-btn next-lb"
