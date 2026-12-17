@@ -80,6 +80,24 @@ const VIDEOS_PER_PAGE = 2;
 const GALERIA_PER_PAGE = 6;
 const MESES_PT = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
+const FAQ_SOBRE_ITEMS = [
+  {
+    id: 'sobre-nos',
+    pergunta: 'Sobre Nós',
+    resposta: 'O EDAFS reproduz com fidelidade técnica a rotina e as demonstrações aéreas da Esquadrilha da Fumaça no ambiente virtual, aplicando briefing detalhado, fonia padronizada e referências reais de voo em formação com sete aeronaves.'
+  },
+  {
+    id: 'onde-simulamos',
+    pergunta: 'Onde simulamos',
+    resposta: 'Nossos treinamentos e exibições oficiais acontecem em multiplayer no Microsoft Flight Simulator 2024, operando o Embraer A-29B Super Tucano desenvolvido pela RPSIMULATIONS.'
+  },
+  {
+    id: 'idade-minima',
+    pergunta: 'Qual a idade mínima para fazer parte',
+    resposta: 'A idade mínima para ingressar no EDAFS e participar dos nossos processos seletivos é de 17 anos completos.'
+  }
+];
+
 export const HERO_ASSET_PRESETS: Record<string, string> = {
   'preset:site1': site1Png,
   'preset:site2': site2Png,
@@ -669,6 +687,7 @@ export default function Home() {
   const [isNavPinned, setIsNavPinned] = useState(false);
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [sideDrawerOpen, setSideDrawerOpen] = useState(false);
+  const [openFaqId, setOpenFaqId] = useState<string | null>('sobre-nos');
 
   const [pilotoViewMode, setPilotoViewMode] = useState<'formacao' | 'cards'>('cards');
   const [activeCardPos, setActiveCardPos] = useState<string | null>(null);
@@ -1843,9 +1862,9 @@ export default function Home() {
         }
 
         .tb-hero-stage {
-          height: 78svh;
-          min-height: 520px;
-          max-height: 820px;
+          height: calc(78svh - 3pc);
+          min-height: 472px;
+          max-height: 772px;
           position: relative;
           display: flex;
           flex-direction: column;
@@ -1910,7 +1929,7 @@ export default function Home() {
           border: none;
           color: #ffffff;
           font-family: 'stratumbold', sans-serif !important;
-          font-size: 0.88rem;
+          font-size: calc(0.88rem - 1px);
           letter-spacing: 0.15em;
           text-transform: uppercase;
           text-decoration: none;
@@ -1947,7 +1966,7 @@ export default function Home() {
           position: relative;
           z-index: 10;
           text-align: center;
-          padding: 0 1.5rem 2.75rem;
+          padding: 0 1.5rem 2.4rem;
           margin: auto 0;
           display: flex;
           flex-direction: column;
@@ -2041,7 +2060,7 @@ export default function Home() {
           border: none;
           color: #cbd5e1;
           font-family: 'stratumbold', sans-serif !important;
-          font-size: 0.92rem;
+          font-size: calc(0.92rem - 1px);
           letter-spacing: 0.14em;
           text-transform: uppercase;
           padding: 0 0.35rem;
@@ -2207,15 +2226,27 @@ export default function Home() {
         }
 
         .pilot-position-group-card {
+          position: relative;
           opacity: 1 !important;
           transform: none !important;
           display: flex;
           flex-direction: column;
-          background: linear-gradient(135deg, #030b16 0%, #040811 55%, #02050b 100%);
-          border-left: 3px solid #0369a1;
+          background: linear-gradient(90deg, #09101e 0%, #070d19 68%, rgba(56, 189, 248, 0.06) 86%, rgba(3, 105, 161, 0.22) 100%);
+          border: none;
           border-radius: 10px;
           overflow: hidden;
-          box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72);
+          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
+        }
+
+        .pilot-position-group-card::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 3px;
+          background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+          z-index: 3;
         }
 
         .pilot-position-group-header {
@@ -2223,8 +2254,8 @@ export default function Home() {
           align-items: center;
           justify-content: flex-start;
           gap: 0.95rem;
-          padding: 1.1rem 1.25rem;
-          background: linear-gradient(90deg, rgba(3, 105, 161, 0.1) 0%, rgba(2, 5, 11, 0) 100%);
+          padding: 1.1rem 1.25rem 1.1rem 1.35rem;
+          background: transparent;
           cursor: pointer;
           user-select: none;
         }
@@ -2233,7 +2264,7 @@ export default function Home() {
           display: grid;
           grid-template-rows: 0fr;
           opacity: 0;
-          background: rgba(2, 4, 10, 0.78);
+          background: rgba(3, 7, 16, 0.84);
           border-top: 1px solid rgba(255, 255, 255, 0);
           transition:
             grid-template-rows 0.52s cubic-bezier(0.22, 1, 0.36, 1),
@@ -2250,7 +2281,7 @@ export default function Home() {
         .pilot-position-group-card.open .pilot-position-drawer {
           grid-template-rows: 1fr;
           opacity: 1;
-          border-top-color: rgba(255, 255, 255, 0.045);
+          border-top-color: rgba(56, 189, 248, 0.12);
         }
 
         .pilot-group-member {
@@ -2258,8 +2289,8 @@ export default function Home() {
           align-items: center;
           justify-content: space-between;
           gap: 0.85rem;
-          padding: 0.88rem 1.25rem;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+          padding: 0.88rem 1.25rem 0.88rem 1.35rem;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.035);
           cursor: default;
         }
         .pilot-group-member:last-child {
@@ -2364,7 +2395,7 @@ export default function Home() {
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 0.75rem;
-          padding-bottom: 0.9rem;
+          padding-bottom: 0.85rem;
           border-bottom: 1px solid rgba(255, 255, 255, 0.055);
         }
 
@@ -2620,7 +2651,7 @@ export default function Home() {
           position: relative;
           width: 100%;
           overflow: hidden;
-          padding: 5.5rem 2rem;
+          padding: 5.2rem 2rem;
           margin: 1rem 0;
           background: #030712;
         }
@@ -2667,53 +2698,93 @@ export default function Home() {
           margin: 0 auto;
         }
 
-        .about-editorial-layout {
+        .about-faq-accordion {
           display: flex;
           flex-direction: column;
-          gap: 1.9rem;
+          gap: 0.65rem;
           max-width: 680px;
         }
 
-        .about-single-justified-text {
-          margin: 0;
-          color: #e2e8f0;
-          font-size: 0.98rem;
-          line-height: 1.84;
-          text-align: justify;
-          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+        .about-faq-item {
+          position: relative;
+          background: linear-gradient(90deg, rgba(9, 16, 30, 0.88) 0%, rgba(7, 13, 25, 0.78) 70%, rgba(3, 105, 161, 0.18) 100%);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border-radius: 10px;
+          overflow: hidden;
+          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.44);
+          transition: background 0.25s ease;
         }
 
-        .about-editorial-actions {
+        .about-faq-item::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 3px;
+          background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+          opacity: 0.65;
+          transition: opacity 0.25s ease;
+          z-index: 2;
+        }
+
+        .about-faq-item.open::before {
+          opacity: 1;
+        }
+
+        .about-faq-trigger {
+          width: 100%;
+          background: transparent;
+          border: none;
+          padding: 1.08rem 1.35rem;
           display: flex;
           align-items: center;
-          flex-wrap: wrap;
-          gap: 1.85rem;
-          margin-top: 0.25rem;
-        }
-
-        .about-link-action {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          background: transparent;
+          justify-content: space-between;
+          gap: 1rem;
+          text-align: left;
           color: #f8fafc;
-          font-size: 0.82rem;
-          letter-spacing: 0.09em;
-          text-transform: uppercase;
-          padding: 0 0 0.35rem 0;
-          border-bottom: 1px solid rgba(56, 189, 248, 0.6) !important;
-          border-radius: 0;
+          font-family: "Comum", Arial, sans-serif !important;
+          font-size: 1.04rem;
+          letter-spacing: 0.01em;
           cursor: pointer;
-          transition: color 0.2s ease, gap 0.2s ease;
-        }
-        .about-link-action:hover {
-          color: #38bdf8;
-          gap: 0.68rem;
         }
 
-        .about-link-action.secondary {
+        .about-faq-chevron {
+          color: #38bdf8;
+          flex-shrink: 0;
+          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .about-faq-item.open .about-faq-chevron {
+          transform: rotate(180deg);
+        }
+
+        .about-faq-panel {
+          display: grid;
+          grid-template-rows: 0fr;
+          opacity: 0;
+          transition:
+            grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.28s ease;
+        }
+
+        .about-faq-item.open .about-faq-panel {
+          grid-template-rows: 1fr;
+          opacity: 1;
+        }
+
+        .about-faq-panel-inner {
+          overflow: hidden;
+          min-height: 0;
+        }
+
+        .about-faq-answer {
+          margin: 0;
+          padding: 0 1.35rem 1.18rem 1.35rem;
           color: #cbd5e1;
-          border-bottom-color: rgba(148, 163, 184, 0.35) !important;
+          font-size: 0.93rem;
+          line-height: 1.72;
         }
 
         .youtube-feature-box {
@@ -3512,8 +3583,8 @@ export default function Home() {
           }
 
           .tb-hero-stage {
-            height: 62svh;
-            min-height: 400px;
+            height: calc(62svh - 3pc);
+            min-height: 352px;
           }
           .tb-hero-topbar {
             padding: 1.05rem 1.15rem;
@@ -3539,7 +3610,7 @@ export default function Home() {
             padding: 0 1.15rem;
           }
           .tb-bottom-nav-item {
-            font-size: 0.84rem;
+            font-size: calc(0.84rem - 1px);
           }
 
           .about-backdrop-stage {
@@ -3671,8 +3742,8 @@ export default function Home() {
 
         @media (max-width: 640px) {
           .tb-hero-stage {
-            height: 56svh;
-            min-height: 360px;
+            height: calc(56svh - 3pc);
+            min-height: 312px;
           }
           .tb-hero-overline {
             letter-spacing: 0.2em;
@@ -3755,14 +3826,13 @@ export default function Home() {
             font-size: 0.63rem;
             letter-spacing: 0.1em;
           }
-          .about-single-justified-text {
-            font-size: 0.92rem;
-            line-height: 1.75;
+          .about-faq-trigger {
+            padding: 0.98rem 1.15rem;
+            font-size: 0.98rem;
           }
-          .about-editorial-actions {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 1.1rem;
+          .about-faq-answer {
+            padding: 0 1.15rem 1.05rem 1.15rem;
+            font-size: 0.89rem;
           }
           .form-two-cols { grid-template-columns: 1fr; }
           .nb-tab-group {
@@ -4242,11 +4312,8 @@ export default function Home() {
                     <form noValidate onSubmit={handleSubmitDemoRequest} className="operation-horizontal-panel">
                       <div className="op-header-inline">
                         <h3 className="section-title-comum" style={{ margin: 0, fontSize: '1.38rem', color: '#ffffff' }}>
-                          Dados da Operação
+                          Faça sua Solicitação
                         </h3>
-                        <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.86rem' }}>
-                          Preencha todos os campos obrigatórios abaixo para solicitar uma demonstração.
-                        </p>
                       </div>
 
                       <div className="op-fields-horizontal-row">
@@ -4594,9 +4661,11 @@ export default function Home() {
                 <div className="glass-panel" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.9rem' }}>
                   <Calendar size={30} color={agendaTab === 'historico' ? "#64748b" : "#38bdf8"} style={{ opacity: 0.6 }} />
                   <div>
-                    <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.08rem', color: '#f8fafc' }}>
-                      {agendaTab === 'historico' ? 'Nenhuma apresentação anterior registrada' : 'Sem demonstrações agendadas no momento'}
-                    </h4>
+                    {agendaTab !== 'historico' && (
+                      <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '1.08rem', color: '#f8fafc' }}>
+                        Sem demonstrações agendadas no momento
+                      </h4>
+                    )}
                     <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem', maxWidth: '500px' }}>
                       {agendaTab === 'historico'
                         ? 'As apresentações já realizadas aparecerão listadas neste histórico.'
@@ -4734,28 +4803,29 @@ export default function Home() {
             subtitle="Doutrina de voo em formação e demonstração aérea virtual no Microsoft Flight Simulator 2024."
           />
 
-          <div className="reveal-on-scroll about-editorial-layout">
-            <p className="about-single-justified-text">
-              O EDAFS nasceu para reproduzir com fidelidade técnica a rotina e o espetáculo do Esquadrão de Demonstração Aérea no ambiente virtual, aplicando planejamento meteorológico, briefing detalhado, fonia padronizada e referências visuais rigorosas do acionamento ao corte dos motores. Após consolidar sua trajetória inicial na era T-27 Tucano, o esquadrão opera atualmente sete aeronaves Embraer A-29B Super Tucano desenvolvidas pela RPSIMULATIONS, participando ao vivo de eventos, festivais aéreos virtuais e transmissões para toda a comunidade.
-            </p>
+          <div className="reveal-on-scroll about-faq-accordion">
+            {FAQ_SOBRE_ITEMS.map((faq) => {
+              const isOpen = openFaqId === faq.id;
+              return (
+                <div key={faq.id} className={`about-faq-item ${isOpen ? 'open' : ''}`}>
+                  <button
+                    type="button"
+                    className="about-faq-trigger"
+                    onClick={() => setOpenFaqId(prev => (prev === faq.id ? null : faq.id))}
+                    aria-expanded={isOpen}
+                  >
+                    <span>{faq.pergunta}</span>
+                    <ChevronDown size={18} className="about-faq-chevron" />
+                  </button>
 
-            <div className="about-editorial-actions">
-              <button type="button" className="about-link-action" onClick={() => navigate('/a29')}>
-                Conhecer o A-29B Super Tucano <ArrowRight size={15} />
-              </button>
-
-              {solicitacaoAberta && (
-                <button type="button" className="about-link-action secondary" onClick={openAgendaSolicitacao}>
-                  Agenda e Solicitações <ArrowRight size={15} />
-                </button>
-              )}
-
-              {alistamentoAberto && (
-                <button type="button" className="about-link-action secondary" onClick={() => setIsFormModalOpen(true)}>
-                  Inscrições abertas <ArrowRight size={15} />
-                </button>
-              )}
-            </div>
+                  <div className="about-faq-panel">
+                    <div className="about-faq-panel-inner">
+                      <p className="about-faq-answer">{faq.resposta}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
